@@ -259,4 +259,23 @@
     <string name="preset_sound">Suono e frequenza</string>
     <string name="preset_environment">Ambiente</string>
     <string name="preset_orientation">Orientamento e campo magnetico</string>
+    <string name="science_tools">Strumenti scientifici</string>
+    <string name="tool_calculator">Calcolatrice scientifica</string>
+    <string name="tool_converter">Convertitore di unità</string>
+    <string name="tool_formulas">Formule fisiche</string>
+    <string name="tool_stopwatch">Cronometro</string>
+    <string name="tool_metronome">Metronomo</string>
+    <string name="tool_degrees">Trigonometria in gradi.</string>
+    <string name="tool_si">Inserisci i valori nelle unità indicate. Formule idealizzate.</string>
+    <string name="tool_invalid">Valore non valido o risultato indefinito.</string>
+    <string name="tool_start">Avvia</string>
+    <string name="tool_pause">Pausa</string>
+    <string name="tool_lap">Giro</string>
+    <string name="tool_reset">Azzera</string>
+    <string name="tool_metronome_hint">Usa un volume confortevole. Impulsi non certificati.</string>
+    <string name="guided_experiment">Esperimento guidato</string>
+    <string name="guided_motion">Appoggia il telefono su una superficie stabile. Registra a riposo, muovilo delicatamente e confronta gli assi. Non farlo cadere.</string>
+    <string name="guided_sound">Registra il suono ambiente e poi un tono moderato. Confronta picchi FFT e dBFS a distanza costante. Evita suoni forti.</string>
+    <string name="guided_environment">Confronta due zone con i sensori disponibili. Tieni fermo il telefono, attendi la stabilizzazione e annota le condizioni.</string>
+    <string name="guided_orientation">Allontana i metalli. Ruota lentamente il telefono su una superficie stabile e confronta direzione, inclinazione e campo magnetico.</string>
 </resources>

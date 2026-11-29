@@ -259,4 +259,23 @@
     <string name="preset_sound">Sound and frequency</string>
     <string name="preset_environment">Environment</string>
     <string name="preset_orientation">Orientation and magnetic field</string>
+    <string name="science_tools">Science tools</string>
+    <string name="tool_calculator">Scientific calculator</string>
+    <string name="tool_converter">Unit converter</string>
+    <string name="tool_formulas">Physics formulas</string>
+    <string name="tool_stopwatch">Stopwatch</string>
+    <string name="tool_metronome">Metronome</string>
+    <string name="tool_degrees">Trigonometry in degrees.</string>
+    <string name="tool_si">Enter values in the indicated units. Idealized formulas.</string>
+    <string name="tool_invalid">Invalid input or undefined result.</string>
+    <string name="tool_start">Start</string>
+    <string name="tool_pause">Pause</string>
+    <string name="tool_lap">Lap</string>
+    <string name="tool_reset">Reset</string>
+    <string name="tool_metronome_hint">Use a comfortable volume. Beats are not precision certified.</string>
+    <string name="guided_experiment">Guided experiment</string>
+    <string name="guided_motion">Place the phone on a stable surface. Record at rest, move it gently and compare axes. Do not drop the phone.</string>
+    <string name="guided_sound">Record ambient sound, then a tone at moderate volume. Compare FFT peaks and dBFS at the same distance. Avoid loud sounds.</string>
+    <string name="guided_environment">Compare two areas of a room using available sensors. Keep the phone still, allow readings to stabilize and note conditions.</string>
+    <string name="guided_orientation">Keep the phone away from metal. Rotate it slowly on a stable surface and compare heading, tilt and magnetic field.</string>
 </resources>

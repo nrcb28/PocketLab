@@ -259,4 +259,23 @@
     <string name="preset_sound">Son et fréquence</string>
     <string name="preset_environment">Environnement</string>
     <string name="preset_orientation">Orientation et champ magnétique</string>
+    <string name="science_tools">Outils scientifiques</string>
+    <string name="tool_calculator">Calculatrice scientifique</string>
+    <string name="tool_converter">Convertisseur d’unités</string>
+    <string name="tool_formulas">Formules physiques</string>
+    <string name="tool_stopwatch">Chronomètre</string>
+    <string name="tool_metronome">Métronome</string>
+    <string name="tool_degrees">Trigonométrie en degrés.</string>
+    <string name="tool_si">Saisissez les valeurs dans les unités indiquées. Formules idéalisées.</string>
+    <string name="tool_invalid">Entrée invalide ou résultat indéfini.</string>
+    <string name="tool_start">Démarrer</string>
+    <string name="tool_pause">Pause</string>
+    <string name="tool_lap">Tour</string>
+    <string name="tool_reset">Réinitialiser</string>
+    <string name="tool_metronome_hint">Utilisez un volume confortable. Pulsations non certifiées.</string>
+    <string name="guided_experiment">Expérience guidée</string>
+    <string name="guided_motion">Posez le téléphone sur une surface stable. Enregistrez au repos, déplacez-le doucement et comparez les axes. Ne le laissez pas tomber.</string>
+    <string name="guided_sound">Enregistrez le bruit ambiant puis un son modéré. Comparez les pics FFT et le dBFS à distance constante. Évitez les sons forts.</string>
+    <string name="guided_environment">Comparez deux zones avec les capteurs disponibles. Gardez le téléphone immobile, attendez la stabilisation et notez les conditions.</string>
+    <string name="guided_orientation">Éloignez les métaux. Tournez lentement le téléphone sur une surface stable et comparez cap, inclinaison et champ magnétique.</string>
 </resources>

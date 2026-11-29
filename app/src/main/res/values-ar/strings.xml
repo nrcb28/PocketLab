@@ -259,4 +259,23 @@
     <string name="preset_sound">الصوت والتردد</string>
     <string name="preset_environment">البيئة</string>
     <string name="preset_orientation">الاتجاه والمجال المغناطيسي</string>
+    <string name="science_tools">أدوات علمية</string>
+    <string name="tool_calculator">آلة حاسبة علمية</string>
+    <string name="tool_converter">محول الوحدات</string>
+    <string name="tool_formulas">صيغ الفيزياء</string>
+    <string name="tool_stopwatch">ساعة إيقاف</string>
+    <string name="tool_metronome">مسرع إيقاع</string>
+    <string name="tool_degrees">الدوال المثلثية بالدرجات.</string>
+    <string name="tool_si">أدخل القيم بالوحدات المحددة. صيغ مثالية.</string>
+    <string name="tool_invalid">إدخال غير صالح أو نتيجة غير معرفة.</string>
+    <string name="tool_start">بدء</string>
+    <string name="tool_pause">إيقاف مؤقت</string>
+    <string name="tool_lap">لفة</string>
+    <string name="tool_reset">إعادة ضبط</string>
+    <string name="tool_metronome_hint">استخدم مستوى صوت مريحاً. دقة النبضات غير معتمدة.</string>
+    <string name="guided_experiment">تجربة موجهة</string>
+    <string name="guided_motion">ضع الهاتف على سطح ثابت. سجل حالة السكون ثم حركه برفق وقارن المحاور. لا تسقط الهاتف.</string>
+    <string name="guided_sound">سجل الصوت المحيط ثم نغمة معتدلة. قارن قمم FFT ومستوى dBFS مع ثبات المسافة. تجنب الأصوات العالية.</string>
+    <string name="guided_environment">قارن منطقتين في الغرفة بالحساسات المتاحة. ثبت الهاتف وانتظر استقرار القراءات وسجل الظروف.</string>
+    <string name="guided_orientation">أبعد الهاتف عن المعادن. أدره ببطء على سطح ثابت وقارن الاتجاه والميل والمجال المغناطيسي.</string>
 </resources>

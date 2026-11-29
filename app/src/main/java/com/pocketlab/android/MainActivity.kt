@@ -184,7 +184,7 @@ class MainActivity:ComponentActivity(){
             LazyColumn(Modifier.fillMaxSize().padding(padding),contentPadding=PaddingValues(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
                 item{
                     Text("POCKETLAB",color=MaterialTheme.colorScheme.primary,style=MaterialTheme.typography.labelLarge)
-                    Text(listOf(stringResource(R.string.title_home),stringResource(R.string.nav_instruments),stringResource(R.string.title_studio),stringResource(R.string.nav_sessions),stringResource(R.string.radio_tools))[page],style=MaterialTheme.typography.headlineMedium)
+                    Text(listOf(stringResource(R.string.title_home),stringResource(R.string.nav_instruments),stringResource(R.string.title_studio),stringResource(R.string.nav_sessions),stringResource(R.string.radio_tools),stringResource(R.string.science_tools))[page],style=MaterialTheme.typography.headlineMedium)
                     Text(stringResource(R.string.offline)+" · ANDROID · "+stringResource(ui.state.labelId()),color=if(ui.state==SessionState.RECORDING)MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.secondary,style=MaterialTheme.typography.labelMedium)
                 }
                 item{Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
@@ -225,6 +225,7 @@ class MainActivity:ComponentActivity(){
                         }
                         if(ui.readings.isNotEmpty())items(ui.readings.keys.toList(),key={"reading-"+it.name}){i->ReadingCard(i,ui.readings[i],ui.settings)}
                         item{Button(onClick={page=1},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.explore))}}
+                        item{OutlinedButton(onClick={page=5},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.science_tools))}}
                         item{OutlinedButton(onClick={showBle=!showBle},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.external_devices))}}
                         if(showBle)item{
                             Card(colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surface)){
@@ -285,6 +286,7 @@ class MainActivity:ComponentActivity(){
                         item{Button(enabled=canStart && selected.isNotEmpty()&&studioPlan!=null,onClick={studioPlan?.let{start(selected,true,name,it)}},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.start_experiment))}}
                         items(ui.readings.keys.toList()){i->ReadingCard(i,ui.readings[i],ui.settings)}
                     }
+                    5->{item{OutlinedButton(onClick={page=0}){Text(stringResource(R.string.nav_home))}};item{ScienceToolsPanel(canStart)}}
                     4->{item{RadioPanel(canStart)}}
                     3->{
                         if(history.isEmpty())item{Text(stringResource(R.string.empty_sessions))}

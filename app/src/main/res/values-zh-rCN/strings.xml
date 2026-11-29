@@ -259,4 +259,23 @@
     <string name="preset_sound">声音与频率</string>
     <string name="preset_environment">环境</string>
     <string name="preset_orientation">方向与磁场</string>
+    <string name="science_tools">科学工具</string>
+    <string name="tool_calculator">科学计算器</string>
+    <string name="tool_converter">单位转换器</string>
+    <string name="tool_formulas">物理公式</string>
+    <string name="tool_stopwatch">秒表</string>
+    <string name="tool_metronome">节拍器</string>
+    <string name="tool_degrees">三角函数使用角度制。</string>
+    <string name="tool_si">使用所示单位输入数值。理想化公式。</string>
+    <string name="tool_invalid">输入无效或结果未定义。</string>
+    <string name="tool_start">开始</string>
+    <string name="tool_pause">暂停</string>
+    <string name="tool_lap">计圈</string>
+    <string name="tool_reset">重置</string>
+    <string name="tool_metronome_hint">使用舒适音量。节拍未经精度认证。</string>
+    <string name="guided_experiment">引导实验</string>
+    <string name="guided_motion">将手机放在稳定表面上。记录静止数据，轻轻移动并比较各轴。不要摔落手机。</string>
+    <string name="guided_sound">记录环境声，再记录适中音量的音调。保持距离并比较 FFT 峰值和 dBFS。避免强声。</string>
+    <string name="guided_environment">用可用传感器比较室内两个区域。保持手机静止，等待读数稳定并记录条件。</string>
+    <string name="guided_orientation">远离金属物体。在稳定表面缓慢旋转手机，比较方位、倾角与磁场。</string>
 </resources>

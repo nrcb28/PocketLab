@@ -57,8 +57,10 @@ internal fun ExperimentPreset.labelId():Int=when(this){
         Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
             Text(stringResource(R.string.experiment_presets),style=MaterialTheme.typography.titleMedium)
             Text(stringResource(R.string.preset_hint),style=MaterialTheme.typography.bodySmall)
+            Text(stringResource(R.string.guided_experiment),style=MaterialTheme.typography.titleSmall)
             ExperimentPreset.entries.forEach{preset->
                 val usable=preset.availableIn(available)
+                Text(stringResource(when(preset){ExperimentPreset.MOTION->R.string.guided_motion;ExperimentPreset.SOUND->R.string.guided_sound;ExperimentPreset.ENVIRONMENT->R.string.guided_environment;ExperimentPreset.ORIENTATION->R.string.guided_orientation}),style=MaterialTheme.typography.bodySmall)
                 OutlinedButton(enabled=enabled&&usable.isNotEmpty(),onClick={apply(preset,usable)},modifier=Modifier.fillMaxWidth()){
                     Text(stringResource(preset.labelId())+" · "+usable.size+"/"+preset.instruments.size+" · "+preset.durationSeconds+" s")
                 }

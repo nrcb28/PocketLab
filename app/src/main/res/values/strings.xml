@@ -259,4 +259,23 @@
     <string name="preset_sound">Sonido y frecuencia</string>
     <string name="preset_environment">Ambiente</string>
     <string name="preset_orientation">Orientación y campo magnético</string>
+    <string name="science_tools">Herramientas científicas</string>
+    <string name="tool_calculator">Calculadora científica</string>
+    <string name="tool_converter">Conversor de unidades</string>
+    <string name="tool_formulas">Fórmulas físicas</string>
+    <string name="tool_stopwatch">Cronómetro</string>
+    <string name="tool_metronome">Metrónomo</string>
+    <string name="tool_degrees">Trigonometría en grados.</string>
+    <string name="tool_si">Introduce los valores en las unidades indicadas. Fórmulas idealizadas.</string>
+    <string name="tool_invalid">Entrada inválida o resultado no definido.</string>
+    <string name="tool_start">Iniciar</string>
+    <string name="tool_pause">Pausar</string>
+    <string name="tool_lap">Vuelta</string>
+    <string name="tool_reset">Reiniciar</string>
+    <string name="tool_metronome_hint">Usa un volumen cómodo. Los pulsos no son de precisión certificada.</string>
+    <string name="guided_experiment">Experimento guiado</string>
+    <string name="guided_motion">Coloca el móvil sobre una superficie estable. Registra unos segundos en reposo, realiza un movimiento suave y compara los ejes. No dejes caer el móvil.</string>
+    <string name="guided_sound">Registra el sonido ambiental y después un tono a volumen moderado. Compara los picos de FFT y el nivel dBFS manteniendo la distancia. No uses sonidos intensos.</string>
+    <string name="guided_environment">Compara dos zonas de una habitación con los sensores disponibles. Mantén el móvil quieto, espera a que se estabilicen las lecturas y anota las condiciones.</string>
+    <string name="guided_orientation">Aleja el móvil de objetos metálicos. Gíralo lentamente sobre una superficie estable y compara rumbo, inclinación y campo magnético.</string>
 </resources>

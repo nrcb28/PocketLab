@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.0-alpha17
+- Offline scientific tools: 11 calculation operations, 32 units in nine dimensions, seven evaluable SI formulas, monotonic stopwatch with up to 100 laps and foreground metronome (40–180 BPM).
+- Four guided experiments with practical procedures and safety/measurement notes.
+- Added finite-result checks, absolute-zero constraint and tests. UI localized in eight languages. Android CI pending.
+
+
 ## 1.0.0-alpha16
 - Guías educativas localizadas para los 18 instrumentos: medida, usos y limitaciones, unidad, dimensiones y frecuencia solicitada.
 - Catálogo consultable incluso para hardware ausente; adquisición deshabilitada si no disponible.

@@ -1,0 +1,139 @@
+package com.pocketlab.android
+
+import android.os.SystemClock
+import android.media.AudioManager
+import android.media.ToneGenerator
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.pocketlab.domain.*
+import kotlinx.coroutines.*
+import java.util.Locale
+
+private fun number(text:String)=text.trim().replace(',','.').toDoubleOrNull()?.takeIf{it.isFinite()}
+private fun display(value:Double)=String.format(Locale.ROOT,"%.10g",value)
+@Composable private fun NumberField(value:String,change:(String)->Unit,label:String){
+    OutlinedTextField(value,{change(it.take(40))},singleLine=true,label={Text(label)},modifier=Modifier.fillMaxWidth())
+}
+@Composable private fun <T> Choice(value:T,choices:List<T>,label:(T)->String,change:(T)->Unit){
+    var expanded by remember{mutableStateOf(false)}
+    Box{
+        OutlinedButton(onClick={expanded=true},modifier=Modifier.fillMaxWidth()){Text(label(value)+" ▾")}
+        DropdownMenu(expanded=expanded,onDismissRequest={expanded=false}){
+            choices.forEach{item->DropdownMenuItem(text={Text(label(item))},onClick={expanded=false;change(item)})}
+        }
+    }
+}
+@Composable internal fun ScienceToolsPanel(enabled:Boolean){
+    var tab by rememberSaveable{mutableIntStateOf(0)}
+    Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(10.dp)){
+        listOf(R.string.tool_calculator,R.string.tool_converter,R.string.tool_formulas,R.string.tool_stopwatch,R.string.tool_metronome).forEachIndexed{i,id->
+            FilterChip(selected=tab==i,onClick={tab=i},label={Text(stringResource(id))})
+        }
+        HorizontalDivider()
+        when(tab){
+            0->CalculatorPanel()
+            1->ConverterPanel()
+            2->FormulaPanel()
+            3->StopwatchPanel()
+            4->MetronomePanel(enabled)
+        }
+    }
+}
+@Composable private fun CalculatorPanel(){
+    var op by remember{mutableStateOf(ScienceOperation.ADD)}
+    var a by rememberSaveable{mutableStateOf("")}
+    var b by rememberSaveable{mutableStateOf("")}
+    val result=runCatching{op.calculate(requireNotNull(number(a)),if(op.binary)requireNotNull(number(b))else 0.0)}.getOrNull()
+    Choice(op,ScienceOperation.entries,{it.symbol},{op=it})
+    NumberField(a,{a=it},"x")
+    if(op.binary)NumberField(b,{b=it},"y")
+    Text(stringResource(R.string.tool_degrees),style=MaterialTheme.typography.bodySmall)
+    ToolResult(result,a.isNotBlank()&&(!op.binary||b.isNotBlank()))
+}
+@Composable private fun ConverterPanel(){
+    var from by remember{mutableStateOf(PhysicalUnit.M)}
+    var to by remember{mutableStateOf(PhysicalUnit.CM)}
+    var input by rememberSaveable{mutableStateOf("")}
+    Choice(from,PhysicalUnit.entries,{it.symbol},{unit->from=unit;if(to.group!=unit.group)to=unit})
+    Choice(to,PhysicalUnit.entries.filter{it.group==from.group},{it.symbol},{to=it})
+    NumberField(input,{input=it},from.symbol)
+    val result=runCatching{from.convert(requireNotNull(number(input)),to)}.getOrNull()
+    ToolResult(result,input.isNotBlank(),to.symbol)
+}
+@Composable private fun FormulaPanel(){
+    var formula by remember{mutableStateOf(ScienceFormula.SPEED)}
+    var a by rememberSaveable{mutableStateOf("")}
+    var b by rememberSaveable{mutableStateOf("")}
+    Choice(formula,ScienceFormula.entries,{it.equation},{formula=it;a="";b=""})
+    Text(stringResource(R.string.tool_si),style=MaterialTheme.typography.bodySmall)
+    NumberField(a,{a=it},formula.aUnit)
+    NumberField(b,{b=it},formula.bUnit)
+    ToolResult(runCatching{formula.calculate(requireNotNull(number(a)),requireNotNull(number(b)))}.getOrNull(),a.isNotBlank()&&b.isNotBlank(),formula.output)
+}
+@Composable private fun ToolResult(result:Double?,entered:Boolean,unit:String=""){
+    if(result!=null)Text(display(result)+" "+unit,style=MaterialTheme.typography.headlineMedium,color=MaterialTheme.colorScheme.primary)
+    else if(entered)Text(stringResource(R.string.tool_invalid),color=MaterialTheme.colorScheme.error)
+}
+@Composable private fun StopwatchPanel(){
+    var accumulated by rememberSaveable{mutableLongStateOf(0)}
+    var start by remember{mutableStateOf<Long?>(null)}
+    var elapsed by remember{mutableLongStateOf(accumulated)}
+    var laps by remember{mutableStateOf<List<Long>>(emptyList())}
+    val owner=LocalLifecycleOwner.current
+    fun current()=accumulated+(start?.let{SystemClock.elapsedRealtime()-it}?:0)
+    fun pause(){accumulated=current();start=null;elapsed=accumulated}
+    DisposableEffect(owner){
+        val observer=LifecycleEventObserver{_,event->if(event==Lifecycle.Event.ON_STOP)pause()}
+        owner.lifecycle.addObserver(observer)
+        onDispose{owner.lifecycle.removeObserver(observer)}
+    }
+    LaunchedEffect(start){while(start!=null){elapsed=current();delay(50)}}
+    Text(String.format(Locale.ROOT,"%02d:%02d.%02d",elapsed/60000,(elapsed/1000)%60,(elapsed/10)%100),style=MaterialTheme.typography.displaySmall)
+    Button(onClick={if(start==null)start=SystemClock.elapsedRealtime()else pause()}){
+        Text(stringResource(if(start==null)R.string.tool_start else R.string.tool_pause))
+    }
+    OutlinedButton(enabled=start!=null&&laps.size<100,onClick={laps=laps+current()}){Text(stringResource(R.string.tool_lap))}
+    OutlinedButton(onClick={start=null;accumulated=0;elapsed=0;laps=emptyList()}){Text(stringResource(R.string.tool_reset))}
+    laps.forEachIndexed{i,v->Text("${i+1} · "+String.format(Locale.ROOT,"%.2f s",v/1000.0))}
+}
+@Composable private fun MetronomePanel(enabled:Boolean){
+    val owner=LocalLifecycleOwner.current
+    var bpm by rememberSaveable{mutableIntStateOf(60)}
+    var running by remember{mutableStateOf(false)}
+    var beat by remember{mutableIntStateOf(0)}
+    var error by remember{mutableStateOf(false)}
+    DisposableEffect(owner){
+        val observer=LifecycleEventObserver{_,event->if(event==Lifecycle.Event.ON_STOP)running=false}
+        owner.lifecycle.addObserver(observer)
+        onDispose{owner.lifecycle.removeObserver(observer)}
+    }
+    LaunchedEffect(enabled){if(!enabled)running=false}
+    LaunchedEffect(running,bpm){
+        if(!running)return@LaunchedEffect
+        val tone=try{ToneGenerator(AudioManager.STREAM_MUSIC,15)}catch(e:RuntimeException){error=true;running=false;return@LaunchedEffect}
+        try{
+            val start=SystemClock.elapsedRealtime()
+            var index=0L
+            while(isActive&&running){
+                tone.startTone(ToneGenerator.TONE_PROP_BEEP,60)
+                beat=(index%4).toInt()+1
+                index++
+                val next=start+index*60000L/bpm
+                delay((next-SystemClock.elapsedRealtime()).coerceAtLeast(1))
+            }
+        }finally{tone.stopTone();tone.release()}
+    }
+    Text("$bpm BPM · "+stringResource(R.string.tool_metronome_hint))
+    Slider(value=bpm.toFloat(),onValueChange={bpm=it.toInt()},valueRange=40f..180f,enabled=enabled&&!running)
+    Text(if(running)"● "+beat else "—",style=MaterialTheme.typography.displaySmall)
+    Button(enabled=enabled||running,onClick={error=false;running=!running}){Text(stringResource(if(running)R.string.tool_pause else R.string.tool_start))}
+    if(error)Text(stringResource(R.string.tool_invalid),color=MaterialTheme.colorScheme.error)
+}

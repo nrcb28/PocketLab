@@ -259,4 +259,23 @@
     <string name="preset_sound">Звук и частота</string>
     <string name="preset_environment">Окружающая среда</string>
     <string name="preset_orientation">Ориентация и магнитное поле</string>
+    <string name="science_tools">Научные инструменты</string>
+    <string name="tool_calculator">Научный калькулятор</string>
+    <string name="tool_converter">Конвертер единиц</string>
+    <string name="tool_formulas">Физические формулы</string>
+    <string name="tool_stopwatch">Секундомер</string>
+    <string name="tool_metronome">Метроном</string>
+    <string name="tool_degrees">Тригонометрия в градусах.</string>
+    <string name="tool_si">Введите значения в указанных единицах. Идеализированные формулы.</string>
+    <string name="tool_invalid">Неверный ввод или неопределённый результат.</string>
+    <string name="tool_start">Старт</string>
+    <string name="tool_pause">Пауза</string>
+    <string name="tool_lap">Круг</string>
+    <string name="tool_reset">Сброс</string>
+    <string name="tool_metronome_hint">Используйте комфортную громкость. Точность импульсов не сертифицирована.</string>
+    <string name="guided_experiment">Эксперимент с инструкциями</string>
+    <string name="guided_motion">Положите телефон на устойчивую поверхность. Запишите покой, плавно переместите и сравните оси. Не роняйте телефон.</string>
+    <string name="guided_sound">Запишите фон, затем тон умеренной громкости. Сравните пики БПФ и dBFS на одинаковом расстоянии. Избегайте громких звуков.</string>
+    <string name="guided_environment">Сравните две зоны комнаты доступными датчиками. Держите телефон неподвижно, дождитесь стабилизации и запишите условия.</string>
+    <string name="guided_orientation">Уберите телефон от металла. Медленно вращайте на устойчивой поверхности и сравните направление, наклон и магнитное поле.</string>
 </resources>
