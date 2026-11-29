@@ -154,4 +154,14 @@
     <string name="performance_hint" formatted="false">5 秒ごとの測定。総 RAM や消費エネルギーではありません。</string>
     <string name="signal_graph" formatted="false">測定信号グラフ</string>
     <string name="timeline_graph" formatted="false">時系列要約グラフ</string>
+    <string name="appearance">外観</string>
+    <string name="theme_system">自動（システム）</string>
+    <string name="theme_light">ライト</string>
+    <string name="theme_dark">ダーク</string>
+    <string name="favorites">お気に入りの計測器</string>
+    <string name="add_favorite">お気に入りに追加</string>
+    <string name="remove_favorite">お気に入りから削除</string>
+    <string name="compare_sessions">実験を比較</string>
+    <string name="compare_hint">記述的比較、独立した尺度。差を解釈する前に校正、設定、条件を確認してください。</string>
+    <string name="no_common">共通の計測器がありません</string>
 </resources>

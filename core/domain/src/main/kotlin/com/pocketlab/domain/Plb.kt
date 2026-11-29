@@ -28,7 +28,7 @@ object Plb {
     }
     class Writer(output:OutputStream,val dimensions:Int,metadata:String):Closeable{
         private val out=DataOutputStream(BufferedOutputStream(output,64*1024))
-        private val recordSize=17+4*dimensions
+        private val recordSize=17+4*dimensions.also{require(it in 1..4097)}
         private val block=le(recordSize*minOf(128, maxOf(1,65536/recordSize)))
         private var count=0
         private var closed=false
@@ -73,14 +73,18 @@ object Plb {
                 if(CRC32().apply{update(bytes)}.value!=expected)return Scan(header,total,valid,true)
             }catch(_:EOFException){return Scan(header,total,valid,true)}
             val b=ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
-            val records=ArrayList<Record>(count)
+            // Validate the entire block before callbacks. Do not retain a Record/array per row.
             repeat(count){
                 val time=b.long;val seq=b.long;val q=b.get().toInt() and 0xff
-                val values=FloatArray(header.dimensions){b.float}
-                if(time<0 || seq<0 || q !in SampleQuality.entries.indices || values.any{!it.isFinite()})return Scan(header,total,valid,true)
-                records.add(Record(time,seq,SampleQuality.entries[q],values))
+                if(time<0||seq<0||q !in SampleQuality.entries.indices)return Scan(header,total,valid,true)
+                repeat(header.dimensions){if(!b.float.isFinite())return Scan(header,total,valid,true)}
             }
-            records.forEach(onRecord);total+=count;valid+=12L+length
+            b.rewind()
+            repeat(count){
+                val time=b.long;val seq=b.long;val q=b.get().toInt() and 0xff
+                onRecord(Record(time,seq,SampleQuality.entries[q],FloatArray(header.dimensions){b.float}))
+            }
+            total+=count;valid+=12L+length
         }
     }
 }

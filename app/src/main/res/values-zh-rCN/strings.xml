@@ -154,4 +154,14 @@
     <string name="performance_hint" formatted="false">每 5 秒采样；不代表总内存或能耗。</string>
     <string name="signal_graph" formatted="false">测量信号图</string>
     <string name="timeline_graph" formatted="false">时间摘要图</string>
+    <string name="appearance">外观</string>
+    <string name="theme_system">自动（系统）</string>
+    <string name="theme_light">浅色</string>
+    <string name="theme_dark">深色</string>
+    <string name="favorites">收藏仪器</string>
+    <string name="add_favorite">添加收藏</string>
+    <string name="remove_favorite">取消收藏</string>
+    <string name="compare_sessions">比较实验</string>
+    <string name="compare_hint">描述性比较，独立刻度。解读差异前请检查校准、设置和条件。</string>
+    <string name="no_common">没有共同仪器</string>
 </resources>

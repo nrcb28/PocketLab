@@ -17,6 +17,17 @@ class AndroidSensorEngine(private val context: Context) : SensorEngine {
     val ble=BleEngine(context)
     var bleAddress:String?=null
     private val manager = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
+    private val workerLock=Any()
+    private var worker:HandlerThread?=null
+    private var users=0
+    private fun acquireWorker():Handler=synchronized(workerLock){
+        val t=worker?:HandlerThread("PocketLab-Sensors").apply{start()}.also{worker=it}
+        users++;Handler(t.looper)
+    }
+    private fun releaseWorker()=synchronized(workerLock){
+        check(users>0);users--
+        if(users==0){worker?.quitSafely();worker=null}
+    }
     private fun type(i: Instrument) = when(i) {
         Instrument.ACCELEROMETER -> Sensor.TYPE_ACCELEROMETER
         Instrument.GYROSCOPE -> Sensor.TYPE_GYROSCOPE
@@ -50,7 +61,8 @@ class AndroidSensorEngine(private val context: Context) : SensorEngine {
             val sensor = type(instrument)?.let(manager::getDefaultSensor)
                 ?: run { close(IllegalStateException("E001 Sensor ausente")); return@callbackFlow }
             val seq = AtomicLong()
-            val thread = HandlerThread("PocketLab-"+instrument.name).apply { start() }
+            val handler=acquireWorker()
+            val matrix=FloatArray(9);val orientation=FloatArray(3)
             val listener = object : SensorEventListener {
                 override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
                 override fun onSensorChanged(e: SensorEvent) {
@@ -64,24 +76,23 @@ class AndroidSensorEngine(private val context: Context) : SensorEngine {
                     }
                     val v=when(instrument) {
                         Instrument.INCLINATION, Instrument.COMPASS -> {
-                            val matrix=FloatArray(9); val orientation=FloatArray(3)
                             SensorManager.getRotationMatrixFromVector(matrix,e.values)
                             SensorManager.getOrientation(matrix,orientation)
-                            val deg=orientation.map { Math.toDegrees(it.toDouble()).toFloat() }
-                            if(instrument==Instrument.COMPASS) listOf((deg[0]+360f)%360f) else listOf(deg[1],deg[2])
+                            fun deg(index:Int)=Math.toDegrees(orientation[index].toDouble()).toFloat()
+                            if(instrument==Instrument.COMPASS) listOf((deg(0)+360f)%360f) else listOf(deg(1),deg(2))
                         }
-                        Instrument.ALTITUDE -> if(e.values[0]>0) listOf(Dsp.altitude(e.values[0].toDouble(),settings.pressureReference).toFloat()) else return
+                        Instrument.ALTITUDE -> if(e.values[0].isFinite()&&e.values[0]>0) listOf(Dsp.altitude(e.values[0].toDouble(),settings.pressureReference).toFloat()) else return
                         else -> e.values.take(instrument.dimensions)
                     }
                     if(v.size==instrument.dimensions && v.all { it.isFinite() }) trySend(SensorSample(instrument,e.timestamp,v,q,sequence))
                 }
             }
             val period=instrument.rate?.let { 1_000_000/it } ?: SensorManager.SENSOR_DELAY_NORMAL
-            val registered = try { manager.registerListener(listener,sensor,period,Handler(thread.looper)) } catch (e: Exception) { thread.quitSafely(); close(e); return@callbackFlow }
+            val registered = try { manager.registerListener(listener,sensor,period,handler) } catch (e: Exception) { releaseWorker(); close(e); return@callbackFlow }
             if(!registered) {
-                thread.quitSafely(); close(IllegalStateException("E003 Registro fallido")); return@callbackFlow
+                releaseWorker(); close(IllegalStateException("E003 Registro fallido")); return@callbackFlow
             }
-            awaitClose { manager.unregisterListener(listener); thread.quitSafely() }
+            awaitClose { try{manager.unregisterListener(listener)}finally{releaseWorker()} }
         }.buffer(1024)
     }
 }

@@ -70,6 +70,8 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
     private val battery=app.getSystemService(Context.BATTERY_SERVICE) as BatteryManager
     private val _detail=MutableStateFlow<SessionStore.SessionDetail?>(null)
     val detail=_detail.asStateFlow()
+    private val _comparison=MutableStateFlow<Pair<SessionStore.SessionDetail,SessionStore.SessionDetail>?>(null)
+    val comparison=_comparison.asStateFlow()
     private val _fileBusy=MutableStateFlow(false)
     val fileBusy=_fileBusy.asStateFlow()
     private var sessionSettings=AcquisitionSettings()
@@ -77,6 +79,9 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
     private val metrics=mutableMapOf<Instrument,StreamMetrics>()
     private val graphs=mutableMapOf<Instrument,ArrayDeque<Float>>()
     private val heat=ArrayDeque<List<Float>>()
+    private val pendingReadings=mutableMapOf<Instrument,Reading>()
+    private var renderJob:Job?=null
+    private fun publishReadings(){if(pendingReadings.isNotEmpty()){val updates=pendingReadings.toMap();pendingReadings.clear();_ui.update{it.copy(readings=it.readings+updates)}}}
     private val audio=setOf(Instrument.AUDIO_LEVEL,Instrument.AUDIO_SPECTRUM)
     init {
         viewModelScope.launch {
@@ -123,7 +128,7 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
         if((_ui.value.thermalStatus?:0)>=PowerManager.THERMAL_STATUS_SEVERE){_ui.update{it.copy(error="E011 Espera a que se enfríe el dispositivo")};return}
         if(instruments.any{i->inventory.none{it.instrument==i&&it.available}}){_ui.update{it.copy(error="E001 Sensor ausente")};return}
         if(Instrument.BLE in instruments&&engine.bleAddress==null){_ui.update{it.copy(error="Selecciona un dispositivo BLE en Inicio")};return}
-        active=instruments.toSet();metrics.clear();graphs.clear();heat.clear()
+        active=instruments.toSet();metrics.clear();graphs.clear();heat.clear();pendingReadings.clear()
         performanceMeter=PerformanceMeter()
         sessionSettings=_ui.value.settings
         sessionStart=SystemClock.elapsedRealtimeNanos()
@@ -174,6 +179,8 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
     }
     private fun subscribe(){
         val token=++generation
+        renderJob?.cancel()
+        renderJob=viewModelScope.launch{while(isActive){delay(80);publishReadings()}}
         healthJob?.cancel()
         healthJob=viewModelScope.launch(start=CoroutineStart.LAZY){
             while(isActive){
@@ -220,7 +227,7 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
                                 heat.addLast(compressSpectrum(s.values,64))
                                 if(heat.size>48)heat.removeFirst()
                             }
-                            _ui.update{it.copy(readings=it.readings+(i to Reading(s.values,graph.toList(),m.count,m.rate(),s.quality,m.dropped,m.statistics(),s.audioSampleRateHz,s.clipped,s.timestampEstimated,if(i==Instrument.AUDIO_SPECTRUM)heat.toList()else emptyList())))}
+                            pendingReadings[i]=Reading(s.values,graph.toList(),m.count,m.rate(),s.quality,m.dropped,m.statistics(),s.audioSampleRateHz,s.clipped,s.timestampEstimated,if(i==Instrument.AUDIO_SPECTRUM)heat.toList()else emptyList())
                         }
                     }
                 }catch(e:CancellationException){if(currentCoroutineContext().isActive&&token==generation){_ui.update{it.copy(error="E005 Writer unavailable")};stop(false)}else throw e}
@@ -241,7 +248,7 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
     }
     fun pause(){
         if(_ui.value.state!=SessionState.RECORDING)return
-        healthJob?.cancel();generation++;val pending=jobs;jobs=emptyList()
+        renderJob?.cancel();publishReadings();healthJob?.cancel();generation++;val pending=jobs;jobs=emptyList()
         _ui.update{it.copy(state=SessionState.PAUSED,transitioning=true)}
         pending.forEach{it.cancel()}
         transition=viewModelScope.launch{pending.joinAll();_ui.update{it.copy(transitioning=false)}}
@@ -265,7 +272,7 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
     }
     fun stop(success:Boolean=true){
         if(_ui.value.state !in setOf(SessionState.RECORDING,SessionState.PAUSED))return
-        healthJob?.cancel();generation++;val pending=jobs;jobs=emptyList();pending.forEach{it.cancel()}
+        renderJob?.cancel();publishReadings();healthJob?.cancel();generation++;val pending=jobs;jobs=emptyList();pending.forEach{it.cancel()}
         val prior=transition
         val elapsed=SystemClock.elapsedRealtimeNanos()-sessionStart
         _ui.update{it.copy(state=SessionState.STOPPING,transitioning=false)}
@@ -324,15 +331,26 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
         }
     }
     fun closeDetail(){detailJob?.cancel();_detail.value=null}
-    fun delete(id:String){
-        if(_fileBusy.value||busy())return
-        _fileBusy.value=true
+    fun compare(a:String,b:String){
+        if(a==b||_fileBusy.value||busy())return
+        _comparison.value=null;_fileBusy.value=true
         viewModelScope.launch{
-            try{_history.value=withContext(Dispatchers.IO){store.delete(id);store.list()};_detail.value=null}
+            try{_comparison.value=withContext(Dispatchers.IO){val ctx=currentCoroutineContext();store.detail(a){ctx.ensureActive()} to store.detail(b){ctx.ensureActive()}}}
             catch(e:CancellationException){throw e}
             catch(e:Exception){_ui.update{it.copy(error="E009 "+e.message)}}
             finally{_fileBusy.value=false}
         }
     }
-    override fun onCleared(){scanJob?.cancel();healthJob?.cancel();jobs.forEach{it.cancel()};queue?.cancel();super.onCleared()}
+    fun closeComparison(){_comparison.value=null}
+    fun delete(id:String){
+        if(_fileBusy.value||busy())return
+        _fileBusy.value=true
+        viewModelScope.launch{
+            try{_history.value=withContext(Dispatchers.IO){store.delete(id);store.list()};_detail.value=null;_comparison.value=null}
+            catch(e:CancellationException){throw e}
+            catch(e:Exception){_ui.update{it.copy(error="E009 "+e.message)}}
+            finally{_fileBusy.value=false}
+        }
+    }
+    override fun onCleared(){renderJob?.cancel();scanJob?.cancel();healthJob?.cancel();jobs.forEach{it.cancel()};queue?.cancel();super.onCleared()}
 }

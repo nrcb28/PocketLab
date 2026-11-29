@@ -154,4 +154,14 @@
     <string name="performance_hint" formatted="false">Mesure toutes les 5 s ; ni RAM totale ni énergie consommée.</string>
     <string name="signal_graph" formatted="false">Graphique du signal mesuré</string>
     <string name="timeline_graph" formatted="false">Graphique du résumé temporel</string>
+    <string name="appearance">Apparence</string>
+    <string name="theme_system">Automatique (système)</string>
+    <string name="theme_light">Clair</string>
+    <string name="theme_dark">Sombre</string>
+    <string name="favorites">Instruments favoris</string>
+    <string name="add_favorite">Ajouter aux favoris</string>
+    <string name="remove_favorite">Retirer des favoris</string>
+    <string name="compare_sessions">Comparer les expériences</string>
+    <string name="compare_hint">Comparaison descriptive, échelles indépendantes. Vérifiez étalonnage, réglages et conditions avant toute interprétation.</string>
+    <string name="no_common">Aucun instrument commun</string>
 </resources>

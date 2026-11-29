@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.0-alpha10
+- Temas claro, oscuro y automático; favoritos persistentes; comparación descriptiva de experimentos en los ocho idiomas.
+- Hilo compartido de SensorManager, buffers de orientación reutilizados y agrupación de actualizaciones visuales.
+- Lector PLB valida bloques completos sin retener todos los objetos; rechaza dimensiones inválidas antes de reservar el bloque.
+- Pruebas de integridad, documentación de validación y limitaciones. Android y firma pendientes.
+
+
 ## 1.0.0-alpha09
 - Monitor de CPU por núcleo, heap Java, pico observado y variación de batería; ocho idiomas.
 - Apertura de destinos SAF en IO, bloqueo de informes durante adquisición y título acotado.

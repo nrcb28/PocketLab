@@ -154,4 +154,14 @@
     <string name="performance_hint" formatted="false">قياس كل 5 ثوانٍ؛ لا يمثل إجمالي الذاكرة أو الطاقة المستهلكة.</string>
     <string name="signal_graph" formatted="false">رسم الإشارة المقاسة</string>
     <string name="timeline_graph" formatted="false">رسم الملخص الزمني</string>
+    <string name="appearance">المظهر</string>
+    <string name="theme_system">تلقائي (النظام)</string>
+    <string name="theme_light">فاتح</string>
+    <string name="theme_dark">داكن</string>
+    <string name="favorites">الأدوات المفضلة</string>
+    <string name="add_favorite">إضافة إلى المفضلة</string>
+    <string name="remove_favorite">إزالة من المفضلة</string>
+    <string name="compare_sessions">مقارنة التجارب</string>
+    <string name="compare_hint">مقارنة وصفية بمقاييس مستقلة. تحقق من المعايرة والإعدادات والظروف قبل تفسير الفروق.</string>
+    <string name="no_common">لا توجد أدوات مشتركة</string>
 </resources>

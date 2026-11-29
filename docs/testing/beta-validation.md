@@ -13,3 +13,6 @@ Reject malformed PLB, test permission denial/revocation, BLE disconnect, low dis
 
 ## Release gates
 Require passing build, lint, JVM and emulator tests, real-device measurements and owner-provided signing key before calling this beta distributable. GitHub Actions run status was unavailable during authoring. Debug and signed workflows already exist; do not claim APK is generated until artifact exists.
+
+## Alpha10
+Theme modes (light/dark/system), persisted favorites and descriptive two-session comparison. Test each theme in all locales and at large font scale. Comparisons only match instrument identity and units, not equivalence of calibration or conditions; axes are independent. Shared SensorManager callback thread per active group of hardware sensor subscriptions; UI updates coalesced every 80 ms. Verify effective rates and loss during multisensor acquisition. PLB scanner validates full blocks before callbacks, without retaining record arrays for an entire block. Regression tests cover invalid records with valid CRC and invalid dimensions. Full Android build, on-device stress, independent security audit and signed release are not certified.

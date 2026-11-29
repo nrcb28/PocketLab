@@ -48,3 +48,6 @@ Check language parity with python3 scripts/check_locales.py. Device tests: all e
 
 ## Alpha09
 See beta-validation.md for stress, CPU/heap metrics, accessibility, security and release gates. PerformanceMeter standalone Kotlin checks passed; the new JUnit storage stress and malformed-input tests are written but not executed here. Android/device results pending.
+
+## Alpha10
+New tests: malformed record with correct CRC must emit no partial block; excessive dimension count rejected before allocation. Test shared sensor thread under rapid start/pause/stop, theme modes, favorites after restart and descriptive comparison. See beta-validation.md. No claim of Android test execution.

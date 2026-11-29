@@ -154,4 +154,14 @@
     <string name="performance_hint" formatted="false">Sampled every 5 s; not total RAM or energy consumption.</string>
     <string name="signal_graph" formatted="false">Measured signal chart</string>
     <string name="timeline_graph" formatted="false">Timeline summary chart</string>
+    <string name="appearance">Appearance</string>
+    <string name="theme_system">Automatic (system)</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="favorites">Favorite instruments</string>
+    <string name="add_favorite">Add to favorites</string>
+    <string name="remove_favorite">Remove from favorites</string>
+    <string name="compare_sessions">Compare experiments</string>
+    <string name="compare_hint">Descriptive comparison, independent scales. Verify calibration, settings and conditions before interpreting differences.</string>
+    <string name="no_common">No common instruments</string>
 </resources>
