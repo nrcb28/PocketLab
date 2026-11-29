@@ -329,4 +329,17 @@
     <string name="guided_color">Compare two color samples with fixed lighting, distance and camera. Not certified colorimetry.</string>
     <string name="statistics">Statistics</string>
     <string name="median">Median</string>
+    <string name="camera_lab">Camera laboratory</string>
+    <string name="camera_lab_hint">Capture a preview to analyze its pixels. Exposure and white balance affect results. Not lux or calibrated color. PocketLab does not save the photo.</string>
+    <string name="camera_capture">Capture image</string>
+    <string name="image_histogram">Intensity histogram</string>
+    <string name="image_luma">Mean digital luma</string>
+    <string name="image_contrast">Contrast (standard deviation)</string>
+    <string name="image_dark">Near-black pixels</string>
+    <string name="image_bright">Near-white pixels</string>
+    <string name="image_center_color">Mean central region color</string>
+    <string name="image_geometry">Image geometry</string>
+    <string name="image_geometry_hint">Adjust A, B and C. Measure AB and the angle at B. Calibrate AB against a known length, then move the points to the object in the same plane. Perspective affects measurements.</string>
+    <string name="image_reference_length">Actual reference length (mm)</string>
+    <string name="image_use_ab">Use AB as pixel reference</string>
 </resources>

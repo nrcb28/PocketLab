@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.0-beta02 (candidate)
+- Camera lab using system preview capture: 32-bin digital luma histogram, mean/contrast, near-black/white fractions, center RGB/HSV and HEX.
+- Three adjustable geometry points, segment pixels, image-plane angle and same-plane calibrated length in mm. No 3D accuracy guarantee.
+- Local JSON image-statistics export; no image included. Analysis limited to 512-pixel longest edge, off main thread. Camera permission is contextual.
+- Eight-language UI, domain tests, Android and physical validation pending.
+
+
 ## 1.0.0-beta01 (candidate)
 - System camera preview capture with adjustable optical width markers; manual calibration, no automatic ranging.
 - Shared-axis overlay of two sessions, passive network PDF summary, eight experiment presets.

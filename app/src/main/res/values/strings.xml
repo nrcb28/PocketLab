@@ -329,4 +329,17 @@
     <string name="guided_color">Compara dos muestras de color con iluminación, distancia y cámara constantes. No es una medición colorimétrica certificada.</string>
     <string name="statistics">Estadística</string>
     <string name="median">Mediana</string>
+    <string name="camera_lab">Laboratorio de cámara</string>
+    <string name="camera_lab_hint">Captura una vista previa para analizar sus píxeles. La exposición y el balance de blancos afectan a los resultados. No mide lux ni colores calibrados. PocketLab no guarda la foto.</string>
+    <string name="camera_capture">Capturar imagen</string>
+    <string name="image_histogram">Histograma de intensidad</string>
+    <string name="image_luma">Luminosidad digital media</string>
+    <string name="image_contrast">Contraste (desviación estándar)</string>
+    <string name="image_dark">Píxeles casi negros</string>
+    <string name="image_bright">Píxeles casi blancos</string>
+    <string name="image_center_color">Color medio de la zona central</string>
+    <string name="image_geometry">Geometría de imagen</string>
+    <string name="image_geometry_hint">Ajusta los puntos A, B y C. Mide AB y el ángulo en B. Calibra AB con una longitud conocida y mueve los puntos al objeto, en el mismo plano. La perspectiva altera las medidas.</string>
+    <string name="image_reference_length">Longitud real de referencia (mm)</string>
+    <string name="image_use_ab">Usar AB como referencia en píxeles</string>
 </resources>

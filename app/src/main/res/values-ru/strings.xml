@@ -329,4 +329,17 @@
     <string name="guided_color">Сравните два цвета при неизменных освещении, расстоянии и камере. Не сертифицированная колориметрия.</string>
     <string name="statistics">Статистика</string>
     <string name="median">Медиана</string>
+    <string name="camera_lab">Лаборатория камеры</string>
+    <string name="camera_lab_hint">Снимите превью для анализа пикселей. Экспозиция и баланс белого влияют на результат. Не люксы и не калиброванный цвет. PocketLab не сохраняет фото.</string>
+    <string name="camera_capture">Снять изображение</string>
+    <string name="image_histogram">Гистограмма интенсивности</string>
+    <string name="image_luma">Средняя цифровая яркость</string>
+    <string name="image_contrast">Контраст (стандартное отклонение)</string>
+    <string name="image_dark">Почти чёрные пиксели</string>
+    <string name="image_bright">Почти белые пиксели</string>
+    <string name="image_center_color">Средний цвет центра</string>
+    <string name="image_geometry">Геометрия изображения</string>
+    <string name="image_geometry_hint">Настройте A, B и C. Измерьте AB и угол в B. Калибруйте AB известной длиной, затем переместите точки на объект в той же плоскости. Перспектива влияет.</string>
+    <string name="image_reference_length">Реальная эталонная длина (мм)</string>
+    <string name="image_use_ab">Использовать AB как эталон в пикселях</string>
 </resources>

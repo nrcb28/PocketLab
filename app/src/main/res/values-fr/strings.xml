@@ -329,4 +329,17 @@
     <string name="guided_color">Comparez deux couleurs à lumière, distance et caméra constantes. Pas de colorimétrie certifiée.</string>
     <string name="statistics">Statistiques</string>
     <string name="median">Médiane</string>
+    <string name="camera_lab">Laboratoire photo</string>
+    <string name="camera_lab_hint">Capturez un aperçu pour analyser ses pixels. Exposition et balance des blancs influencent les résultats. Ni lux ni couleurs étalonnées. PocketLab ne conserve pas la photo.</string>
+    <string name="camera_capture">Capturer une image</string>
+    <string name="image_histogram">Histogramme d’intensité</string>
+    <string name="image_luma">Luma numérique moyenne</string>
+    <string name="image_contrast">Contraste (écart-type)</string>
+    <string name="image_dark">Pixels presque noirs</string>
+    <string name="image_bright">Pixels presque blancs</string>
+    <string name="image_center_color">Couleur moyenne au centre</string>
+    <string name="image_geometry">Géométrie de l’image</string>
+    <string name="image_geometry_hint">Ajustez A, B et C. Mesurez AB et l’angle en B. Étalonnez AB avec une longueur connue, puis déplacez les points dans le même plan. La perspective affecte la mesure.</string>
+    <string name="image_reference_length">Longueur réelle de référence (mm)</string>
+    <string name="image_use_ab">Utiliser AB comme référence en pixels</string>
 </resources>

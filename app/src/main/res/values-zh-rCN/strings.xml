@@ -329,4 +329,17 @@
     <string name="guided_color">固定光照、距离和相机比较两个颜色样本，非认证色度测量。</string>
     <string name="statistics">统计</string>
     <string name="median">中位数</string>
+    <string name="camera_lab">相机实验室</string>
+    <string name="camera_lab_hint">拍摄预览图并分析像素。曝光与白平衡影响结果。非照度或校准颜色测量。PocketLab不保存照片。</string>
+    <string name="camera_capture">拍摄图像</string>
+    <string name="image_histogram">强度直方图</string>
+    <string name="image_luma">平均数字亮度</string>
+    <string name="image_contrast">对比度（标准差）</string>
+    <string name="image_dark">近黑像素</string>
+    <string name="image_bright">近白像素</string>
+    <string name="image_center_color">中心区域平均颜色</string>
+    <string name="image_geometry">图像几何</string>
+    <string name="image_geometry_hint">调整A、B、C，测量AB及B点角度。用已知长度校准AB，再移动到同一平面目标。透视影响测量。</string>
+    <string name="image_reference_length">参考实际长度（mm）</string>
+    <string name="image_use_ab">使用AB作为像素参考</string>
 </resources>

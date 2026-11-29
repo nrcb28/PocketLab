@@ -19,3 +19,6 @@ Manual optical calculation does not access camera images. Hardware inventory rea
 
 ## Beta01 candidate
 Optical capture now optionally invokes the system camera with explicit permission. PocketLab holds only two returned preview bitmaps in transient UI memory; no upload or persistence by PocketLab. The camera app may have its own behavior and privacy policy. Wi-Fi PDF summary omits network identifiers. Statistical inputs are processed locally; export is voluntary.
+
+## Beta02 camera lab
+Explicit system camera preview capture; image held in transient UI memory and analyzed locally. PocketLab does not save or upload images. Optional JSON exports only numerical image statistics. No background capture. External system camera behavior may vary.

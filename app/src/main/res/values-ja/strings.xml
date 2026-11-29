@@ -329,4 +329,17 @@
     <string name="guided_color">照明、距離、カメラを固定し2色を比較。認証測色ではありません。</string>
     <string name="statistics">統計</string>
     <string name="median">中央値</string>
+    <string name="camera_lab">カメラ実験室</string>
+    <string name="camera_lab_hint">プレビューを撮影し画素を分析します。露出とホワイトバランスに依存します。ルクスや校正色ではありません。PocketLabは写真を保存しません。</string>
+    <string name="camera_capture">画像を撮影</string>
+    <string name="image_histogram">強度ヒストグラム</string>
+    <string name="image_luma">平均デジタル輝度</string>
+    <string name="image_contrast">コントラスト（標準偏差）</string>
+    <string name="image_dark">ほぼ黒の画素</string>
+    <string name="image_bright">ほぼ白の画素</string>
+    <string name="image_center_color">中央領域の平均色</string>
+    <string name="image_geometry">画像幾何</string>
+    <string name="image_geometry_hint">A、B、Cを調整しABとBの角度を測定。既知の長さでABを校正して同一平面の対象へ点を移動。遠近法の影響があります。</string>
+    <string name="image_reference_length">基準の実長 (mm)</string>
+    <string name="image_use_ab">ABを画素基準にする</string>
 </resources>

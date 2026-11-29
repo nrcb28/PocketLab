@@ -329,4 +329,17 @@
     <string name="guided_color">قارن عينتي لون بإضاءة ومسافة وكاميرا ثابتة. ليس قياس ألوان معتمداً.</string>
     <string name="statistics">الإحصاء</string>
     <string name="median">الوسيط</string>
+    <string name="camera_lab">مختبر الكاميرا</string>
+    <string name="camera_lab_hint">التقط معاينة لتحليل البكسلات. يؤثر التعريض وتوازن الأبيض على النتائج. ليست قياسات لوكس أو ألوان معايرة. لا يحفظ PocketLab الصورة.</string>
+    <string name="camera_capture">التقاط صورة</string>
+    <string name="image_histogram">مدرج شدة الصورة</string>
+    <string name="image_luma">متوسط السطوع الرقمي</string>
+    <string name="image_contrast">التباين (الانحراف المعياري)</string>
+    <string name="image_dark">بكسلات شبه سوداء</string>
+    <string name="image_bright">بكسلات شبه بيضاء</string>
+    <string name="image_center_color">متوسط لون المنطقة المركزية</string>
+    <string name="image_geometry">هندسة الصورة</string>
+    <string name="image_geometry_hint">اضبط A وB وC لقياس AB والزاوية عند B. عاير AB بطول معلوم ثم انقل النقاط إلى الجسم في المستوى نفسه. يؤثر المنظور على القياس.</string>
+    <string name="image_reference_length">الطول المرجعي الحقيقي (مم)</string>
+    <string name="image_use_ab">استخدم AB كمرجع بالبكسل</string>
 </resources>

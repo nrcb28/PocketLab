@@ -27,3 +27,8 @@ Theme modes (light/dark/system), persisted favorites and descriptive two-session
 
 ### Evidence available at candidate publication
 Alpha19 commit 050a744 passed Android CI run 46278731443 and all eight Android API 29–36 emulator jobs in run 46278731434. Beta01 domain source MeasurementStatistics.kt matched Git blob 5755771317cad172615e9b9ef3e6dc760f599f72 when compiled locally using Kotlin. A standalone harness passed 934 checks, including 231 linear datasets (100 points each), exact slopes/intercepts, negative/positive correlations, constant-y cases, uncertainty and rejection of invalid input. Beta01 localization audit: 330 unique matching resource keys in eight locales, no missing references in new/modified UI files. Full Android CI remains required. Camera capture target selection survives activity recreation; preview bitmaps deliberately remain transient.
+
+## Beta02 camera lab
+- Test synthetic black/white/red images, histogram conservation, invalid geometry and rectangular aspect ratio. Luma is a weighted encoded RGB value, not physical luminance or illuminance. Dark/bright fractions use luma <=5 and >=250, not sensor clipping.
+- Preview analysis bounded to 512 px longest edge, 262144 pixels, background dispatcher. Original preview used for geometry; calibrate in same image plane, no perspective correction. System camera preview resolution and behavior vary. Test cancellation, permission denial, rotation, missing camera and large images on real phones.
+- JSON exports numeric summaries without image. No facial recognition, background camera or automatic capture. Beta02 CI and physical accuracy pending.
