@@ -4,6 +4,8 @@ import android.app.Application
 import android.os.SystemClock
 import android.os.PowerManager
 import android.os.BatteryManager
+import android.os.Process
+import android.net.Uri
 import android.content.Context
 import com.pocketlab.android.data.ScientificReport
 import androidx.lifecycle.AndroidViewModel
@@ -29,7 +31,8 @@ data class LabUi(
     val state:SessionState=SessionState.IDLE,val readings:Map<Instrument,Reading> = emptyMap(),
     val error:String?=null,val startNs:Long=0,val transitioning:Boolean=false,
     val ready:Boolean=false,val settings:AcquisitionSettings=AcquisitionSettings(),
-    val thermalStatus:Int?=null,val batteryPercent:Int?=null
+    val thermalStatus:Int?=null,val batteryPercent:Int?=null,
+    val performance:PerformanceSnapshot?=null
 )
 private sealed interface WriteCommand {
     data class Sample(val value:SensorSample):WriteCommand
@@ -70,6 +73,7 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
     private val _fileBusy=MutableStateFlow(false)
     val fileBusy=_fileBusy.asStateFlow()
     private var sessionSettings=AcquisitionSettings()
+    private var performanceMeter=PerformanceMeter()
     private val metrics=mutableMapOf<Instrument,StreamMetrics>()
     private val graphs=mutableMapOf<Instrument,ArrayDeque<Float>>()
     private val heat=ArrayDeque<List<Float>>()
@@ -120,9 +124,10 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
         if(instruments.any{i->inventory.none{it.instrument==i&&it.available}}){_ui.update{it.copy(error="E001 Sensor ausente")};return}
         if(Instrument.BLE in instruments&&engine.bleAddress==null){_ui.update{it.copy(error="Selecciona un dispositivo BLE en Inicio")};return}
         active=instruments.toSet();metrics.clear();graphs.clear();heat.clear()
+        performanceMeter=PerformanceMeter()
         sessionSettings=_ui.value.settings
         sessionStart=SystemClock.elapsedRealtimeNanos()
-        _ui.update{it.copy(state=SessionState.PREPARING,readings=emptyMap(),error=null,startNs=sessionStart)}
+        _ui.update{it.copy(state=SessionState.PREPARING,readings=emptyMap(),error=null,startNs=sessionStart,performance=null)}
         transition=viewModelScope.launch{
             try{
                 if(record){
@@ -136,7 +141,7 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
                         var failure:Throwable?=null
                         var finished=false
                         try{
-                            val w=store.open(title.ifBlank{"Experimento"},sessionStart,sessionSettings)
+                            val w=store.open(title.trim().take(160).ifBlank{"Experiment"},sessionStart,sessionSettings)
                             writer=w;opened.complete(Unit)
                             for(cmd in commands){
                                 when(cmd){
@@ -173,12 +178,16 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
         healthJob=viewModelScope.launch(start=CoroutineStart.LAZY){
             while(isActive){
                 refreshHealth()
+                val runtime=Runtime.getRuntime()
+                val snapshot=performanceMeter.update(SystemClock.elapsedRealtimeNanos(),Process.getElapsedCpuTime(),runtime.totalMemory()-runtime.freeMemory(),_ui.value.batteryPercent)
+                _ui.update{it.copy(performance=snapshot)}
                 if((_ui.value.thermalStatus?:0)>=PowerManager.THERMAL_STATUS_SEVERE){
                     _ui.update{it.copy(error="E011 Temperatura elevada; adquisición pausada para proteger el dispositivo")};pause();break
                 }
                 delay(5000)
             }
         }
+        performanceMeter.resetInterval()
         val groups=active.filterNot{it in audio}.map{setOf(it)}.toMutableList()
         val selectedAudio=active.intersect(audio)
         if(selectedAudio.isNotEmpty())groups.add(selectedAudio)
@@ -273,18 +282,21 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
             _ui.update{it.copy(state=if(success&&failure==null)SessionState.COMPLETED else SessionState.ERROR,error=failure?.message?:listResult.exceptionOrNull()?.message?:it.error)}
         }
     }
-    fun export(id:String,out:OutputStream){
-        if(_fileBusy.value||busy()){runCatching{out.close()};return}
+    fun export(id:String,uri:Uri){
+        if(_fileBusy.value||busy())return
         _fileBusy.value=true
         viewModelScope.launch{
-            try{withContext(Dispatchers.IO){out.use{store.export(id,it)}}}
+            try{withContext(Dispatchers.IO){
+                val out=getApplication<Application>().contentResolver.openOutputStream(uri,"w")?:error("E007 Cannot open destination")
+                out.use{store.export(id,it)}
+            }}
             catch(e:CancellationException){throw e}
             catch(e:Exception){_ui.update{it.copy(error="E007 "+e.message)}}
             finally{_fileBusy.value=false}
         }
     }
-    fun report(id:String,out:OutputStream,languageTag:String){
-        if(_fileBusy.value){runCatching{out.close()};return}
+    fun report(id:String,uri:Uri,languageTag:String){
+        if(_fileBusy.value||busy())return
         _fileBusy.value=true
         viewModelScope.launch{
             try{withContext(Dispatchers.IO){
@@ -293,6 +305,7 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
                 val locale=java.util.Locale.forLanguageTag(languageTag)
                 val cfg=android.content.res.Configuration(app.resources.configuration).apply{setLocale(locale);setLayoutDirection(locale)}
                 val localized=app.createConfigurationContext(cfg)
+                val out=app.contentResolver.openOutputStream(uri,"w")?:error("E007 Cannot open destination")
                 out.use{stream->ScientificReport.write(store.detail(id){ctx.ensureActive()},stream,localized)}
             }}
             catch(e:CancellationException){throw e}

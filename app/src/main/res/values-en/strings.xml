@@ -146,4 +146,12 @@
     <string name="thermal_pause">Acquisition paused due to high temperature.</string>
     <string name="diagnostics">Technical details</string>
     <string name="report_complete">Complete</string>
+    <string name="performance" formatted="false">Session performance</string>
+    <string name="cpu_one_core" formatted="false">Process CPU (one core = 100%)</string>
+    <string name="java_heap" formatted="false">Used Java heap</string>
+    <string name="peak_heap" formatted="false">Observed peak heap</string>
+    <string name="battery_delta" formatted="false">Battery change (percentage points)</string>
+    <string name="performance_hint" formatted="false">Sampled every 5 s; not total RAM or energy consumption.</string>
+    <string name="signal_graph" formatted="false">Measured signal chart</string>
+    <string name="timeline_graph" formatted="false">Timeline summary chart</string>
 </resources>

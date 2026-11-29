@@ -146,4 +146,12 @@
     <string name="thermal_pause">تم إيقاف القياس مؤقتاً بسبب ارتفاع الحرارة.</string>
     <string name="diagnostics">تفاصيل تقنية</string>
     <string name="report_complete">مكتملة</string>
+    <string name="performance" formatted="false">أداء الجلسة</string>
+    <string name="cpu_one_core" formatted="false">معالج العملية (نواة واحدة = 100%)</string>
+    <string name="java_heap" formatted="false">ذاكرة Java المستخدمة</string>
+    <string name="peak_heap" formatted="false">ذروة الذاكرة المرصودة</string>
+    <string name="battery_delta" formatted="false">تغير البطارية (نقاط مئوية)</string>
+    <string name="performance_hint" formatted="false">قياس كل 5 ثوانٍ؛ لا يمثل إجمالي الذاكرة أو الطاقة المستهلكة.</string>
+    <string name="signal_graph" formatted="false">رسم الإشارة المقاسة</string>
+    <string name="timeline_graph" formatted="false">رسم الملخص الزمني</string>
 </resources>

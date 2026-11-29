@@ -146,4 +146,12 @@
     <string name="thermal_pause">Сбор приостановлен из-за высокой температуры.</string>
     <string name="diagnostics">Технические сведения</string>
     <string name="report_complete">Полный</string>
+    <string name="performance" formatted="false">Производительность сеанса</string>
+    <string name="cpu_one_core" formatted="false">ЦП процесса (одно ядро = 100%)</string>
+    <string name="java_heap" formatted="false">Используемая куча Java</string>
+    <string name="peak_heap" formatted="false">Наблюдаемый пик кучи</string>
+    <string name="battery_delta" formatted="false">Изменение заряда (процентные пункты)</string>
+    <string name="performance_hint" formatted="false">Измерение каждые 5 с; не общая ОЗУ и не расход энергии.</string>
+    <string name="signal_graph" formatted="false">График измеренного сигнала</string>
+    <string name="timeline_graph" formatted="false">График временной сводки</string>
 </resources>

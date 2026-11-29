@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.0-alpha09
+- Monitor de CPU por núcleo, heap Java, pico observado y variación de batería; ocho idiomas.
+- Apertura de destinos SAF en IO, bloqueo de informes durante adquisición y título acotado.
+- Descripciones accesibles en gráficas.
+- Prueba de 360.000 registros sintéticos, entradas PLB inválidas y regresión de métricas; script de perfilado ADB.
+- Verificación local del cálculo de métricas; build Android y pruebas físicas pendientes.
+
+
 ## 1.0.0-alpha08
 - 58 recursos adicionales por idioma; telemetría, estados, calidad, estadísticas, filtros, avisos y contenido de informes PDF localizados.
 - StaticLayout para texto PDF con manejo RTL; nombres localizados en historial y PDF.

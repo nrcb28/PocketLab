@@ -45,3 +45,6 @@ Validar los ocho idiomas y disposición RTL en Android 10–16; pruebas JVM de r
 
 ## Alpha08
 Check language parity with python3 scripts/check_locales.py. Device tests: all eight locales, large font and RTL, PDF pagination and glyphs in Chinese/Japanese/Arabic, catalog search, available-only filtering, session errors and exports. CI now uploads diagnostic reports even after failed builds. Android build results remain pending.
+
+## Alpha09
+See beta-validation.md for stress, CPU/heap metrics, accessibility, security and release gates. PerformanceMeter standalone Kotlin checks passed; the new JUnit storage stress and malformed-input tests are written but not executed here. Android/device results pending.

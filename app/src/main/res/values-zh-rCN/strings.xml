@@ -146,4 +146,12 @@
     <string name="thermal_pause">温度过高，采集暂停。</string>
     <string name="diagnostics">技术详情</string>
     <string name="report_complete">完整</string>
+    <string name="performance" formatted="false">会话性能</string>
+    <string name="cpu_one_core" formatted="false">进程 CPU（单核 = 100%）</string>
+    <string name="java_heap" formatted="false">已用 Java 堆</string>
+    <string name="peak_heap" formatted="false">观测堆峰值</string>
+    <string name="battery_delta" formatted="false">电量变化（百分点）</string>
+    <string name="performance_hint" formatted="false">每 5 秒采样；不代表总内存或能耗。</string>
+    <string name="signal_graph" formatted="false">测量信号图</string>
+    <string name="timeline_graph" formatted="false">时间摘要图</string>
 </resources>

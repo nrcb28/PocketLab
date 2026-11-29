@@ -30,6 +30,8 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -111,17 +113,11 @@ class MainActivity:ComponentActivity(){
         }
         val export=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")){uri->
             val id=exportId;exportId=null
-            if(uri!=null && id!=null){
-                runCatching{contentResolver.openOutputStream(uri)}.onSuccess{out->
-                    if(out!=null)vm.export(id,out)else message=getString(R.string.destination_error)
-                }.onFailure{message=it.message}
-            }
+            if(uri!=null && id!=null)vm.export(id,uri)
         }
         val report=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")){uri->
             val id=reportId;reportId=null
-            if(uri!=null&&id!=null)runCatching{contentResolver.openOutputStream(uri)}.onSuccess{out->
-                if(out!=null)vm.report(id,out,resources.configuration.locales[0].toLanguageTag())else message=getString(R.string.destination_error)
-            }.onFailure{message=it.message}
+            if(uri!=null&&id!=null)vm.report(id,uri,resources.configuration.locales[0].toLanguageTag())
         }
         fun start(set:Set<Instrument>,record:Boolean,title:String){
             message=null
@@ -162,6 +158,7 @@ class MainActivity:ComponentActivity(){
                 }}}}
                 if(busy){
                     item{SessionControls(ui,vm)}
+                    ui.performance?.let{perf->item{PerformanceCard(perf)}}
                 }
                 when(page){
                     0->{
@@ -315,7 +312,8 @@ class MainActivity:ComponentActivity(){
 }
 @Composable private fun Plot(values:List<Float>){
     val points=values.filter{it.isFinite()}
-    Canvas(Modifier.fillMaxWidth().height(130.dp)){
+    val description=stringResource(R.string.signal_graph)
+    Canvas(Modifier.fillMaxWidth().height(130.dp).semantics{contentDescription=description}){
         for(k in 0..4){val y=size.height*k/4;drawLine(Color(0xFF354454),Offset(0f,y),Offset(size.width,y),1f)}
         if(points.size<2)return@Canvas
         val lo=points.minOrNull()!!;val hi=points.maxOrNull()!!;val range=(hi-lo).coerceAtLeast(0.001f)
@@ -379,7 +377,8 @@ class MainActivity:ComponentActivity(){
 }
 
 @Composable private fun Spectrogram(rows:List<List<Float>>){
-    Canvas(Modifier.fillMaxWidth().height(150.dp)){
+    val description=stringResource(R.string.spectrogram)
+    Canvas(Modifier.fillMaxWidth().height(150.dp).semantics{contentDescription=description}){
         if(rows.isEmpty())return@Canvas
         val h=size.height/48
         rows.forEachIndexed{r,bins->
@@ -437,7 +436,8 @@ class MainActivity:ComponentActivity(){
 }
 @Composable private fun TimelinePlot(buckets:List<Timeline.Bucket>,duration:Long,position:Float){
     val lo=buckets.minOf{it.min};val hi=buckets.maxOf{it.max}
-    Canvas(Modifier.fillMaxWidth().height(120.dp)){
+    val description=stringResource(R.string.timeline_graph)
+    Canvas(Modifier.fillMaxWidth().height(120.dp).semantics{contentDescription=description}){
         val range=(hi-lo).coerceAtLeast(.0001f)
         val time=duration.coerceAtLeast(1).toDouble()
         fun y(v:Float)=if(hi==lo)size.height/2 else size.height-(v-lo)/range*size.height
@@ -527,4 +527,17 @@ private fun SampleQuality.labelId():Int=when(this){
     SampleQuality.LOW->R.string.quality_low
     SampleQuality.UNRELIABLE->R.string.quality_unreliable
     SampleQuality.UNKNOWN->R.string.unknown
+}
+
+@Composable private fun PerformanceCard(perf:PerformanceSnapshot){
+    Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=SurfaceColor)){
+        Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
+            Text(stringResource(R.string.performance),style=MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.cpu_one_core)+": "+(perf.cpuPercentOneCore?.let{String.format(Locale.ROOT,"%.1f %%",it)}?:"—"))
+            Text(stringResource(R.string.java_heap)+": "+String.format(Locale.ROOT,"%.1f MiB",perf.javaHeapBytes/1048576.0))
+            Text(stringResource(R.string.peak_heap)+": "+String.format(Locale.ROOT,"%.1f MiB",perf.peakJavaHeapBytes/1048576.0))
+            Text(stringResource(R.string.battery_delta)+": "+(perf.batteryDeltaPoints?.let{String.format(Locale.ROOT,"%+d",it)}?:"—"))
+            Text(stringResource(R.string.performance_hint),style=MaterialTheme.typography.bodySmall)
+        }
+    }
 }

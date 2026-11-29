@@ -146,4 +146,12 @@
     <string name="thermal_pause">Acquisizione sospesa per temperatura elevata.</string>
     <string name="diagnostics">Dettagli tecnici</string>
     <string name="report_complete">Completa</string>
+    <string name="performance" formatted="false">Prestazioni sessione</string>
+    <string name="cpu_one_core" formatted="false">CPU del processo (un core = 100%)</string>
+    <string name="java_heap" formatted="false">Heap Java utilizzato</string>
+    <string name="peak_heap" formatted="false">Picco heap osservato</string>
+    <string name="battery_delta" formatted="false">Variazione batteria (punti percentuali)</string>
+    <string name="performance_hint" formatted="false">Campionamento ogni 5 s; non indica RAM totale o energia consumata.</string>
+    <string name="signal_graph" formatted="false">Grafico del segnale misurato</string>
+    <string name="timeline_graph" formatted="false">Grafico riepilogo temporale</string>
 </resources>

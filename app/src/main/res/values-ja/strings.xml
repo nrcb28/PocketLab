@@ -146,4 +146,12 @@
     <string name="thermal_pause">高温のため取得を一時停止しました。</string>
     <string name="diagnostics">技術情報</string>
     <string name="report_complete">完了</string>
+    <string name="performance" formatted="false">セッション性能</string>
+    <string name="cpu_one_core" formatted="false">プロセス CPU（1 コア = 100%）</string>
+    <string name="java_heap" formatted="false">使用中の Java ヒープ</string>
+    <string name="peak_heap" formatted="false">観測ヒープ最大値</string>
+    <string name="battery_delta" formatted="false">電池残量の変化（ポイント）</string>
+    <string name="performance_hint" formatted="false">5 秒ごとの測定。総 RAM や消費エネルギーではありません。</string>
+    <string name="signal_graph" formatted="false">測定信号グラフ</string>
+    <string name="timeline_graph" formatted="false">時系列要約グラフ</string>
 </resources>
