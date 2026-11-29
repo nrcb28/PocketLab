@@ -40,3 +40,6 @@ Cambios sobre validation/alpha11: navegación compacta, contraste de barras del 
 
 ## Full-build compatibility fix
 - At b343cd4, Core compiled, passed domain tests and lint, and APK signature verification passed. Full failed at Kotlin metadata (ML Kit beta4 uses Kotlin 2.3); upgrade to Kotlin 2.3.21, AGP 8.13.2, Gradle 8.13. Pin coroutines Android 1.11.0 for the documented ML Kit download/cancel issue. Validate both variants before publishing; do not skip Kotlin metadata checks.
+
+## Room annotation processor compatibility
+- Run 46315774253 attempt 1 failed in :app:kaptDebugKotlin before Full was reached: Room 2.6.1's metadata reader rejected Kotlin 2.3.0 metadata (maximum 2.0.0). Replace KAPT with KSP 2.3.9 and update Room runtime/compiler together to 2.8.5. No schema, database name, app identifier or minSdk changes; no destructive migration or metadata-check bypass. Validate existing DB opens and retains session/calibration rows on upgrade, both Core and Full builds, and emulator tests before release.
