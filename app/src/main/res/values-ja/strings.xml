@@ -169,4 +169,7 @@
     <string name="active_duration">一時停止を除く有効時間</string>
     <string name="experiment_description">実験の説明</string>
     <string name="experiment_tags">カンマ区切りのタグ</string>
+    <string name="partial_permissions">一部の権限</string>
+    <string name="partial_permissions_hint">次の許可済み計測器のみで続行できます。</string>
+    <string name="continue_allowed">許可済みの計測器で続行</string>
 </resources>

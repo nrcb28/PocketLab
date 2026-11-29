@@ -169,4 +169,7 @@
     <string name="active_duration">Tiempo activo sin pausas</string>
     <string name="experiment_description">Descripción del experimento</string>
     <string name="experiment_tags">Etiquetas separadas por coma</string>
+    <string name="partial_permissions">Permisos parciales</string>
+    <string name="partial_permissions_hint">Puedes continuar únicamente con estos instrumentos autorizados.</string>
+    <string name="continue_allowed">Continuar con los disponibles</string>
 </resources>

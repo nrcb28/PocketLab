@@ -16,6 +16,7 @@ data class AcquisitionSettings(
     }
     fun calibrate(sample: SensorSample): SensorSample {
         val offset=offsets[sample.instrument] ?: return sample
+        if(sample.values.size!=offset.size)return sample
         return sample.copy(values=sample.values.mapIndexed { i,v -> v-offset[i] })
     }
 }

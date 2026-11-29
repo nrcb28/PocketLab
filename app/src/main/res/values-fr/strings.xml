@@ -169,4 +169,7 @@
     <string name="active_duration">Temps actif hors pauses</string>
     <string name="experiment_description">Description de l’expérience</string>
     <string name="experiment_tags">Étiquettes séparées par des virgules</string>
+    <string name="partial_permissions">Autorisations partielles</string>
+    <string name="partial_permissions_hint">Vous pouvez continuer uniquement avec ces instruments autorisés.</string>
+    <string name="continue_allowed">Continuer avec les instruments autorisés</string>
 </resources>

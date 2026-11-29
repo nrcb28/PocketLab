@@ -218,11 +218,13 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
             viewModelScope.launch(start=CoroutineStart.LAZY){
                 val lastUi=mutableMapOf<Instrument,Long>()
                 val smoothers=mutableMapOf<Instrument,DisplaySmoother>()
+                val gate=MeasurementGate(maxOf(sessionStart,segmentStart))
                 try{
                     val source=if(group.any{it in audio})AudioEngine.observe(group,sessionSettings)else engine.observe(group.first(),sessionSettings)
                     source.collect{raw->
                         if(token!=generation||_ui.value.state!=SessionState.RECORDING||raw.timestampNs<maxOf(sessionStart,segmentStart))return@collect
                         val s=sessionSettings.calibrate(raw)
+                        if(!gate.accept(s))return@collect
                         // Bounded queue applies backpressure. Hardware buffer sequence gaps remain observable.
                         queue?.send(WriteCommand.Sample(s))
                         if(token!=generation)return@collect

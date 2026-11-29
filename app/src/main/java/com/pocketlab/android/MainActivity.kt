@@ -107,6 +107,8 @@ class MainActivity:ComponentActivity(){
         var pendingDuration by rememberSaveable{mutableIntStateOf(0)}
         var pendingDescription by rememberSaveable{mutableStateOf("")}
         var pendingTags by rememberSaveable{mutableStateOf(arrayListOf<String>())}
+        var permittedNames by rememberSaveable{mutableStateOf(arrayListOf<String>())}
+        var showPartialPermissions by rememberSaveable{mutableStateOf(false)}
         var durationInput by rememberSaveable{mutableStateOf("0")}
         var descriptionInput by rememberSaveable{mutableStateOf("")}
         var tagsInput by rememberSaveable{mutableStateOf("")}
@@ -122,12 +124,18 @@ class MainActivity:ComponentActivity(){
         fun scan(){val missing=blePermissions().filterNot{granted(it)};if(missing.isEmpty())vm.scanBle()else scanPermission.launch(missing.toTypedArray())}
         val permissions=rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()){_->
             val action=pendingNames.map{Instrument.valueOf(it)}.toSet();pendingNames=arrayListOf()
-            val audioOk=action.none{it==Instrument.AUDIO_LEVEL||it==Instrument.AUDIO_SPECTRUM}||checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED
-            val gpsOk=Instrument.GPS !in action||checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)==PackageManager.PERMISSION_GRANTED
-            val cameraOk=Instrument.COLOR !in action||granted(Manifest.permission.CAMERA)
-            val bleOk=Instrument.BLE !in action||blePermissions().all{granted(it)}
-            if(audioOk&&gpsOk&&cameraOk&&bleOk&&action.isNotEmpty())vm.start(action,pendingRecord,pendingTitle,ExperimentPlan(pendingDuration,pendingDescription,pendingTags.toList()))
-            else message=getString(R.string.permission_denied)
+            val allowed=action.filter{instrument->when(instrument){
+                Instrument.AUDIO_LEVEL,Instrument.AUDIO_SPECTRUM->granted(Manifest.permission.RECORD_AUDIO)
+                Instrument.GPS->granted(Manifest.permission.ACCESS_FINE_LOCATION)
+                Instrument.COLOR->granted(Manifest.permission.CAMERA)
+                Instrument.BLE->blePermissions().all{granted(it)}
+                else->true
+            }}.toSet()
+            if(allowed.isNotEmpty()&&allowed==action)vm.start(allowed,pendingRecord,pendingTitle,ExperimentPlan(pendingDuration,pendingDescription,pendingTags.toList()))
+            else{
+                message=getString(R.string.permission_denied)
+                if(allowed.isNotEmpty()){permittedNames=ArrayList(allowed.map{it.name});showPartialPermissions=true}
+            }
         }
         val export=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")){uri->
             val id=exportId;exportId=null
@@ -150,6 +158,20 @@ class MainActivity:ComponentActivity(){
         }
         val busy=ui.state in setOf(SessionState.PREPARING,SessionState.RECORDING,SessionState.PAUSED,SessionState.STOPPING,SessionState.SAVING)
         val canStart=ui.ready&&!busy&&!ui.transitioning&&!fileBusy&&!scanning
+        if(showPartialPermissions){
+            AlertDialog(onDismissRequest={showPartialPermissions=false;permittedNames=arrayListOf()},
+                title={Text(stringResource(R.string.partial_permissions))},
+                text={Column(verticalArrangement=Arrangement.spacedBy(4.dp)){
+                    Text(stringResource(R.string.partial_permissions_hint))
+                    permittedNames.mapNotNull{runCatching{Instrument.valueOf(it)}.getOrNull()}.forEach{i->Text("• "+stringResource(i.labelId()))}
+                }},
+                confirmButton={TextButton(enabled=canStart,onClick={
+                    val allowed=permittedNames.mapNotNull{runCatching{Instrument.valueOf(it)}.getOrNull()}.toSet()
+                    showPartialPermissions=false;permittedNames=arrayListOf();message=null
+                    vm.start(allowed,pendingRecord,pendingTitle,ExperimentPlan(pendingDuration,pendingDescription,pendingTags.toList()))
+                }){Text(stringResource(R.string.continue_allowed))}},
+                dismissButton={TextButton(onClick={showPartialPermissions=false;permittedNames=arrayListOf()}){Text(stringResource(R.string.cancel))}})
+        }
         deleteId?.let{id->AlertDialog(onDismissRequest={deleteId=null},title={Text(stringResource(R.string.delete_session))},text={Text(stringResource(R.string.delete_warning))},confirmButton={TextButton(onClick={deleteId=null;vm.delete(id)}){Text(stringResource(R.string.delete))}},dismissButton={TextButton(onClick={deleteId=null}){Text(stringResource(R.string.cancel))}})}
         Scaffold(containerColor=MaterialTheme.colorScheme.background,bottomBar={
             NavigationBar(containerColor=MaterialTheme.colorScheme.surface){

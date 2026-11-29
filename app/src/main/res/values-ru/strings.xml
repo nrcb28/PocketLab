@@ -169,4 +169,7 @@
     <string name="active_duration">Активное время без пауз</string>
     <string name="experiment_description">Описание эксперимента</string>
     <string name="experiment_tags">Метки через запятую</string>
+    <string name="partial_permissions">Частичные разрешения</string>
+    <string name="partial_permissions_hint">Можно продолжить только с этими разрешёнными приборами.</string>
+    <string name="continue_allowed">Продолжить с разрешёнными приборами</string>
 </resources>

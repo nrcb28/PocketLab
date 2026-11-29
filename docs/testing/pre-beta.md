@@ -20,3 +20,6 @@ The active monotonic clock excludes pauses and preparation. A configured duratio
 
 ### Observed CI failure and correction
 Android CI run 46273285800 and compatibility run 46273285789 failed before compilation in setup-android@v3. The build job log explicitly reports `Warning: Failed to find package 'tools'` and SDK manager exit code 1. Replaced that action in all three workflows with the hosted runner's installed sdkmanager and explicit platform-tools, Android 35 platform and build-tools packages. New CI result pending. Local ExperimentClock source matches Git blob 1bc90a3a76f109cfabdaf58ab62527246c65e59f; standalone Kotlin test passed 13 assertions including 10,000 pause/resume cycles. All 170 translation keys match across eight locales.
+
+### Further stabilization
+The SDK setup correction passed on Android CI run 46273434090; Gradle was still running when inspected. Partial permission denial now offers an explicit confirmation to proceed only with granted instruments. MeasurementGate rejects invalid dimensions, nonfinite values, negative sequences and duplicate/out-of-order samples per instrument before storage. Sequence gaps remain observable after rejected samples; no synthetic measurements are inserted. Regression tests added, Android execution pending.

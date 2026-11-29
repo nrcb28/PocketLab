@@ -169,4 +169,7 @@
     <string name="active_duration">不含暂停的有效时间</string>
     <string name="experiment_description">实验描述</string>
     <string name="experiment_tags">逗号分隔的标签</string>
+    <string name="partial_permissions">部分权限</string>
+    <string name="partial_permissions_hint">你可以仅使用以下已授权的仪器继续。</string>
+    <string name="continue_allowed">使用已授权仪器继续</string>
 </resources>

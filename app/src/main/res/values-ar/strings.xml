@@ -169,4 +169,7 @@
     <string name="active_duration">الوقت النشط دون فترات التوقف</string>
     <string name="experiment_description">وصف التجربة</string>
     <string name="experiment_tags">وسوم مفصولة بفواصل</string>
+    <string name="partial_permissions">أذونات جزئية</string>
+    <string name="partial_permissions_hint">يمكنك المتابعة باستخدام هذه الأدوات المصرح بها فقط.</string>
+    <string name="continue_allowed">المتابعة بالأدوات المصرح بها</string>
 </resources>
