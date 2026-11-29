@@ -43,3 +43,5 @@ Virtual outage/degradation/data-fault scenarios, early stop with five-second vir
 
 ## Alpha16 educational guide
 All 18 instrument guides explain measurement, typical use and important limitations. Hardware availability does not imply permission granted or readiness of external devices. Requested frequency is not measured rate; FFT value count follows the configured size. Catalog guides remain readable on devices without the corresponding sensor. Presets intersect their instrument sets with detected availability, replace current selection and set a suggested duration, without starting acquisition. Unit tests added for intersection and plan validity. Test all guides and presets across locales, absent hardware and large font. Android CI and physical verification pending.
+
+Alpha15 CI run 46276381542 failed at compileDebugKotlin (ResiliencePanel.kt:81) because ButtonDefaults.buttonColors accepts contentColor, not onContainerColor. Corrected in alpha16; fresh CI required. Alpha16 localization audit: 260 unique matching keys in eight locales; all 18 guide keys and all InstrumentGuide resource references present.

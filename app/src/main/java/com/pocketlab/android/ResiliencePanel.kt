@@ -78,7 +78,7 @@ import kotlinx.coroutines.*
                 Button(enabled=snapshot?.phase in listOf(ResilienceSimulation.Phase.BASELINE,ResilienceSimulation.Phase.CONGESTION),onClick={
                     val elapsed=((SystemClock.elapsedRealtime()-startMs)/1000).toInt()
                     activeModel?.let{it.stopFault(elapsed);snapshot=it.snapshot(elapsed)}
-                },colors=ButtonDefaults.buttonColors(containerColor=MaterialTheme.colorScheme.error,onContainerColor=MaterialTheme.colorScheme.onError)){Text(stringResource(R.string.stop_fault))}
+                },colors=ButtonDefaults.buttonColors(containerColor=MaterialTheme.colorScheme.error,contentColor=MaterialTheme.colorScheme.onError)){Text(stringResource(R.string.stop_fault))}
                 OutlinedButton(onClick={job?.cancel()}){Text(stringResource(R.string.cancel))}
             }
             if(cancelled)Text(stringResource(R.string.resilience_cancelled))
