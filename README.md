@@ -11,6 +11,7 @@ Android 10 (API 29) y superiores. compileSdk/targetSdk 35, sin maxSdkVersion. Lo
 - Calibración manual de offsets persistente, referencia barométrica editable y SPL estimado solo con referencia externa.
 - Grabación PLB little-endian por bloques con CRC32; recuperación de cola truncada al iniciar; Room para índice y perfiles, DataStore para parámetros.
 - Informes científicos PDF generados localmente, filtros de visualización y pausa térmica preventiva.
+- Reproducción interactiva del resumen temporal con cursor, pausa y velocidad 1×/10×/60×.
 - Análisis local de sesiones con envolvente mínimo/máximo, estadísticas, búsqueda y eliminación confirmada.
 - Exportación ZIP con PLB, CSV derivado, JSON y advertencias de integridad. Las sesiones CSV anteriores se conservan.
 - Una sola cola de escritura IO con capacidad 512; FFT con coeficientes y buffers reutilizados; gráficas reducidas sin reducir la resolución de archivos.
@@ -24,6 +25,6 @@ gradle :app:bundleRelease
 Generar wrapper local con `gradle wrapper --gradle-version 8.9`. CI en GitHub Actions. AAB de publicación requiere firma y revisión de requisitos Play.
 
 ## Límites
-Alpha no certificada; compilación e instrumentación pendientes de resultados de CI. No se garantiza precisión metrológica, rendimiento, sesiones de 60 minutos ni compatibilidad de cada ROM. Solo adquisición en primer plano. Recuperación preserva bloques completos, no datos todavía en memoria. Las calibraciones son manuales y no certificadas. Espectrograma es una vista reducida. PLB guarda calidad, tiempo y valores; banderas de audio agregadas en el manifiesto. Pendientes: validación física, perfiles avanzados, reproducción interactiva de sesiones, Hilt y modularización completa, inglés y accesibilidad integral. GPS requiere permiso preciso y señal; las coordenadas Float32 tienen precisión limitada. Wi-Fi mide solo RSSI de la conexión activa, no redes cercanas. Los sensores ambientales dependen del hardware. Colorímetro, BLE, reproducción raw, internacionalización completa, firma y Pro siguen pendientes.
+Alpha no certificada; compilación e instrumentación pendientes de resultados de CI. No se garantiza precisión metrológica, rendimiento, sesiones de 60 minutos ni compatibilidad de cada ROM. Solo adquisición en primer plano. Recuperación preserva bloques completos, no datos todavía en memoria. Las calibraciones son manuales y no certificadas. Espectrograma es una vista reducida. PLB guarda calidad, tiempo y valores; banderas de audio agregadas en el manifiesto. Pendientes: validación física, perfiles avanzados, reproducción raw de sesiones, Hilt y modularización completa, inglés y accesibilidad integral. GPS requiere permiso preciso y señal; las coordenadas Float32 tienen precisión limitada. Wi-Fi mide solo RSSI de la conexión activa, no redes cercanas. Los sensores ambientales dependen del hardware. Colorímetro, BLE, reproducción raw, internacionalización completa, firma y Pro siguen pendientes.
 
 [Arquitectura](docs/architecture/overview.md) · [Pruebas](docs/testing/acceptance.md) · [Cambios](CHANGELOG.md) · [Privacidad](docs/privacy.md).

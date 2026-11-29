@@ -324,10 +324,32 @@ class MainActivity:ComponentActivity(){
 }
 
 @Composable private fun SessionDetailCard(data:com.pocketlab.android.data.SessionStore.SessionDetail,close:()->Unit){
+    var position by rememberSaveable(data.id){mutableFloatStateOf(0f)}
+    var playing by rememberSaveable(data.id){mutableStateOf(false)}
+    var speed by rememberSaveable(data.id){mutableIntStateOf(1)}
+    LaunchedEffect(playing,speed,data.id){
+        if(!playing)return@LaunchedEffect
+        var last=SystemClock.elapsedRealtimeNanos()
+        while(playing&&position<1f){
+            delay(50)
+            val now=SystemClock.elapsedRealtimeNanos()
+            position=(position+(now-last).toDouble().times(speed).div(data.durationNs.coerceAtLeast(1)).toFloat()).coerceAtMost(1f)
+            last=now
+        }
+        playing=false
+    }
     Card(colors=CardDefaults.cardColors(containerColor=SurfaceColor)){
         Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
             Text(data.title,style=MaterialTheme.typography.titleLarge)
             Text(String.format(Locale.ROOT,"Duración: %.2f s",data.durationNs/1e9))
+            Text("Reproducción de resumen temporal · no interpola muestras ni reconstruye audio",style=MaterialTheme.typography.bodySmall)
+            Text(String.format(Locale.ROOT,"Posición: %.2f s",position*data.durationNs/1e9))
+            Slider(value=position,onValueChange={playing=false;position=it},enabled=data.durationNs>0)
+            Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                Button(enabled=data.durationNs>0,onClick={if(position>=1f)position=0f;playing=!playing}){Text(if(playing)"Pausar" else "Reproducir")}
+                OutlinedButton(onClick={playing=false;position=0f}){Text("Reiniciar")}
+            }
+            Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){listOf(1,10,60).forEach{n->FilterChip(selected=speed==n,onClick={speed=n},label={Text(n.toString()+"×")})}}
             if(!data.complete)Text("Sesión incompleta: se analizan los datos recuperables.",color=Warning)
             data.streams.forEach{s->
                 HorizontalDivider()
@@ -335,13 +357,13 @@ class MainActivity:ComponentActivity(){
                 Text("Muestras: "+s.count+(if(s.spectrum)" · máximo espectral por ventana" else ""))
                 if(s.damaged)Text("Archivo con datos dañados o incompletos",color=Warning)
                 s.stats?.let{st->Text(String.format(Locale.ROOT,"Mín %.2f · Máx %.2f · Media %.2f · RMS %.2f",st.min,st.max,st.mean,st.rms))}
-                if(s.buckets.isNotEmpty())TimelinePlot(s.buckets,data.durationNs)
+                if(s.buckets.isNotEmpty())TimelinePlot(s.buckets,data.durationNs,position)
             }
             OutlinedButton(onClick=close){Text("Cerrar análisis")}
         }
     }
 }
-@Composable private fun TimelinePlot(buckets:List<Timeline.Bucket>,duration:Long){
+@Composable private fun TimelinePlot(buckets:List<Timeline.Bucket>,duration:Long,position:Float){
     val lo=buckets.minOf{it.min};val hi=buckets.maxOf{it.max}
     Canvas(Modifier.fillMaxWidth().height(120.dp)){
         val range=(hi-lo).coerceAtLeast(.0001f)
@@ -353,5 +375,7 @@ class MainActivity:ComponentActivity(){
             drawLine(Primary.copy(alpha=.65f),Offset(x,y(b.min)),Offset(x,y(b.max)),2f)
             drawLine(Primary,Offset(x,y(b.mean.toFloat())),Offset(maxOf(x+1f,end).coerceAtMost(size.width),y(b.mean.toFloat())),2f)
         }
+        val cursor=position.coerceIn(0f,1f)*size.width
+        drawLine(Warning,Offset(cursor,0f),Offset(cursor,size.height),2f)
     }
 }

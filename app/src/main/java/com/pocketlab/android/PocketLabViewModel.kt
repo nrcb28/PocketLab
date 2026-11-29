@@ -96,6 +96,8 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
     }
     fun start(instruments:Set<Instrument>,record:Boolean,title:String){
         if(_fileBusy.value||busy()||!foreground||!_ui.value.ready||_ui.value.transitioning||instruments.isEmpty())return
+        refreshHealth()
+        if((_ui.value.thermalStatus?:0)>=PowerManager.THERMAL_STATUS_SEVERE){_ui.update{it.copy(error="E011 Espera a que se enfríe el dispositivo")};return}
         if(instruments.any{i->inventory.none{it.instrument==i&&it.available}}){_ui.update{it.copy(error="E001 Sensor ausente")};return}
         active=instruments.toSet();metrics.clear();graphs.clear();heat.clear()
         sessionSettings=_ui.value.settings
@@ -148,7 +150,7 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
     private fun subscribe(){
         val token=++generation
         healthJob?.cancel()
-        healthJob=viewModelScope.launch{
+        healthJob=viewModelScope.launch(start=CoroutineStart.LAZY){
             while(isActive){
                 refreshHealth()
                 if((_ui.value.thermalStatus?:0)>=PowerManager.THERMAL_STATUS_SEVERE){
@@ -197,6 +199,7 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
             }
         }
         jobs.forEach{it.start()}
+        if(_ui.value.state==SessionState.RECORDING)healthJob?.start()
     }
     private fun compressSpectrum(values:List<Float>,limit:Int):List<Float>{
         if(values.size<=limit)return values.toList()

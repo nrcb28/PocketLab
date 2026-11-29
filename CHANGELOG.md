@@ -1,6 +1,8 @@
 # Changelog
 
 ## 1.0.0-alpha05
+- Reproducción interactiva de resúmenes históricos, cursor y velocidad ajustable.
+- Corrección de carrera al iniciar monitor térmico; comprobación antes de adquirir.
 - GPS foreground, RSSI Wi-Fi conectado, temperatura ambiente y humedad opcionales.
 - Permisos de ubicación y micrófono contextuales; no se añade INTERNET.
 - Informes PDF locales con resumen, gráficos, estadísticas y advertencias.
