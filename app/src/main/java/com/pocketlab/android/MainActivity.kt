@@ -18,6 +18,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -194,14 +196,17 @@ class MainActivity:ComponentActivity(){
                 else -> focusedName=null
             }
         }
+        val listState=rememberLazyListState()
+        LaunchedEffect(page,focusedName){listState.scrollToItem(0)}
+        val compactNav=LocalDensity.current.fontScale>1.3f
         Scaffold(containerColor=MaterialTheme.colorScheme.background,bottomBar={
             NavigationBar(containerColor=MaterialTheme.colorScheme.surface){
                 listOf(stringResource(R.string.nav_home),stringResource(R.string.ux_nav_measure),stringResource(R.string.ux_nav_create),stringResource(R.string.ux_nav_sessions),stringResource(R.string.radio_tools)).forEachIndexed{i,label->
-                    NavigationBarItem(selected=page==i,onClick={page=i;if(i==1)focusedName=null},icon={Text(listOf("⌂","∿","⊕","▤","⌁")[i],fontSize=22.sp)},label={Text(label,maxLines=1,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.labelSmall)},alwaysShowLabel=false)
+                    NavigationBarItem(selected=page==i,onClick={page=i;if(i==1)focusedName=null},icon={Text(listOf("⌂","∿","⊕","▤","⌁")[i],fontSize=22.sp,modifier=Modifier.semantics{contentDescription=label})},label={Text(label,maxLines=1,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.labelSmall)},alwaysShowLabel=!compactNav)
                 }
             }
         }){padding->
-            LazyColumn(Modifier.fillMaxSize().padding(padding),contentPadding=PaddingValues(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
+            LazyColumn(Modifier.fillMaxSize().padding(padding),state=listState,contentPadding=PaddingValues(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
                 item{
                     Text("POCKETLAB",color=MaterialTheme.colorScheme.primary,style=MaterialTheme.typography.labelLarge)
                     Text(listOf(stringResource(R.string.title_home),stringResource(R.string.nav_instruments),stringResource(R.string.title_studio),stringResource(R.string.nav_sessions),stringResource(R.string.radio_tools),stringResource(R.string.science_tools))[page],style=MaterialTheme.typography.headlineMedium)
@@ -225,6 +230,12 @@ class MainActivity:ComponentActivity(){
                 }
                 when(page){
                     0->{
+                        item{Text(stringResource(R.string.ux_start_title),style=MaterialTheme.typography.titleLarge)}
+                        item{HomeAction(R.string.explore,R.string.ux_start_measure){focusedName=null;page=1}}
+                        item{HomeAction(R.string.title_studio,R.string.ux_start_studio){page=2}}
+                        item{HomeAction(R.string.science_tools,R.string.ux_start_science){page=5}}
+                        item{HomeAction(R.string.radio_tools,R.string.ux_start_network){page=4}}
+                        item{HomeAction(R.string.nav_sessions,R.string.ux_start_history){page=3}}
                         item{Card(colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surface)){Column(Modifier.padding(16.dp)){
                             Text(stringResource(R.string.hardware_inventory),style=MaterialTheme.typography.titleLarge)
                             Text("${vm.inventory.count{it.available}} / ${vm.inventory.size}",color=MaterialTheme.colorScheme.primary,style=MaterialTheme.typography.displaySmall)
@@ -249,12 +260,6 @@ class MainActivity:ComponentActivity(){
                             }
                         }
                         if(ui.readings.isNotEmpty())items(ui.readings.keys.toList(),key={"reading-"+it.name}){i->ReadingCard(i,ui.readings[i],ui.settings)}
-                        item{Text(stringResource(R.string.ux_start_title),style=MaterialTheme.typography.titleLarge)}
-                        item{HomeAction(R.string.explore,R.string.ux_start_measure){focusedName=null;page=1}}
-                        item{HomeAction(R.string.title_studio,R.string.ux_start_studio){page=2}}
-                        item{HomeAction(R.string.science_tools,R.string.ux_start_science){page=5}}
-                        item{HomeAction(R.string.radio_tools,R.string.ux_start_network){page=4}}
-                        item{HomeAction(R.string.nav_sessions,R.string.ux_start_history){page=3}}
                         item{HomeAction(R.string.external_devices,R.string.ux_start_ble){showBle=!showBle}}
                         if(showBle)item{
                             Card(colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surface)){
