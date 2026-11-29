@@ -14,6 +14,9 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.pocketlab.domain.*
 import kotlinx.coroutines.*
 import java.util.Locale
@@ -21,6 +24,7 @@ import java.util.Locale
 @Composable internal fun VideoLabPanel(enabled:Boolean){
     val context=LocalContext.current
     val scope=rememberCoroutineScope()
+    val owner=LocalLifecycleOwner.current
     var frames by remember{mutableStateOf<List<OpticalSeries.Frame>>(emptyList())}
     var index by remember{mutableIntStateOf(0)}
     var threshold by remember{mutableIntStateOf(200)}
@@ -29,6 +33,24 @@ import java.util.Locale
     var error by remember{mutableStateOf(false)}
     var job by remember{mutableStateOf<Job?>(null)}
     var scale by remember{mutableStateOf("")}
+    var motion by remember{mutableStateOf<OpticalSeries.Motion?>(null)}
+    var flicker by remember{mutableStateOf<OpticalSeries.Flicker?>(null)}
+    DisposableEffect(owner){
+        val observer=LifecycleEventObserver{_,event->if(event==Lifecycle.Event.ON_STOP)job?.cancel()}
+        owner.lifecycle.addObserver(observer)
+        onDispose{owner.lifecycle.removeObserver(observer);job?.cancel()}
+    }
+    LaunchedEffect(frames,threshold,dark){
+        motion=null
+        if(frames.isNotEmpty()){
+            delay(150)
+            motion=withContext(Dispatchers.Default){OpticalSeries.track(frames,threshold,dark)}
+        }
+    }
+    LaunchedEffect(frames){
+        flicker=null
+        if(frames.isNotEmpty())flicker=withContext(Dispatchers.Default){OpticalSeries.flicker(frames)}
+    }
     val picker=rememberLauncherForActivityResult(ActivityResultContracts.GetContent()){uri->
         if(uri!=null&&enabled&&!running){
             frames=emptyList();index=0;running=true;error=false
@@ -74,15 +96,16 @@ import java.util.Locale
     if(frames.isNotEmpty()){
         val frame=frames[index.coerceIn(0,frames.lastIndex)]
         val bitmap=remember(frame){Bitmap.createBitmap(IntArray(frame.gray.size){val v=frame.gray[it];(0xff shl 24) or (v shl 16) or (v shl 8) or v},frame.width,frame.height,Bitmap.Config.ARGB_8888)}
-        val motion=remember(frames,threshold,dark){OpticalSeries.track(frames,threshold,dark)}
-        val flicker=remember(frames){OpticalSeries.flicker(frames)}
+        val trackResult=motion
+        val lightResult=flicker
         val trace=MaterialTheme.colorScheme.tertiary
         Box(Modifier.fillMaxWidth().aspectRatio(frame.width.toFloat()/frame.height)){
             Image(remember(bitmap){bitmap.asImageBitmap()},contentDescription=stringResource(R.string.video_lab),modifier=Modifier.matchParentSize())
             Canvas(Modifier.matchParentSize()){
                 fun pos(p:OpticalSeries.Point)=Offset(((p.x+.5)/frame.width*size.width).toFloat(),((p.y+.5)/frame.height*size.height).toFloat())
-                motion.points.filter{it.timeNs<=frame.timeNs}.zipWithNext().forEach{(a,b)->drawLine(trace,pos(a),pos(b),2f)}
-                motion.points.firstOrNull{it.timeNs==frame.timeNs}?.let{drawCircle(trace,5f,pos(it))}
+                val indices=frames.withIndex().associate{it.value.timeNs to it.index}
+                trackResult?.points.orEmpty().filter{it.timeNs<=frame.timeNs}.zipWithNext().forEach{(a,b)->if((indices[b.timeNs]?:-2)-(indices[a.timeNs]?:-1)==1)drawLine(trace,pos(a),pos(b),2f)}
+                trackResult?.points?.firstOrNull{it.timeNs==frame.timeNs}?.let{drawCircle(trace,5f,pos(it))}
             }
         }
         Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
@@ -95,16 +118,16 @@ import java.util.Locale
         Slider(threshold.toFloat(),{threshold=it.toInt().coerceIn(1,254)},valueRange=1f..254f)
         FilterChip(selected=dark,onClick={dark=!dark},label={Text(stringResource(if(dark)R.string.image_dark else R.string.image_bright))})
         fun fmt(v:Double?)=v?.let{String.format(Locale.ROOT,"%.3f",it)}?:"—"
-        val lines=mutableListOf(stringResource(R.string.video_lab),stringResource(R.string.video_lab_hint),"n = "+frames.size,"n tracked = "+motion.points.size,"n missing = "+motion.missing,"Σd = "+fmt(motion.distancePx)+" px","v = "+fmt(motion.meanSpeedPxPerSecond)+" px/s")
+        val lines=mutableListOf(stringResource(R.string.video_lab),stringResource(R.string.video_lab_hint),"n = "+frames.size,"n tracked = "+(trackResult?.points?.size?:"—"),"n missing = "+(trackResult?.missing?:"—"),"Σd = "+fmt(trackResult?.distancePx)+" px","v = "+fmt(trackResult?.meanSpeedPxPerSecond)+" px/s")
         OutlinedTextField(scale,{scale=it.take(24)},singleLine=true,label={Text("mm/px")})
         val mm=scale.replace(',','.').toDoubleOrNull()?.takeIf{it.isFinite()&&it>0}
-        if(mm!=null)lines.add("v = "+fmt(motion.meanSpeedPxPerSecond?.times(mm)?.takeIf{it.isFinite()})+" mm/s")
+        if(mm!=null)lines.add("v = "+fmt(trackResult?.meanSpeedPxPerSecond?.times(mm)?.takeIf{it.isFinite()})+" mm/s")
         lines.add(stringResource(R.string.flicker_hint))
-        lines.add("Modulation: "+fmt(flicker.modulationPercent)+" %")
-        lines.add("f sample ≈ "+fmt(flicker.sampleRateHz)+" Hz")
-        lines.add("f apparent ≈ "+fmt(flicker.frequencyHz)+" Hz")
+        lines.add("Modulation: "+fmt(lightResult?.modulationPercent)+" %")
+        lines.add("f sample ≈ "+fmt(lightResult?.sampleRateHz)+" Hz")
+        lines.add("f apparent ≈ "+fmt(lightResult?.frequencyHz)+" Hz")
         lines.drop(2).forEach{Text(it)}
-        NetworkPdfExport(lines,enabled,"pocketlab-video-report.pdf")
+        NetworkPdfExport(lines,enabled&&trackResult!=null&&lightResult!=null,"pocketlab-video-report.pdf")
         OutlinedButton(onClick={frames=emptyList();index=0}){Text(stringResource(R.string.tool_reset))}
     }
     if(error)Text(stringResource(R.string.tool_invalid),color=MaterialTheme.colorScheme.error)

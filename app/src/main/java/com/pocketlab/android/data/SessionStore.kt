@@ -109,7 +109,7 @@ class SessionStore(context: Context) {
         }
     }
     fun list():List<Saved>{
-        val rows=root.listFiles().orEmpty().filter{it.isDirectory}.map{dir->
+        val rows=root.listFiles().orEmpty().filter{it.isDirectory&&runCatching{it.canonicalFile.parentFile==root.canonicalFile&&it.canonicalFile==it.absoluteFile&&UUID.fromString(it.name).toString()==it.name}.getOrDefault(false)}.map{dir->
             val m=meta(dir)
             SessionIndex(dir.name,m?.optString("name")?.takeIf{it.isNotBlank()}?:dir.name,m?.optBoolean("complete")==true,m?.optLong("sampleCount")?:0,dir.lastModified())
         }
