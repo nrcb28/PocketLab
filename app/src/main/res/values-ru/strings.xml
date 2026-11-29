@@ -188,4 +188,7 @@
     <string name="ble_connectable">Доступно подключение</string>
     <string name="ble_not_connectable">Подключение недоступно</string>
     <string name="radio_unavailable">Недоступно. Проверьте разрешения, геолокацию или состояние радио.</string>
+    <string name="paired_devices">Сопряжённые устройства Bluetooth</string>
+    <string name="link_validated">Подключение проверено Android</string>
+    <string name="link_not_validated">Подключение не проверено Android</string>
 </resources>

@@ -18,6 +18,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.pocketlab.android.engine.RadioDiagnostics
 import com.pocketlab.domain.RadioChannels
 import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.collect
 
 @Composable internal fun RadioPanel(enabled:Boolean){
     val context=LocalContext.current
@@ -30,6 +31,8 @@ import kotlinx.coroutines.*
     var wifi by remember{mutableStateOf<RadioDiagnostics.WifiSurvey?>(null)}
     var nearby by remember{mutableStateOf<List<RadioDiagnostics.Nearby>>(emptyList())}
     var bleLoaded by remember{mutableStateOf(false)}
+    var paired by remember{mutableStateOf<List<RadioDiagnostics.Paired>>(emptyList())}
+    var pairedLoaded by remember{mutableStateOf(false)}
     var problem by remember{mutableStateOf(false)}
     var pending by remember{mutableStateOf("")}
     fun start(kind:String){
@@ -40,6 +43,7 @@ import kotlinx.coroutines.*
                 when(kind){
                     "link"->{link=withContext(Dispatchers.IO){RadioDiagnostics.link(context)};linkLoaded=true}
                     "wifi"->{wifi=null;wifi=RadioDiagnostics.wifi(context)}
+                    "paired"->{paired=withContext(Dispatchers.IO){RadioDiagnostics.paired(context)};pairedLoaded=true}
                     "ble"->{
                         nearby=emptyList();bleLoaded=true
                         RadioDiagnostics.bluetooth(context).collect{device->
@@ -54,11 +58,19 @@ import kotlinx.coroutines.*
     }
     val permission=rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()){result->
         val kind=pending;pending=""
-        val required=if(kind=="wifi"||Build.VERSION.SDK_INT<31)listOf(Manifest.permission.ACCESS_FINE_LOCATION)else listOf(Manifest.permission.BLUETOOTH_SCAN,Manifest.permission.BLUETOOTH_CONNECT)
+        val required=when{
+            kind=="paired"->if(Build.VERSION.SDK_INT>=31)listOf(Manifest.permission.BLUETOOTH_CONNECT)else emptyList()
+            kind=="wifi"||Build.VERSION.SDK_INT<31->listOf(Manifest.permission.ACCESS_FINE_LOCATION)
+            else->listOf(Manifest.permission.BLUETOOTH_SCAN,Manifest.permission.BLUETOOTH_CONNECT)
+        }
         if(required.all{context.checkSelfPermission(it)==PackageManager.PERMISSION_GRANTED})start(kind)else problem=true
     }
     fun request(kind:String){
-        val permissions=if(kind=="wifi"||Build.VERSION.SDK_INT<31)listOf(Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION)else listOf(Manifest.permission.BLUETOOTH_SCAN,Manifest.permission.BLUETOOTH_CONNECT)
+        val permissions=when{
+            kind=="paired"->if(Build.VERSION.SDK_INT>=31)listOf(Manifest.permission.BLUETOOTH_CONNECT)else emptyList()
+            kind=="wifi"||Build.VERSION.SDK_INT<31->listOf(Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION)
+            else->listOf(Manifest.permission.BLUETOOTH_SCAN,Manifest.permission.BLUETOOTH_CONNECT)
+        }
         val required=permissions.filterNot{it==Manifest.permission.ACCESS_COARSE_LOCATION}
         if(required.all{context.checkSelfPermission(it)==PackageManager.PERMISSION_GRANTED})start(kind)
         else{pending=kind;permission.launch(permissions.toTypedArray())}
@@ -82,6 +94,7 @@ import kotlinx.coroutines.*
                 Text("DNS: "+l.dns.joinToString(", "))
                 Text("MTU: "+(l.mtu?:"—"))
                 Text("↓ "+(l.rxKbps?:"—")+" kbps · ↑ "+(l.txKbps?:"—")+" kbps")
+                Text(stringResource(if(l.validated)R.string.link_validated else R.string.link_not_validated))
                 Text(stringResource(R.string.link_estimate),style=MaterialTheme.typography.bodySmall)
             }
         }
@@ -103,6 +116,14 @@ import kotlinx.coroutines.*
             }
         }
         HorizontalDivider()
+        Button(enabled=enabled&&!running,onClick={request("paired")},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.paired_devices))}
+        if(pairedLoaded){
+            if(paired.isEmpty())Text(stringResource(R.string.no_results))
+            paired.forEach{device->
+                Text(device.name.ifBlank{"—"},style=MaterialTheme.typography.titleSmall)
+                Text(device.address+" · "+when(device.type){1->"Classic";2->"LE";3->"Classic + LE";else->"—"})
+            }
+        }
         Button(enabled=enabled&&!running,onClick={request("ble")},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.ble_survey))}
         if(bleLoaded){
             Text(stringResource(R.string.ble_scope),style=MaterialTheme.typography.bodySmall)

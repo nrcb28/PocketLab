@@ -188,4 +188,7 @@
     <string name="ble_connectable">接続可能</string>
     <string name="ble_not_connectable">接続不可</string>
     <string name="radio_unavailable">利用できません。権限、位置情報、無線状態を確認してください。</string>
+    <string name="paired_devices">ペアリング済み Bluetooth 機器</string>
+    <string name="link_validated">Android が接続を検証済み</string>
+    <string name="link_not_validated">Android による接続検証なし</string>
 </resources>

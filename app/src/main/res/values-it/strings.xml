@@ -188,4 +188,7 @@
     <string name="ble_connectable">Connettibile</string>
     <string name="ble_not_connectable">Non connettibile</string>
     <string name="radio_unavailable">Non disponibile. Controlla permessi, posizione o radio.</string>
+    <string name="paired_devices">Dispositivi Bluetooth associati</string>
+    <string name="link_validated">Connessione convalidata da Android</string>
+    <string name="link_not_validated">Connessione non convalidata da Android</string>
 </resources>

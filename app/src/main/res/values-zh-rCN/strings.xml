@@ -188,4 +188,7 @@
     <string name="ble_connectable">可连接</string>
     <string name="ble_not_connectable">不可连接</string>
     <string name="radio_unavailable">不可用，请检查权限、定位或无线状态。</string>
+    <string name="paired_devices">已配对蓝牙设备</string>
+    <string name="link_validated">Android 已验证连接</string>
+    <string name="link_not_validated">Android 未验证连接</string>
 </resources>

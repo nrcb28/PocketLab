@@ -188,4 +188,7 @@
     <string name="ble_connectable">قابل للاتصال</string>
     <string name="ble_not_connectable">غير قابل للاتصال</string>
     <string name="radio_unavailable">غير متاح. تحقق من الأذونات أو الموقع أو حالة الاتصال اللاسلكي.</string>
+    <string name="paired_devices">أجهزة Bluetooth المقترنة</string>
+    <string name="link_validated">تم التحقق من الاتصال بواسطة أندرويد</string>
+    <string name="link_not_validated">لم يتحقق أندرويد من الاتصال</string>
 </resources>

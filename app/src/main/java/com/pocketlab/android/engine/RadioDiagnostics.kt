@@ -44,6 +44,13 @@ object RadioDiagnostics{
         }
         WifiSurvey(true,accepted,points)
     }
+    data class Paired(val name:String,val address:String,val type:Int)
+    @SuppressLint("MissingPermission")
+    fun paired(context:Context):List<Paired>{
+        val adapter=(context.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager)?.adapter?:return emptyList()
+        if(!adapter.isEnabled)return emptyList()
+        return adapter.bondedDevices.orEmpty().map{Paired(it.name.orEmpty(),it.address,it.type)}.sortedBy{it.name}.take(100)
+    }
     @SuppressLint("MissingPermission")
     fun bluetooth(context:Context):Flow<Nearby> = callbackFlow{
         val adapter=(context.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager)?.adapter
