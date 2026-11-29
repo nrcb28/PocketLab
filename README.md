@@ -1,4 +1,4 @@
-# PocketLab — 1.0.0-alpha11
+# PocketLab — 1.0.0-alpha12
 
 Laboratorio científico portátil offline, Android nativo. Kotlin, Jetpack Compose, Material 3, StateFlow, Room y DataStore.
 
@@ -19,6 +19,7 @@ Android 10 (API 29) y superiores. compileSdk/targetSdk 35, sin maxSdkVersion. Lo
 - Temas claro, oscuro y del sistema, favoritos persistentes y comparación descriptiva de dos experimentos.
 - Panel de rendimiento: CPU del proceso, heap Java y variación de batería; diagnóstico ADB y pruebas de estrés sintéticas.
 - Validación temporal de audio, timeout de micrófono y pruebas Android de almacenamiento/exportación.
+- Experimentos de duración activa programable (hasta 24 h; 0 sin límite), descripción, etiquetas y parada automática. No adquiere en segundo plano.
 - Una sola cola de escritura IO con capacidad 512; hilo compartido de sensores físicos y actualización visual agrupada; FFT con coeficientes y buffers reutilizados; gráficas reducidas sin reducir la resolución de archivos.
 
 ## Compilación

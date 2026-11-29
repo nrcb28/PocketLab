@@ -164,4 +164,9 @@
     <string name="compare_sessions">Сравнить эксперименты</string>
     <string name="compare_hint">Описательное сравнение, независимые шкалы. Проверьте калибровку, настройки и условия.</string>
     <string name="no_common">Нет общих приборов</string>
+    <string name="planned_duration">Активная длительность в секундах (0 = без ограничения)</string>
+    <string name="planned_duration_short">Запланированная длительность</string>
+    <string name="active_duration">Активное время без пауз</string>
+    <string name="experiment_description">Описание эксперимента</string>
+    <string name="experiment_tags">Метки через запятую</string>
 </resources>

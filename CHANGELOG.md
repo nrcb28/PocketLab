@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.0-alpha12
+- Experimentos con duración activa programada, descripción y etiquetas; parada automática en primer plano.
+- Cronómetro monotónico excluye pausas y preparación. Duración total sigue preservando huecos.
+- Metadatos de tiempo activo y plan en JSON, historial y PDF; sesiones anteriores compatibles.
+- Cinco recursos nuevos por idioma y pruebas de regresión del cronómetro. Android CI pendiente.
+
+
 ## 1.0.0-alpha11 (validation candidate)
 - Audio timestamps validated with explicit estimated fallback, stalled read timeout, stale segment rejection.
 - Writer callback isolation, bounded manifest reads, export allowlist, explicit backup exclusions.

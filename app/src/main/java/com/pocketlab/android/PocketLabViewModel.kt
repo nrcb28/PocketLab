@@ -32,12 +32,13 @@ data class LabUi(
     val error:String?=null,val startNs:Long=0,val transitioning:Boolean=false,
     val ready:Boolean=false,val settings:AcquisitionSettings=AcquisitionSettings(),
     val thermalStatus:Int?=null,val batteryPercent:Int?=null,
-    val performance:PerformanceSnapshot?=null
+    val performance:PerformanceSnapshot?=null,
+    val activeElapsedNs:Long=0,val limitNs:Long?=null
 )
 private sealed interface WriteCommand {
     data class Sample(val value:SensorSample):WriteCommand
     data object Segment:WriteCommand
-    data class Finish(val elapsed:Long,val complete:Boolean):WriteCommand
+    data class Finish(val elapsed:Long,val complete:Boolean,val activeElapsed:Long):WriteCommand
 }
 class PocketLabViewModel(app:Application):AndroidViewModel(app){
     private val engine=AndroidSensorEngine(app)
@@ -56,6 +57,8 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
     private var active=setOf<Instrument>()
     private var sessionStart=0L
     private var segmentStart=0L
+    private var experimentClock=ExperimentClock()
+    private var timerJob:Job?=null
     private var generation=0L
     private var foreground=true
     private var scanJob:Job?=null
@@ -123,7 +126,7 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
             finally{_ui.update{it.copy(transitioning=false)}}
         }
     }
-    fun start(instruments:Set<Instrument>,record:Boolean,title:String){
+    fun start(instruments:Set<Instrument>,record:Boolean,title:String,plan:ExperimentPlan=ExperimentPlan()){
         if(_bleScanning.value||_fileBusy.value||busy()||!foreground||!_ui.value.ready||_ui.value.transitioning||instruments.isEmpty())return
         refreshHealth()
         if((_ui.value.thermalStatus?:0)>=PowerManager.THERMAL_STATUS_SEVERE){_ui.update{it.copy(error="E011 Espera a que se enfríe el dispositivo")};return}
@@ -131,9 +134,10 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
         if(Instrument.BLE in instruments&&engine.bleAddress==null){_ui.update{it.copy(error="Selecciona un dispositivo BLE en Inicio")};return}
         active=instruments.toSet();metrics.clear();graphs.clear();heat.clear();pendingReadings.clear()
         performanceMeter=PerformanceMeter()
+        experimentClock=ExperimentClock(plan.limitNs)
         sessionSettings=_ui.value.settings
         sessionStart=SystemClock.elapsedRealtimeNanos()
-        _ui.update{it.copy(state=SessionState.PREPARING,readings=emptyMap(),error=null,startNs=sessionStart,performance=null)}
+        _ui.update{it.copy(state=SessionState.PREPARING,readings=emptyMap(),error=null,startNs=sessionStart,performance=null,activeElapsedNs=0,limitNs=plan.limitNs)}
         transition=viewModelScope.launch{
             try{
                 if(record){
@@ -147,13 +151,13 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
                         var failure:Throwable?=null
                         var finished=false
                         try{
-                            val w=store.open(title.trim().take(160).ifBlank{"Experiment"},sessionStart,sessionSettings)
+                            val w=store.open(title.trim().take(160).ifBlank{"Experiment"},sessionStart,sessionSettings,plan)
                             writer=w;opened.complete(Unit)
                             for(cmd in commands){
                                 when(cmd){
                                     is WriteCommand.Sample->w.write(cmd.value)
                                     WriteCommand.Segment->w.newSegment()
-                                    is WriteCommand.Finish->{w.finish(cmd.elapsed,cmd.complete);finished=true;break}
+                                    is WriteCommand.Finish->{w.finish(cmd.elapsed,cmd.complete,cmd.activeElapsed);finished=true;break}
                                 }
                             }
                         }catch(e:CancellationException){failure=e;throw e}
@@ -181,6 +185,16 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
     private fun subscribe(){
         val token=++generation
         segmentStart=SystemClock.elapsedRealtimeNanos()
+        experimentClock.resume(segmentStart)
+        timerJob?.cancel()
+        timerJob=viewModelScope.launch(start=CoroutineStart.LAZY){
+            while(isActive){
+                val now=SystemClock.elapsedRealtimeNanos()
+                _ui.update{it.copy(activeElapsedNs=experimentClock.elapsed(now))}
+                if(experimentClock.expired(now)){stop();break}
+                delay(minOf(200L,experimentClock.remaining(now)?.let{(it/1_000_000L).coerceAtLeast(1)}?:200L))
+            }
+        }
         renderJob?.cancel()
         renderJob=viewModelScope.launch{while(isActive){delay(80);publishReadings()}}
         healthJob?.cancel()
@@ -237,7 +251,7 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
             }
         }
         jobs.forEach{it.start()}
-        if(_ui.value.state==SessionState.RECORDING)healthJob?.start()
+        if(_ui.value.state==SessionState.RECORDING){healthJob?.start();timerJob?.start()}
     }
     private fun compressSpectrum(values:List<Float>,limit:Int):List<Float>{
         if(values.size<=limit)return values.toList()
@@ -250,6 +264,7 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
     }
     fun pause(){
         if(_ui.value.state!=SessionState.RECORDING)return
+        freezeClock()
         renderJob?.cancel();publishReadings();healthJob?.cancel();generation++;val pending=jobs;jobs=emptyList()
         _ui.update{it.copy(state=SessionState.PAUSED,transitioning=true)}
         pending.forEach{it.cancel()}
@@ -272,8 +287,15 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
             catch(e:Exception){_ui.update{it.copy(error=e.message,transitioning=false)};stop(false)}
         }
     }
+    private fun freezeClock(){
+        timerJob?.cancel();timerJob=null
+        val now=SystemClock.elapsedRealtimeNanos();experimentClock.pause(now)
+        _ui.update{it.copy(activeElapsedNs=experimentClock.elapsed(now))}
+    }
     fun stop(success:Boolean=true){
         if(_ui.value.state !in setOf(SessionState.RECORDING,SessionState.PAUSED))return
+        freezeClock()
+        val activeElapsed=_ui.value.activeElapsedNs
         renderJob?.cancel();publishReadings();healthJob?.cancel();generation++;val pending=jobs;jobs=emptyList();pending.forEach{it.cancel()}
         val prior=transition
         val elapsed=SystemClock.elapsedRealtimeNanos()-sessionStart
@@ -282,7 +304,7 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
             prior?.join();pending.joinAll()
             _ui.update{it.copy(state=SessionState.SAVING)}
             val q=queue;val a=actor;val result=actorResult
-            val sendError=try{q?.send(WriteCommand.Finish(elapsed,success));null}catch(e:CancellationException){if(!currentCoroutineContext().isActive)throw e;e}catch(e:Exception){e}
+            val sendError=try{q?.send(WriteCommand.Finish(elapsed,success,activeElapsed));null}catch(e:CancellationException){if(!currentCoroutineContext().isActive)throw e;e}catch(e:Exception){e}
             q?.close();a?.join()
             val failure=result?.await()?:sendError
             queue=null;actor=null;actorResult=null
@@ -354,5 +376,5 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
             finally{_fileBusy.value=false}
         }
     }
-    override fun onCleared(){renderJob?.cancel();scanJob?.cancel();healthJob?.cancel();jobs.forEach{it.cancel()};queue?.cancel();super.onCleared()}
+    override fun onCleared(){timerJob?.cancel();renderJob?.cancel();scanJob?.cancel();healthJob?.cancel();jobs.forEach{it.cancel()};queue?.cancel();super.onCleared()}
 }

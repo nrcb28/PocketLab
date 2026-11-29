@@ -164,4 +164,9 @@
     <string name="compare_sessions">مقارنة التجارب</string>
     <string name="compare_hint">مقارنة وصفية بمقاييس مستقلة. تحقق من المعايرة والإعدادات والظروف قبل تفسير الفروق.</string>
     <string name="no_common">لا توجد أدوات مشتركة</string>
+    <string name="planned_duration">المدة النشطة بالثواني (0 = غير محدودة)</string>
+    <string name="planned_duration_short">المدة المخططة</string>
+    <string name="active_duration">الوقت النشط دون فترات التوقف</string>
+    <string name="experiment_description">وصف التجربة</string>
+    <string name="experiment_tags">وسوم مفصولة بفواصل</string>
 </resources>

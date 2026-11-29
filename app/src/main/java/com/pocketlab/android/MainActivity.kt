@@ -104,6 +104,13 @@ class MainActivity:ComponentActivity(){
         var pendingNames by rememberSaveable{mutableStateOf(arrayListOf<String>())}
         var pendingRecord by rememberSaveable{mutableStateOf(false)}
         var pendingTitle by rememberSaveable{mutableStateOf("")}
+        var pendingDuration by rememberSaveable{mutableIntStateOf(0)}
+        var pendingDescription by rememberSaveable{mutableStateOf("")}
+        var pendingTags by rememberSaveable{mutableStateOf(arrayListOf<String>())}
+        var durationInput by rememberSaveable{mutableStateOf("0")}
+        var descriptionInput by rememberSaveable{mutableStateOf("")}
+        var tagsInput by rememberSaveable{mutableStateOf("")}
+        val studioPlan=runCatching{ExperimentPlan(durationInput.toInt(),descriptionInput,tagsInput.split(',').map{it.trim()}.filter{it.isNotBlank()}.distinct())}.getOrNull()
         var message by remember{mutableStateOf<String?>(null)}
         var exportId by rememberSaveable{mutableStateOf<String?>(null)}
         var reportId by rememberSaveable{mutableStateOf<String?>(null)}
@@ -119,7 +126,7 @@ class MainActivity:ComponentActivity(){
             val gpsOk=Instrument.GPS !in action||checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)==PackageManager.PERMISSION_GRANTED
             val cameraOk=Instrument.COLOR !in action||granted(Manifest.permission.CAMERA)
             val bleOk=Instrument.BLE !in action||blePermissions().all{granted(it)}
-            if(audioOk&&gpsOk&&cameraOk&&bleOk&&action.isNotEmpty())vm.start(action,pendingRecord,pendingTitle)
+            if(audioOk&&gpsOk&&cameraOk&&bleOk&&action.isNotEmpty())vm.start(action,pendingRecord,pendingTitle,ExperimentPlan(pendingDuration,pendingDescription,pendingTags.toList()))
             else message=getString(R.string.permission_denied)
         }
         val export=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")){uri->
@@ -130,7 +137,7 @@ class MainActivity:ComponentActivity(){
             val id=reportId;reportId=null
             if(uri!=null&&id!=null)vm.report(id,uri,resources.configuration.locales[0].toLanguageTag())
         }
-        fun start(set:Set<Instrument>,record:Boolean,title:String){
+        fun start(set:Set<Instrument>,record:Boolean,title:String,plan:ExperimentPlan=ExperimentPlan()){
             message=null
             val required=mutableListOf<String>()
             if(set.any{it==Instrument.AUDIO_LEVEL||it==Instrument.AUDIO_SPECTRUM}&&checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED)required.add(Manifest.permission.RECORD_AUDIO)
@@ -138,8 +145,8 @@ class MainActivity:ComponentActivity(){
             if(Instrument.COLOR in set&&!granted(Manifest.permission.CAMERA))required.add(Manifest.permission.CAMERA)
             if(Instrument.BLE in set)required.addAll(blePermissions().filterNot{granted(it)})
             if(required.isNotEmpty()){
-                pendingNames=ArrayList(set.map{it.name});pendingRecord=record;pendingTitle=title;permissions.launch(required.distinct().toTypedArray())
-            }else vm.start(set,record,title)
+                pendingNames=ArrayList(set.map{it.name});pendingRecord=record;pendingTitle=title;pendingDuration=plan.durationSeconds;pendingDescription=plan.description;pendingTags=ArrayList(plan.tags);permissions.launch(required.distinct().toTypedArray())
+            }else vm.start(set,record,title,plan)
         }
         val busy=ui.state in setOf(SessionState.PREPARING,SessionState.RECORDING,SessionState.PAUSED,SessionState.STOPPING,SessionState.SAVING)
         val canStart=ui.ready&&!busy&&!ui.transitioning&&!fileBusy&&!scanning
@@ -237,6 +244,9 @@ class MainActivity:ComponentActivity(){
                     2->{
                         item{OutlinedTextField(value=name,onValueChange={name=it},label={Text(stringResource(R.string.experiment_name))},enabled=!busy,modifier=Modifier.fillMaxWidth(),singleLine=true)}
                         item{Text(stringResource(R.string.studio_hint))}
+                        item{OutlinedTextField(durationInput,{durationInput=it.take(5)},label={Text(stringResource(R.string.planned_duration))},isError=studioPlan==null,enabled=!busy,singleLine=true,modifier=Modifier.fillMaxWidth())}
+                        item{OutlinedTextField(descriptionInput,{descriptionInput=it.take(1000)},label={Text(stringResource(R.string.experiment_description))},enabled=!busy,modifier=Modifier.fillMaxWidth())}
+                        item{OutlinedTextField(tagsInput,{tagsInput=it.take(409)},label={Text(stringResource(R.string.experiment_tags))},enabled=!busy,singleLine=true,modifier=Modifier.fillMaxWidth())}
                         items(vm.inventory){d->
                             val chosen=d.instrument in selected
                             Row(Modifier.fillMaxWidth().toggleable(value=chosen,enabled=d.available&&!busy,onValueChange={checked->selectedNames=ArrayList((if(checked)selected+d.instrument else selected-d.instrument).map{it.name})}).padding(vertical=4.dp),verticalAlignment=Alignment.CenterVertically){
@@ -244,7 +254,7 @@ class MainActivity:ComponentActivity(){
                                 Column(Modifier.weight(1f)){Text(stringResource(d.instrument.labelId()));Text(if(d.available)d.instrument.unit else stringResource(R.string.unavailable),color=if(d.available)MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.tertiary)}
                             }
                         }
-                        item{Button(enabled=canStart && selected.isNotEmpty(),onClick={start(selected,true,name)},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.start_experiment))}}
+                        item{Button(enabled=canStart && selected.isNotEmpty()&&studioPlan!=null,onClick={studioPlan?.let{start(selected,true,name,it)}},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.start_experiment))}}
                         items(ui.readings.keys.toList()){i->ReadingCard(i,ui.readings[i],ui.settings)}
                     }
                     3->{
@@ -279,13 +289,16 @@ class MainActivity:ComponentActivity(){
 }
 
 @Composable private fun SessionControls(ui:LabUi,vm:PocketLabViewModel){
-    var now by remember{mutableLongStateOf(SystemClock.elapsedRealtimeNanos())}
-    LaunchedEffect(ui.startNs){while(true){now=SystemClock.elapsedRealtimeNanos();delay(250)}}
-    val seconds=((now-ui.startNs)/1_000_000_000).coerceAtLeast(0)
+    val seconds=ui.activeElapsedNs/1_000_000_000
     Card(colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surface)){
         Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
             Text(if(ui.state==SessionState.RECORDING)"● "+stringResource(R.string.acquiring) else stringResource(ui.state.labelId()),color=MaterialTheme.colorScheme.tertiary)
             Text(String.format(Locale.ROOT,"%02d:%02d:%02d",seconds/3600,seconds/60%60,seconds%60),fontFamily=FontFamily.Monospace,fontSize=28.sp)
+            Text(stringResource(R.string.active_duration),style=MaterialTheme.typography.bodySmall)
+            ui.limitNs?.let{limit->
+                LinearProgressIndicator(progress={(ui.activeElapsedNs.toDouble()/limit).toFloat().coerceIn(0f,1f)},modifier=Modifier.fillMaxWidth())
+                Text(stringResource(R.string.planned_duration_short)+": "+limit/1_000_000_000+" s")
+            }
             Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
                 if(ui.state==SessionState.RECORDING)OutlinedButton(onClick={vm.pause()}){Text(stringResource(R.string.pause))}
                 if(ui.state==SessionState.PAUSED)OutlinedButton(enabled=!ui.transitioning,onClick={vm.resume()}){Text(stringResource(R.string.resume))}
@@ -440,6 +453,9 @@ class MainActivity:ComponentActivity(){
         Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
             Text(data.title,style=MaterialTheme.typography.titleLarge)
             Text(stringResource(R.string.duration)+": "+String.format(Locale.ROOT,"%.2f s",data.durationNs/1e9))
+            data.activeDurationNs?.let{Text(stringResource(R.string.active_duration)+": "+String.format(Locale.ROOT,"%.2f s",it/1e9))}
+            if(data.description.isNotBlank())Text(data.description)
+            if(data.tags.isNotEmpty())Text(data.tags.joinToString(" · "))
             Text(stringResource(R.string.playback_hint),style=MaterialTheme.typography.bodySmall)
             Text(stringResource(R.string.position)+": "+String.format(Locale.ROOT,"%.2f s",position*data.durationNs/1e9))
             Slider(value=position,onValueChange={playing=false;position=it},enabled=data.durationNs>0)

@@ -47,6 +47,9 @@ object ScientificReport{
             text(data.title,15f,bold=true)
             text(tr(R.string.report_session)+": "+data.id)
             text(tr(R.string.duration)+": "+String.format(Locale.ROOT,"%.3f s",data.durationNs/1e9)+" · "+tr(if(data.complete)R.string.report_complete else R.string.incomplete))
+            data.activeDurationNs?.let{text(tr(R.string.active_duration)+": "+String.format(Locale.ROOT,"%.3f s",it/1e9))}
+            if(data.description.isNotBlank())text(data.description)
+            if(data.tags.isNotEmpty())text(data.tags.joinToString(" · "))
             text(tr(R.string.report_disclaimer))
             text(tr(R.string.report_summary))
             y+=12

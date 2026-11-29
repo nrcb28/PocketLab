@@ -164,4 +164,9 @@
     <string name="compare_sessions">Comparar experimentos</string>
     <string name="compare_hint">Comparación descriptiva, escalas independientes. Verifica calibración, configuración y condiciones antes de interpretar diferencias.</string>
     <string name="no_common">No hay instrumentos comunes</string>
+    <string name="planned_duration">Duración activa en segundos (0 = sin límite)</string>
+    <string name="planned_duration_short">Duración programada</string>
+    <string name="active_duration">Tiempo activo sin pausas</string>
+    <string name="experiment_description">Descripción del experimento</string>
+    <string name="experiment_tags">Etiquetas separadas por coma</string>
 </resources>

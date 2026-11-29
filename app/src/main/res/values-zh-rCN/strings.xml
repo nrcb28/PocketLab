@@ -164,4 +164,9 @@
     <string name="compare_sessions">比较实验</string>
     <string name="compare_hint">描述性比较，独立刻度。解读差异前请检查校准、设置和条件。</string>
     <string name="no_common">没有共同仪器</string>
+    <string name="planned_duration">有效时长（秒，0 = 不限）</string>
+    <string name="planned_duration_short">计划时长</string>
+    <string name="active_duration">不含暂停的有效时间</string>
+    <string name="experiment_description">实验描述</string>
+    <string name="experiment_tags">逗号分隔的标签</string>
 </resources>

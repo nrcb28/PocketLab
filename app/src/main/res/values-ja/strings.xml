@@ -164,4 +164,9 @@
     <string name="compare_sessions">実験を比較</string>
     <string name="compare_hint">記述的比較、独立した尺度。差を解釈する前に校正、設定、条件を確認してください。</string>
     <string name="no_common">共通の計測器がありません</string>
+    <string name="planned_duration">有効時間（秒、0 = 無制限）</string>
+    <string name="planned_duration_short">予定時間</string>
+    <string name="active_duration">一時停止を除く有効時間</string>
+    <string name="experiment_description">実験の説明</string>
+    <string name="experiment_tags">カンマ区切りのタグ</string>
 </resources>

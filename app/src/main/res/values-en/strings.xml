@@ -164,4 +164,9 @@
     <string name="compare_sessions">Compare experiments</string>
     <string name="compare_hint">Descriptive comparison, independent scales. Verify calibration, settings and conditions before interpreting differences.</string>
     <string name="no_common">No common instruments</string>
+    <string name="planned_duration">Active duration in seconds (0 = unlimited)</string>
+    <string name="planned_duration_short">Planned duration</string>
+    <string name="active_duration">Active time excluding pauses</string>
+    <string name="experiment_description">Experiment description</string>
+    <string name="experiment_tags">Comma-separated tags</string>
 </resources>

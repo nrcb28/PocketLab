@@ -164,4 +164,9 @@
     <string name="compare_sessions">Comparer les expériences</string>
     <string name="compare_hint">Comparaison descriptive, échelles indépendantes. Vérifiez étalonnage, réglages et conditions avant toute interprétation.</string>
     <string name="no_common">Aucun instrument commun</string>
+    <string name="planned_duration">Durée active en secondes (0 = illimitée)</string>
+    <string name="planned_duration_short">Durée prévue</string>
+    <string name="active_duration">Temps actif hors pauses</string>
+    <string name="experiment_description">Description de l’expérience</string>
+    <string name="experiment_tags">Étiquettes séparées par des virgules</string>
 </resources>
