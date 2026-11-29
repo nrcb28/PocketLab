@@ -174,4 +174,18 @@
     <string name="continue_allowed">Continuer avec les instruments autorisés</string>
     <string name="active_duration_checkpoint">Temps actif enregistré (minimum récupéré)</string>
     <string name="no_sensor_data">Instruments sélectionnés sans échantillons</string>
+    <string name="radio_tools">Réseaux</string>
+    <string name="radio_privacy">Diagnostic local à la demande. Aucune capture de trafic ni connexion externe.</string>
+    <string name="network_status">État de la connexion</string>
+    <string name="link_estimate">Estimation Android du débit ; pas un test de vitesse.</string>
+    <string name="wifi_survey">Analyser les réseaux Wi-Fi</string>
+    <string name="wifi_cache">Android peut limiter les scans. Vérifiez la fraîcheur des résultats.</string>
+    <string name="scan_requested">Actualisation demandée ; résultats disponibles</string>
+    <string name="scan_cached">Résultats en cache</string>
+    <string name="scan_age">Âge</string>
+    <string name="ble_survey">Rechercher des appareils Bluetooth LE</string>
+    <string name="ble_scope">Annonces BLE visibles pendant 12 secondes ; pas tous les appareils classiques.</string>
+    <string name="ble_connectable">Connectable</string>
+    <string name="ble_not_connectable">Non connectable</string>
+    <string name="radio_unavailable">Indisponible. Vérifiez les autorisations, la localisation ou la radio.</string>
 </resources>

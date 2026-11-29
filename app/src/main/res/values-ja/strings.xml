@@ -174,4 +174,18 @@
     <string name="continue_allowed">許可済みの計測器で続行</string>
     <string name="active_duration_checkpoint">記録済み有効時間（復元された下限）</string>
     <string name="no_sensor_data">選択された計測器のうちサンプルなし</string>
+    <string name="radio_tools">ネットワーク</string>
+    <string name="radio_privacy">端末内のオンデマンド診断。通信の捕捉や外部機器への接続は行いません。</string>
+    <string name="network_status">接続状態</string>
+    <string name="link_estimate">Android による帯域推定値。速度テストではありません。</string>
+    <string name="wifi_survey">Wi-Fi ネットワークを分析</string>
+    <string name="wifi_cache">Android がスキャンを制限する場合があります。結果の経過時間を確認してください。</string>
+    <string name="scan_requested">更新要求済み・利用可能な結果</string>
+    <string name="scan_cached">キャッシュされた結果</string>
+    <string name="scan_age">経過時間</string>
+    <string name="ble_survey">Bluetooth LE 機器を検索</string>
+    <string name="ble_scope">12 秒間の BLE 広告のみ。すべてのクラシック機器は含みません。</string>
+    <string name="ble_connectable">接続可能</string>
+    <string name="ble_not_connectable">接続不可</string>
+    <string name="radio_unavailable">利用できません。権限、位置情報、無線状態を確認してください。</string>
 </resources>

@@ -175,15 +175,15 @@ class MainActivity:ComponentActivity(){
         deleteId?.let{id->AlertDialog(onDismissRequest={deleteId=null},title={Text(stringResource(R.string.delete_session))},text={Text(stringResource(R.string.delete_warning))},confirmButton={TextButton(onClick={deleteId=null;vm.delete(id)}){Text(stringResource(R.string.delete))}},dismissButton={TextButton(onClick={deleteId=null}){Text(stringResource(R.string.cancel))}})}
         Scaffold(containerColor=MaterialTheme.colorScheme.background,bottomBar={
             NavigationBar(containerColor=MaterialTheme.colorScheme.surface){
-                listOf(stringResource(R.string.nav_home),stringResource(R.string.nav_instruments),stringResource(R.string.nav_studio),stringResource(R.string.nav_sessions)).forEachIndexed{i,label->
-                    NavigationBarItem(selected=page==i,onClick={page=i},icon={Text(listOf("⌂","∿","⊕","▤")[i],fontSize=22.sp)},label={Text(label,fontSize=10.sp)})
+                listOf(stringResource(R.string.nav_home),stringResource(R.string.nav_instruments),stringResource(R.string.nav_studio),stringResource(R.string.nav_sessions),stringResource(R.string.radio_tools)).forEachIndexed{i,label->
+                    NavigationBarItem(selected=page==i,onClick={page=i},icon={Text(listOf("⌂","∿","⊕","▤","⌁")[i],fontSize=22.sp)},label={Text(label,fontSize=10.sp)})
                 }
             }
         }){padding->
             LazyColumn(Modifier.fillMaxSize().padding(padding),contentPadding=PaddingValues(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
                 item{
                     Text("POCKETLAB",color=MaterialTheme.colorScheme.primary,style=MaterialTheme.typography.labelLarge)
-                    Text(listOf(stringResource(R.string.title_home),stringResource(R.string.nav_instruments),stringResource(R.string.title_studio),stringResource(R.string.nav_sessions))[page],style=MaterialTheme.typography.headlineMedium)
+                    Text(listOf(stringResource(R.string.title_home),stringResource(R.string.nav_instruments),stringResource(R.string.title_studio),stringResource(R.string.nav_sessions),stringResource(R.string.radio_tools))[page],style=MaterialTheme.typography.headlineMedium)
                     Text(stringResource(R.string.offline)+" · ANDROID · "+stringResource(ui.state.labelId()),color=if(ui.state==SessionState.RECORDING)MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.secondary,style=MaterialTheme.typography.labelMedium)
                 }
                 item{Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
@@ -279,6 +279,7 @@ class MainActivity:ComponentActivity(){
                         item{Button(enabled=canStart && selected.isNotEmpty()&&studioPlan!=null,onClick={studioPlan?.let{start(selected,true,name,it)}},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.start_experiment))}}
                         items(ui.readings.keys.toList()){i->ReadingCard(i,ui.readings[i],ui.settings)}
                     }
+                    4->{item{RadioPanel(canStart)}}
                     3->{
                         if(history.isEmpty())item{Text(stringResource(R.string.empty_sessions))}
                         item{OutlinedTextField(query,{query=it},label={Text(stringResource(R.string.search_sessions))},singleLine=true,modifier=Modifier.fillMaxWidth())}

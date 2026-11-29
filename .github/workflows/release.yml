@@ -1,12 +1,18 @@
 name: Signed Android build
 on:
   workflow_dispatch:
+    inputs:
+      publish_release:
+        description: Publish verified signed APK and AAB as a GitHub prerelease
+        type: boolean
+        default: false
 permissions:
-  contents: read
+  contents: write
 jobs:
   release:
     runs-on: ubuntu-latest
     environment: release
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -18,6 +24,16 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Validate release key configuration
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          for var in KEYSTORE_B64 STORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [[ -z "${!var}" ]]; then echo "::error::Missing release signing configuration: $var"; exit 1; fi
+          done
       - run: gradle :core:domain:test :app:lintRelease :app:assembleRelease :app:bundleRelease --stacktrace
       - name: Sign release artifacts
         env:
@@ -36,7 +52,8 @@ jobs:
           tools="$ANDROID_HOME/build-tools/35.0.0"
           "$tools/zipalign" -P 16 -f 4 app/build/outputs/apk/release/app-release-unsigned.apk signed/aligned.apk
           "$tools/apksigner" sign --ks "$keyfile" --ks-key-alias "$KEY_ALIAS" --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD --out signed/pocketlab.apk signed/aligned.apk
-          "$tools/apksigner" verify --verbose signed/pocketlab.apk
+          "$tools/apksigner" verify --verbose --print-certs signed/pocketlab.apk > signed/signing-certificate.txt
+          cat signed/signing-certificate.txt
           jarsigner -keystore "$keyfile" -storepass:env STORE_PASSWORD -keypass:env KEY_PASSWORD -signedjar signed/pocketlab.aab app/build/outputs/bundle/release/app-release.aab "$KEY_ALIAS"
           jarsigner -verify signed/pocketlab.aab
           rm signed/aligned.apk
@@ -45,3 +62,13 @@ jobs:
         with:
           name: pocketlab-signed
           path: signed/
+      - name: Publish signed prerelease
+        if: inputs.publish_release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version="$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts)"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.]+)?$ ]]
+          tag="v$version"
+          gh release create "$tag" signed/pocketlab.apk signed/pocketlab.aab signed/SHA256SUMS signed/signing-certificate.txt --target "$GITHUB_SHA" --prerelease --title "PocketLab $version" --notes "Signed prerelease. Verify SHA256 and certificate before installing. Physical device validation remains pending."

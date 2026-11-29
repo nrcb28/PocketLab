@@ -174,4 +174,18 @@
     <string name="continue_allowed">المتابعة بالأدوات المصرح بها</string>
     <string name="active_duration_checkpoint">الوقت النشط المسجل (الحد الأدنى المستعاد)</string>
     <string name="no_sensor_data">الأدوات المحددة دون عينات</string>
+    <string name="radio_tools">الشبكات</string>
+    <string name="radio_privacy">تشخيص محلي عند الطلب دون التقاط حركة المرور أو الاتصال بأجهزة خارجية.</string>
+    <string name="network_status">حالة الاتصال</string>
+    <string name="link_estimate">تقدير النطاق الترددي من أندرويد وليس اختبار سرعة.</string>
+    <string name="wifi_survey">تحليل شبكات Wi-Fi</string>
+    <string name="wifi_cache">قد يحد أندرويد من المسح. تحقق من عمر كل نتيجة.</string>
+    <string name="scan_requested">تم طلب التحديث؛ النتائج المتاحة</string>
+    <string name="scan_cached">النتائج المخزنة مؤقتاً</string>
+    <string name="scan_age">العمر</string>
+    <string name="ble_survey">البحث عن أجهزة Bluetooth LE</string>
+    <string name="ble_scope">إعلانات BLE المرئية خلال 12 ثانية فقط؛ لا تشمل جميع الأجهزة التقليدية.</string>
+    <string name="ble_connectable">قابل للاتصال</string>
+    <string name="ble_not_connectable">غير قابل للاتصال</string>
+    <string name="radio_unavailable">غير متاح. تحقق من الأذونات أو الموقع أو حالة الاتصال اللاسلكي.</string>
 </resources>

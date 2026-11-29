@@ -174,4 +174,18 @@
     <string name="continue_allowed">使用已授权仪器继续</string>
     <string name="active_duration_checkpoint">已记录有效时长（恢复下限）</string>
     <string name="no_sensor_data">已选择但无样本的仪器</string>
+    <string name="radio_tools">网络</string>
+    <string name="radio_privacy">按需本地诊断，不捕获流量或连接外部设备。</string>
+    <string name="network_status">连接状态</string>
+    <string name="link_estimate">Android 估算带宽，非测速结果。</string>
+    <string name="wifi_survey">分析 Wi-Fi 网络</string>
+    <string name="wifi_cache">Android 可能限制扫描，请查看结果时效。</string>
+    <string name="scan_requested">已请求刷新；可用结果</string>
+    <string name="scan_cached">缓存结果</string>
+    <string name="scan_age">时间</string>
+    <string name="ble_survey">扫描蓝牙 LE 设备</string>
+    <string name="ble_scope">仅显示 12 秒内可见的 BLE 广播，不含所有经典蓝牙设备。</string>
+    <string name="ble_connectable">可连接</string>
+    <string name="ble_not_connectable">不可连接</string>
+    <string name="radio_unavailable">不可用，请检查权限、定位或无线状态。</string>
 </resources>

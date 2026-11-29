@@ -7,3 +7,6 @@ GPS solicita ubicación precisa únicamente al seleccionar ese instrumento. La p
 
 ## Alpha06
 La cámara se usa para promediar el color central; no se guardan fotografías ni vídeo. BLE solicita permisos en contexto y busca solo periféricos del servicio PocketLab; no almacena direcciones en perfiles ni transmite datos a servidores. La ubicación precisa puede ser requerida por Android 10/11 para el escaneo. Las mediciones BLE no están autenticadas; utilizar dispositivos de confianza.
+
+## Alpha13
+On-demand network diagnostics expose local link properties and Wi-Fi scan results, including SSID/BSSID, channel, signal and advertised security. BLE diagnostics list visible advertisements and service UUIDs, not paired classic devices or hidden services. Results are transient UI state, not session files; no packet capture, remote probing, server transfer or external connection is made. Android may restrict/throttle scans. Location permission for Wi-Fi and older BLE APIs is contextual; INTERNET remains absent.

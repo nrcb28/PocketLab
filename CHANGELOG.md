@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.0-alpha13
+- Network status, Wi-Fi survey (channel, RSSI, advertised security and result age), generic BLE advertisement scan.
+- Foreground only, contextual permissions, eight-language controls, no INTERNET.
+- Signed release workflow can publish a verified APK/AAB and certificate information directly to GitHub Releases after signing secrets are configured.
+- Channel mapping unit tests; Android and hardware validation pending.
+
+
 ## 1.0.0-alpha12
 - Checkpoints de escritura independientes de la llegada de muestras, incluso con sensores eventuales; tiempo activo recuperado identificado como mínimo.
 - Registro de instrumentos seleccionados sin datos y aviso en detalle/PDF; prioridad PLB frente a CSV duplicado.

@@ -174,4 +174,18 @@
     <string name="continue_allowed">Продолжить с разрешёнными приборами</string>
     <string name="active_duration_checkpoint">Записанное активное время (нижняя граница)</string>
     <string name="no_sensor_data">Выбранные приборы без отсчётов</string>
+    <string name="radio_tools">Сети</string>
+    <string name="radio_privacy">Локальная диагностика по запросу. Без перехвата трафика и внешних подключений.</string>
+    <string name="network_status">Состояние подключения</string>
+    <string name="link_estimate">Оценка пропускной способности Android, не тест скорости.</string>
+    <string name="wifi_survey">Анализ сетей Wi-Fi</string>
+    <string name="wifi_cache">Android может ограничивать сканирование. Проверьте возраст результатов.</string>
+    <string name="scan_requested">Запрошено обновление; доступные результаты</string>
+    <string name="scan_cached">Кэшированные результаты</string>
+    <string name="scan_age">Возраст</string>
+    <string name="ble_survey">Поиск устройств Bluetooth LE</string>
+    <string name="ble_scope">Видимые объявления BLE за 12 секунд; не все классические устройства.</string>
+    <string name="ble_connectable">Доступно подключение</string>
+    <string name="ble_not_connectable">Подключение недоступно</string>
+    <string name="radio_unavailable">Недоступно. Проверьте разрешения, геолокацию или состояние радио.</string>
 </resources>

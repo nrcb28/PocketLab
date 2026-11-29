@@ -1,0 +1,121 @@
+package com.pocketlab.android
+
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.pocketlab.android.engine.RadioDiagnostics
+import com.pocketlab.domain.RadioChannels
+import kotlinx.coroutines.*
+
+@Composable internal fun RadioPanel(enabled:Boolean){
+    val context=LocalContext.current
+    val owner=LocalLifecycleOwner.current
+    val scope=rememberCoroutineScope()
+    var job by remember{mutableStateOf<Job?>(null)}
+    var running by remember{mutableStateOf(false)}
+    var link by remember{mutableStateOf<RadioDiagnostics.Link?>(null)}
+    var linkLoaded by remember{mutableStateOf(false)}
+    var wifi by remember{mutableStateOf<RadioDiagnostics.WifiSurvey?>(null)}
+    var nearby by remember{mutableStateOf<List<RadioDiagnostics.Nearby>>(emptyList())}
+    var bleLoaded by remember{mutableStateOf(false)}
+    var problem by remember{mutableStateOf(false)}
+    var pending by remember{mutableStateOf("")}
+    fun start(kind:String){
+        if(!enabled||running)return
+        problem=false;running=true
+        job=scope.launch{
+            try{
+                when(kind){
+                    "link"->{link=withContext(Dispatchers.IO){RadioDiagnostics.link(context)};linkLoaded=true}
+                    "wifi"->{wifi=null;wifi=RadioDiagnostics.wifi(context)}
+                    "ble"->{
+                        nearby=emptyList();bleLoaded=true
+                        RadioDiagnostics.bluetooth(context).collect{device->
+                            nearby=(nearby.filterNot{it.address==device.address}+device).sortedByDescending{it.rssi}.take(100)
+                        }
+                    }
+                }
+            }catch(e:CancellationException){throw e}
+            catch(e:Exception){problem=true}
+            finally{running=false}
+        }
+    }
+    val permission=rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()){result->
+        val kind=pending;pending=""
+        val required=if(kind=="wifi"||Build.VERSION.SDK_INT<31)listOf(Manifest.permission.ACCESS_FINE_LOCATION)else listOf(Manifest.permission.BLUETOOTH_SCAN,Manifest.permission.BLUETOOTH_CONNECT)
+        if(required.all{context.checkSelfPermission(it)==PackageManager.PERMISSION_GRANTED})start(kind)else problem=true
+    }
+    fun request(kind:String){
+        val permissions=if(kind=="wifi"||Build.VERSION.SDK_INT<31)listOf(Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION)else listOf(Manifest.permission.BLUETOOTH_SCAN,Manifest.permission.BLUETOOTH_CONNECT)
+        val required=permissions.filterNot{it==Manifest.permission.ACCESS_COARSE_LOCATION}
+        if(required.all{context.checkSelfPermission(it)==PackageManager.PERMISSION_GRANTED})start(kind)
+        else{pending=kind;permission.launch(permissions.toTypedArray())}
+    }
+    DisposableEffect(owner){
+        val observer=LifecycleEventObserver{_,event->if(event==Lifecycle.Event.ON_STOP){job?.cancel();pending=""}}
+        owner.lifecycle.addObserver(observer)
+        onDispose{owner.lifecycle.removeObserver(observer);job?.cancel()}
+    }
+    LaunchedEffect(enabled){if(!enabled)job?.cancel()}
+    Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(10.dp)){
+        Text(stringResource(R.string.radio_privacy),style=MaterialTheme.typography.bodySmall)
+        Button(enabled=enabled&&!running,onClick={start("link")},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.network_status))}
+        if(linkLoaded){
+            val l=link
+            if(l==null)Text(stringResource(R.string.no_results))
+            else{
+                Text(l.transports.joinToString(" / ").ifBlank{"—"}+" · "+(l.iface?:"—"))
+                Text("IP: "+l.addresses.joinToString(", "))
+                Text("Gateway: "+l.gateways.joinToString(", "))
+                Text("DNS: "+l.dns.joinToString(", "))
+                Text("MTU: "+(l.mtu?:"—"))
+                Text("↓ "+(l.rxKbps?:"—")+" kbps · ↑ "+(l.txKbps?:"—")+" kbps")
+                Text(stringResource(R.string.link_estimate),style=MaterialTheme.typography.bodySmall)
+            }
+        }
+        HorizontalDivider()
+        Button(enabled=enabled&&!running,onClick={request("wifi")},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.wifi_survey))}
+        wifi?.let{s->
+            if(!s.enabled)Text(stringResource(R.string.radio_unavailable))
+            else{
+                Text(stringResource(R.string.wifi_cache),style=MaterialTheme.typography.bodySmall)
+                Text(stringResource(if(s.refreshAccepted)R.string.scan_requested else R.string.scan_cached))
+                if(s.points.isEmpty())Text(stringResource(R.string.no_results))
+                s.points.forEach{ap->
+                    HorizontalDivider()
+                    Text(ap.name.ifBlank{"—"},style=MaterialTheme.typography.titleSmall)
+                    Text(ap.address+" · "+ap.rssi+" dBm")
+                    Text(ap.mhz.toString()+" MHz · CH "+(RadioChannels.channel(ap.mhz)?:"—")+" · "+stringResource(R.string.scan_age)+": "+ap.ageSeconds+" s")
+                    Text(ap.security,style=MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
+        HorizontalDivider()
+        Button(enabled=enabled&&!running,onClick={request("ble")},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.ble_survey))}
+        if(bleLoaded){
+            Text(stringResource(R.string.ble_scope),style=MaterialTheme.typography.bodySmall)
+            if(nearby.isEmpty()&&!running)Text(stringResource(R.string.no_results))
+            nearby.forEach{device->
+                HorizontalDivider()
+                Text(device.name.ifBlank{"—"},style=MaterialTheme.typography.titleSmall)
+                Text(device.address+" · "+device.rssi+" dBm")
+                Text(stringResource(if(device.connectable)R.string.ble_connectable else R.string.ble_not_connectable))
+                device.services.forEach{Text(it.toString(),style=MaterialTheme.typography.bodySmall)}
+            }
+        }
+        if(running){LinearProgressIndicator(Modifier.fillMaxWidth());OutlinedButton(onClick={job?.cancel()}){Text(stringResource(R.string.cancel))}}
+        if(problem)Text(stringResource(R.string.radio_unavailable),color=MaterialTheme.colorScheme.error)
+    }
+}

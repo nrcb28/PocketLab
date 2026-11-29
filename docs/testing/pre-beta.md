@@ -26,3 +26,6 @@ The SDK setup correction passed on Android CI run 46273434090; Gradle was still 
 
 ### Recording checkpoint and absent streams
 The writer receives a best-effort checkpoint every second, including during pauses; the existing flush/manifest/storage checks run even when no samples arrive. The 512-command bounded queue may delay or drop a checkpoint under load; no hard durability guarantee is claimed. Incomplete session active time is a recorded lower bound, not final. Selected instrument IDs are persisted, with missing streams reported in the detail and PDF. For duplicate CSV/PLB names the analysis prefers PLB. Android integration assertions extended; execution pending.
+
+## Alpha13
+Alpha12 commit e3367964b6bb66a3651c8ae58a5b91ad860a3c27 passed Android CI run 46273995710 and compatibility matrix 46273995722. Alpha13 adds local diagnostics. Verify Wi-Fi scan with denied location, disabled Wi-Fi, throttled scans and cache age; BLE scan with permissions denied, Bluetooth off, empty results and activity background. No generic classic Bluetooth discovery, speed test, packet capture or port scanning. Verify signed prerelease only with owner-managed secrets.
