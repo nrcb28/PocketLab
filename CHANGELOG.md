@@ -1,6 +1,7 @@
 # Changelog
 
 ## 1.0.0-beta06 (candidate)
+- Compact tool selector, document picker launch failure handling and safer recovery of invalid manifest paths.
 - Local bounded ZIP entry SHA-256 verifier, no extraction, explicit missing/mismatched checksum results.
 - Reject session directory aliases and symlink stream reads; non-following session deletion, manifest path checks.
 - Cooperative cancellation while exporting session ZIP/derived CSV.

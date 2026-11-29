@@ -31,7 +31,7 @@ import kotlinx.coroutines.*
             }
         }
     }
-    OutlinedButton(enabled=enabled&&!writing&&pending==null&&content.length<=65536,onClick={pending=content;status=null;launcher.launch(filename)}){
+    OutlinedButton(enabled=enabled&&!writing&&pending==null&&content.length<=65536,onClick={pending=content;status=null;try{launcher.launch(filename)}catch(e:Exception){pending=null;status=R.string.export_failed}}){
         Text(stringResource(R.string.export_file))
     }
     status?.let{Text(stringResource(it))}

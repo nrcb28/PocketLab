@@ -57,6 +57,6 @@ import kotlinx.coroutines.*
             }
         }
     }
-    OutlinedButton(enabled=enabled&&!writing&&pending==null&&lines.sumOf{it.length+2}<=65536,onClick={pending=lines.joinToString("\n\n");status=null;launcher.launch(filename)}){Text(stringResource(R.string.export_pdf))}
+    OutlinedButton(enabled=enabled&&!writing&&pending==null&&lines.sumOf{it.length+2}<=65536,onClick={pending=lines.joinToString("\n\n");status=null;try{launcher.launch(filename)}catch(e:Exception){pending=null;status=R.string.export_failed}}){Text(stringResource(R.string.export_pdf))}
     status?.let{Text(stringResource(it))}
 }

@@ -14,7 +14,7 @@ import java.util.zip.ZipOutputStream
 import org.json.JSONObject
 
 class SessionStore(context: Context) {
-    private val root=File(context.filesDir,"sessions").apply{mkdirs()}
+    private val root=File(context.filesDir.canonicalFile,"sessions").apply{mkdirs();require(isDirectory&&canonicalFile==absoluteFile)}
     private val db=LabDatabase.get(context)
     data class Saved(val id:String,val title:String,val complete:Boolean,val sampleCount:Long=0)
     data class StreamSummary(val name:String,val unit:String,val count:Long,val stats:SignalStatistics?,val buckets:List<Timeline.Bucket>,val damaged:Boolean,val spectrum:Boolean,val instrument:Instrument?=null)
@@ -76,8 +76,9 @@ class SessionStore(context: Context) {
         // Files.walk does not follow symbolic links by default.
         java.nio.file.Files.walk(dir.toPath()).use{paths->paths.sorted(java.util.Comparator.reverseOrder()).forEach{java.nio.file.Files.delete(it)}}
     }
+    private fun safeMeta(dir:File)=runCatching{listOf("manifest.json","manifest.json.bak","manifest.json.new").all{name->val file=File(dir,name);file.canonicalFile==file.absoluteFile}}.getOrDefault(false)
     private fun meta(dir:File)=runCatching{
-        require(listOf("manifest.json","manifest.json.bak","manifest.json.new").all{name->val file=File(dir,name);file.canonicalFile==file.absoluteFile})
+        require(safeMeta(dir))
         val atomic=AtomicFile(File(dir,"manifest.json"))
         atomic.openRead().use{input->
             val bytes=input.readNBytesCompat(1024*1024+1)
@@ -91,7 +92,7 @@ class SessionStore(context: Context) {
         return out.toByteArray()
     }
     private fun saveMeta(dir:File,value:JSONObject){
-        require(listOf("manifest.json","manifest.json.bak","manifest.json.new").all{name->val file=File(dir,name);file.canonicalFile==file.absoluteFile})
+        require(safeMeta(dir))
         val atomic=AtomicFile(File(dir,"manifest.json"))
         val out=atomic.startWrite()
         try{out.write(value.toString(2).toByteArray(Charsets.UTF_8));atomic.finishWrite(out)}catch(e:Exception){atomic.failWrite(out);throw e}
@@ -99,6 +100,7 @@ class SessionStore(context: Context) {
     /** Startup only, before allowing a new recording. Preserve legacy CSV sessions. */
     fun recover(){
         root.listFiles().orEmpty().filter{it.isDirectory&&runCatching{it.canonicalFile.parentFile==root.canonicalFile&&it.canonicalFile==it.absoluteFile&&UUID.fromString(it.name).toString()==it.name}.getOrDefault(false)}.forEach{dir->
+            if(!safeMeta(dir))return@forEach
             val m=meta(dir)?:JSONObject().put("sessionId",dir.name).put("name",dir.name)
             if(m.optBoolean("complete")||m.optBoolean("recovered"))return@forEach
             val bins=dir.listFiles().orEmpty().filter{it.isFile&&it.extension=="plb"&&runCatching{it.canonicalFile.parentFile==dir.canonicalFile&&it.canonicalFile==it.absoluteFile}.getOrDefault(false)}
