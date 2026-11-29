@@ -12,12 +12,13 @@ android {
         applicationId = "com.pocketlab.android"
         minSdk = 29
         targetSdk = 35
-        versionCode = 25
-        versionName = "1.0.0-beta06"
+        versionCode = 26
+        versionName = "1.0.0-beta07"
+        buildConfigField("boolean","LOCAL_AI_INCLUDED",pocketlabLocalAi.get().toString())
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     sourceSets.getByName("main").java.srcDir(if (pocketlabLocalAi.get()) "src/localAi/kotlin" else "src/noLocalAi/kotlin")
-    buildFeatures { compose = true }
+    buildFeatures { compose = true; buildConfig = true }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
 }
 kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }

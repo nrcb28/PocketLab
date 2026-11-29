@@ -16,8 +16,8 @@ import kotlinx.coroutines.*
 
 @Composable internal fun GenerativeSciencePanel(readings:Map<Instrument,Reading>,enabled:Boolean){
     var status by remember{mutableStateOf<LocalAiStatus?>(null)}
-    var question by rememberSaveable{mutableStateOf("")}
-    var include by rememberSaveable{mutableStateOf(false)}
+    var question by remember{mutableStateOf("")}
+    var include by remember{mutableStateOf(false)}
     // Conversation is deliberately not saved to disk or bundled in sessions.
     var turns by remember{mutableStateOf<List<Pair<String,String>>>(emptyList())}
     var working by remember{mutableStateOf(false)}
@@ -53,6 +53,8 @@ import kotlinx.coroutines.*
         Column(Modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
             Text(stringResource(R.string.ux_ai_title),style=MaterialTheme.typography.titleLarge)
             Text(stringResource(R.string.ux_ai_description),style=MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.ux_ai_privacy_clear),style=MaterialTheme.typography.bodySmall)
+            Text(stringResource(R.string.ux_ai_discard_background),style=MaterialTheme.typography.bodySmall)
             OutlinedButton(enabled=enabled&&!working,onClick={run{status=withTimeout(15000){it.status()}}}){Text(stringResource(R.string.ux_ai_check))}
             status?.let{s->Text(stringResource(when(s){
                 LocalAiStatus.READY->R.string.ux_ai_available

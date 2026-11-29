@@ -104,6 +104,7 @@ class MainActivity:ComponentActivity(){
         val eco by vm.eco.collectAsStateWithLifecycle()
         val detail by vm.detail.collectAsStateWithLifecycle()
         val fileBusy by vm.fileBusy.collectAsStateWithLifecycle()
+        val notice by vm.notice.collectAsStateWithLifecycle()
         val devices by vm.bleDevices.collectAsStateWithLifecycle()
         val scanning by vm.bleScanning.collectAsStateWithLifecycle()
         val selectedDevice by vm.bleSelected.collectAsStateWithLifecycle()
@@ -117,6 +118,8 @@ class MainActivity:ComponentActivity(){
         var categoryFilter by rememberSaveable{mutableIntStateOf(0)}
         var deleteId by rememberSaveable{mutableStateOf<String?>(null)}
         var query by rememberSaveable{mutableStateOf("")}
+        var sessionFilter by rememberSaveable{mutableIntStateOf(0)}
+        var sortSamples by rememberSaveable{mutableStateOf(false)}
         var instrumentQuery by rememberSaveable{mutableStateOf("")}
         var availableOnly by rememberSaveable{mutableStateOf(false)}
         var showDiagnostics by rememberSaveable{mutableStateOf(false)}
@@ -194,6 +197,7 @@ class MainActivity:ComponentActivity(){
                 pendingNames=ArrayList(set.map{it.name});pendingRecord=record;pendingTitle=title;pendingDuration=plan.durationSeconds;pendingDescription=plan.description;pendingTags=ArrayList(plan.tags);permissions.launch(required.distinct().toTypedArray())
             }else vm.start(set,record,title,plan)
         }
+        LaunchedEffect(history){compareIds=ArrayList(compareIds.filter{id->history.any{it.id==id}})}
         val busy=ui.state in setOf(SessionState.PREPARING,SessionState.RECORDING,SessionState.PAUSED,SessionState.STOPPING,SessionState.SAVING)
         val canStart=ui.ready&&!busy&&!ui.transitioning&&!fileBusy&&!scanning
         if(showPartialPermissions){
@@ -263,6 +267,7 @@ class MainActivity:ComponentActivity(){
                     HealthTile(stringResource(R.string.thermal),stringResource(thermalLabel(ui.thermalStatus)),Modifier.weight(1f),R.drawable.ic_ux_thermal)
                 }}
                 if(page==0)item{HelpCard(R.string.ux_health_info)}
+                notice?.let{id->item{OutlinedCard(Modifier.fillMaxWidth()){Row(Modifier.padding(12.dp),verticalAlignment=Alignment.CenterVertically){Text(stringResource(id),modifier=Modifier.weight(1f));TextButton(onClick=vm::clearNotice){Text(stringResource(R.string.ux_clear_message))}}}}}
                 message?.let{err->item{OutlinedCard(Modifier.fillMaxWidth()){Column(Modifier.padding(12.dp)){
                     Text(err,color=MaterialTheme.colorScheme.error)
                     TextButton(onClick={openPermissions()}){Text(stringResource(R.string.ux_open_android_settings))}
@@ -294,11 +299,17 @@ class MainActivity:ComponentActivity(){
                         if(!advanced)item{WelcomeCard{showTour=true}}
                         item{ModePanel(advanced,::chooseMode)}
                         item{Text(stringResource(R.string.ux_start_title),style=MaterialTheme.typography.titleLarge)}
-                        item{OutlinedTextField(homeQuery,{homeQuery=it.take(100)},label={Text(stringResource(R.string.ux_search_modules))},singleLine=true,modifier=Modifier.fillMaxWidth())}
+                        item{OutlinedTextField(homeQuery,{homeQuery=it.take(100)},label={Text(stringResource(R.string.ux_global_search))},singleLine=true,modifier=Modifier.fillMaxWidth())}
                         val modules=allModules.filter{matchesSearch(homeQuery,getString(it.title),getString(it.description))}
                         if(homeQuery.isBlank())item{ShortcutPanel(allModules,shortcuts,::setShortcuts,::openModule)}
-                        if(modules.isEmpty())item{Text(stringResource(R.string.no_results))}
-                        item{HomeModules(modules,::openModule)}
+                        val sensorResults=if(homeQuery.isBlank())emptyList() else vm.inventory.filter{d->matchesSearch(homeQuery,getString(d.instrument.labelId()),d.instrument.name,getString(d.instrument.guideId()))}
+                        val toolResults=if(homeQuery.isBlank())emptyList() else scienceToolLabels.indices.filter{matchesSearch(homeQuery,getString(scienceToolLabels[it]),getString(scienceToolHelp[it]))}
+                        if(modules.isEmpty()&&sensorResults.isEmpty()&&toolResults.isEmpty())item{Text(stringResource(R.string.no_results))}
+                        if(modules.isNotEmpty())item{HomeModules(modules,::openModule)}
+                        if(sensorResults.isNotEmpty())item{Text(stringResource(R.string.ux_global_instruments),style=MaterialTheme.typography.titleLarge)}
+                        items(sensorResults,key={"search-sensor-"+it.instrument.name}){d->OutlinedCard(onClick={focusedName=d.instrument.name;page=1},modifier=Modifier.fillMaxWidth()){Column(Modifier.padding(12.dp)){Text(stringResource(d.instrument.labelId()),style=MaterialTheme.typography.titleMedium);Text(if(d.available)d.instrument.unit else stringResource(R.string.ux_global_unavailable))}}}
+                        if(toolResults.isNotEmpty())item{Text(stringResource(R.string.ux_global_tools),style=MaterialTheme.typography.titleLarge)}
+                        items(toolResults,key={"search-tool-"+it}){index->OutlinedCard(onClick={scienceTab=index;page=5},modifier=Modifier.fillMaxWidth()){Column(Modifier.padding(12.dp)){Text(stringResource(scienceToolLabels[index]),style=MaterialTheme.typography.titleMedium);Text(stringResource(scienceToolHelp[index]),style=MaterialTheme.typography.bodySmall,maxLines=2)}}}
                         if(favorites.isNotEmpty()){
                             item{Text(stringResource(R.string.favorites),style=MaterialTheme.typography.titleLarge)}
                             items(vm.inventory.filter{it.instrument.name in favorites},key={"favorite-"+it.instrument.name}){d->
@@ -319,7 +330,7 @@ class MainActivity:ComponentActivity(){
                         Text(stringResource(R.string.ux_permissions_status),style=MaterialTheme.typography.titleLarge)
                         Text(stringResource(R.string.ux_permissions_status_desc))
                         OutlinedButton(onClick={openPermissions()}){Text(stringResource(R.string.ux_open_android_settings))}
-                    };item{AutoCalibrationPanel(ui.settings,vm.inventory,canStart,autoCal,vm::beginAutoCalibration,vm::cancelAutoCalibration,vm::applyAutoCalibration,vm::updateSettings)};item{ExtendedCalibrationPanel(extendedCal,ui.settings,vm.inventory,canStart,vm::selectExtended,vm::captureExtended,vm::cancelExtendedCalibration,vm::applyExtendedCalibration)};item{CalibrationHistoryPanel(profiles,lastCalibration,canStart,vm::restoreCalibrationProfile)};item{VerificationPanel(verificationDates,vm.inventory)};item{EnergyPanel(eco,vm::setEco)};item{
+                    };item{AutoCalibrationPanel(ui.settings,vm.inventory,canStart,autoCal,vm::beginAutoCalibration,vm::cancelAutoCalibration,vm::applyAutoCalibration,vm::updateSettings)};item{ExtendedCalibrationPanel(extendedCal,ui.settings,vm.inventory,canStart,vm::selectExtended,vm::captureExtended,vm::cancelExtendedCalibration,vm::applyExtendedCalibration)};item{CalibrationHistoryPanel(profiles,lastCalibration,canStart,vm::restoreCalibrationProfile)};item{VerificationPanel(verificationDates,vm.inventory)};item{EnergyPanel(eco,vm::setEco)};item{BuildInfoPanel()};item{
                         SettingsPanel(ui.settings,canStart,vm.inventory,vm::updateSettings)
                         ThemePanel(theme,setTheme)
                         LanguagePanel(canStart,getSharedPreferences("ui_language",Context.MODE_PRIVATE).getString("tag","").orEmpty(),::chooseLanguage)
@@ -402,11 +413,23 @@ class MainActivity:ComponentActivity(){
                         item{HelpCard(R.string.ux_sessions_intro,true)}
                         if(history.isEmpty())item{Text(stringResource(R.string.empty_sessions))}
                         item{OutlinedTextField(query,{query=it},label={Text(stringResource(R.string.search_sessions))},singleLine=true,modifier=Modifier.fillMaxWidth())}
+                        item{Column(verticalArrangement=Arrangement.spacedBy(4.dp)){
+                            Text(stringResource(R.string.ux_hist_filter),style=MaterialTheme.typography.titleMedium)
+                            listOf(R.string.ux_hist_all,R.string.ux_hist_complete,R.string.ux_hist_incomplete).forEachIndexed{index,id->FilterChip(selected=sessionFilter==index,onClick={sessionFilter=index},label={Text(stringResource(id))})}
+                            FilterChip(selected=sortSamples,onClick={sortSamples=!sortSamples},label={Text(stringResource(R.string.ux_hist_sort))})
+                            Text(stringResource(R.string.ux_hist_compare_hint),style=MaterialTheme.typography.bodySmall)
+                            Text(stringResource(R.string.ux_hist_selected)+": "+compareIds.size+"/2")
+                            compareIds.forEach{id->history.firstOrNull{it.id==id}?.let{Text(it.title,style=MaterialTheme.typography.bodySmall)}}
+                            if(compareIds.isNotEmpty())TextButton(onClick={compareIds=arrayListOf()}){Text(stringResource(R.string.ux_hist_clear))}
+                        }}
+                        val visibleSessions=history.filter{(!busy||it.complete)&&(sessionFilter==0||(sessionFilter==1&&it.complete)||(sessionFilter==2&&!it.complete))&&matchesSearch(query,it.title,it.id)}.let{rows->if(sortSamples)rows.sortedByDescending{it.sampleCount}else rows}
+                        item{Text(stringResource(R.string.ux_hist_count)+": "+visibleSessions.size)}
+                        if(visibleSessions.isEmpty()&&history.isNotEmpty())item{Text(stringResource(R.string.ux_hist_empty))}
                         if(fileBusy)item{LinearProgressIndicator(Modifier.fillMaxWidth())}
                         detail?.let{data->item{SessionDetailCard(data,vm::closeDetail)}}
                         item{Button(enabled=compareIds.size==2&&!busy&&!fileBusy,onClick={vm.compare(compareIds[0],compareIds[1])}){Text(stringResource(R.string.compare_sessions)+" ("+compareIds.size+"/2)")}}
                         comparison?.let{pair->item{ComparisonCard(pair,vm::closeComparison)}}
-                        items(history.filter{(!busy||it.complete)&&it.title.contains(query,ignoreCase=true)},key={it.id}){s->
+                        items(visibleSessions,key={it.id}){s->
                             Card(colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surface)){
                                 Column(Modifier.fillMaxWidth().padding(16.dp)){
                                     Row(verticalAlignment=Alignment.CenterVertically){
@@ -664,6 +687,7 @@ class MainActivity:ComponentActivity(){
             }
             Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){listOf(1,10,60).forEach{n->FilterChip(selected=speed==n,onClick={speed=n},label={Text(n.toString()+"×")})}}
             if(!data.complete)Text(stringResource(R.string.recoverable),color=MaterialTheme.colorScheme.tertiary)
+            HistoricalWindowPanel(data,position)
             data.streams.forEach{s->
                 HorizontalDivider()
                 Text((s.instrument?.let{stringResource(it.labelId())}?:s.name)+" · "+s.unit,style=MaterialTheme.typography.titleMedium)
@@ -818,6 +842,11 @@ private fun SampleQuality.labelId():Int=when(this){
                 right.stats?.let{Text(statsLabel(it))}
                 val meanDelta=left.stats?.let{l->right.stats?.let{r->r.mean-l.mean}}
                 meanDelta?.takeIf{it.isFinite()}?.let{Text("Δ B − A · "+stringResource(R.string.mean)+": "+String.format(Locale.ROOT,"%.4g",it)+" "+left.unit)}
+                // Ratio comparisons are restricted to quantities with an interpretable zero.
+                if(left.instrument in setOf(Instrument.LIGHT,Instrument.PRESSURE,Instrument.HUMIDITY,Instrument.VIBRATION)){
+                    val delta=left.stats?.let{l->right.stats?.let{r->HistoricalAnalysis.difference(l.mean,r.mean)}}
+                    if(delta!=null){Text(delta.percent?.let{stringResource(R.string.ux_hist_relative)+": "+String.format(Locale.ROOT,"%+.2f %%",it)}?:stringResource(R.string.ux_hist_relative_zero));Text(stringResource(R.string.ux_hist_relative_limit),style=MaterialTheme.typography.bodySmall)}
+                }
                 if(left.damaged||right.damaged||!a.complete||!b.complete)Text(stringResource(R.string.recoverable),color=MaterialTheme.colorScheme.error)
                 if(overlay&&left.buckets.isNotEmpty()&&right.buckets.isNotEmpty())OverlayPlot(left.buckets,right.buckets,maxOf(a.durationNs,b.durationNs))
                 else {

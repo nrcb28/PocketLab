@@ -43,3 +43,7 @@ Cambios sobre validation/alpha11: navegación compacta, contraste de barras del 
 
 ## Room annotation processor compatibility
 - Run 46315774253 attempt 1 failed in :app:kaptDebugKotlin before Full was reached: Room 2.6.1's metadata reader rejected Kotlin 2.3.0 metadata (maximum 2.0.0). Replace KAPT with KSP 2.3.9 and update Room runtime/compiler together to 2.8.5. No schema, database name, app identifier or minSdk changes; no destructive migration or metadata-check bypass. Validate existing DB opens and retains session/calibration rows on upgrade, both Core and Full builds, and emulator tests before release.
+
+## Beta07
+- HistoricalAnalysisTest: weighted block mean, bounds, no interpolation across gaps, invalid data and overflow rejection, relative change. UI: interval analysis uses only complete blocks and never claims reconstructed samples; check cursor gaps, filter/sort/history selection, global search and completion notices.
+- Check version code 26 / beta07 and Core versus Full build metadata. Test upgrade from beta06 without clearing data (matching debug signing key required). AI question and optional-summary consent kept in transient Compose state, not rememberSaveable.

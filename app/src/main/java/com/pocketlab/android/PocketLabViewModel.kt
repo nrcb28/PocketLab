@@ -60,6 +60,9 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
     val inventory=engine.discover()
     private val _ui=MutableStateFlow(LabUi())
     val ui=_ui.asStateFlow()
+    private val _notice=MutableStateFlow<Int?>(null)
+    val notice=_notice.asStateFlow()
+    fun clearNotice(){_notice.value=null}
     private val _history=MutableStateFlow(emptyList<SessionStore.Saved>())
     val history=_history.asStateFlow()
     private var jobs=listOf<Job>()
@@ -251,7 +254,7 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
         val previous=_ui.value.settings
         _ui.update{it.copy(transitioning=true,error=null)}
         viewModelScope.launch{
-            try{settingsStore.save(value);_ui.update{it.copy(settings=value,readings=emptyMap())}
+            try{settingsStore.save(value);_ui.update{it.copy(settings=value,readings=emptyMap())};_notice.value=R.string.ux_settings_success
                 if(previous.offsets!=value.offsets){runCatching{calibrationHistory.record(previous.offsets,System.currentTimeMillis());profileHistory.value=calibrationHistory.read();lastCalibrationChange.value=calibrationHistory.lastChanged()}}
             }
             catch(e:CancellationException){throw e}
@@ -468,21 +471,21 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
         }
     }
     fun export(id:String,uri:Uri){
-        if(_fileBusy.value||busy())return
+        if(_fileBusy.value||busy()||_ui.value.transitioning)return
         _fileBusy.value=true
         viewModelScope.launch{
             try{withContext(Dispatchers.IO){
                 val out=getApplication<Application>().contentResolver.openOutputStream(uri,"w")?:error("E007 Cannot open destination")
                 val ctx=currentCoroutineContext()
                 out.use{store.export(id,it){ctx.ensureActive()}}
-            }}
+            };_notice.value=R.string.ux_export_success}
             catch(e:CancellationException){throw e}
             catch(e:Exception){_ui.update{it.copy(error="E007 "+e.message)}}
             finally{_fileBusy.value=false}
         }
     }
     fun report(id:String,uri:Uri,languageTag:String){
-        if(_fileBusy.value||busy())return
+        if(_fileBusy.value||busy()||_ui.value.transitioning)return
         _fileBusy.value=true
         viewModelScope.launch{
             try{withContext(Dispatchers.IO){
@@ -493,14 +496,14 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
                 val localized=app.createConfigurationContext(cfg)
                 val out=app.contentResolver.openOutputStream(uri,"w")?:error("E007 Cannot open destination")
                 out.use{stream->ScientificReport.write(store.detail(id){ctx.ensureActive()},stream,localized)}
-            }}
+            };_notice.value=R.string.ux_export_success}
             catch(e:CancellationException){throw e}
             catch(e:Exception){_ui.update{it.copy(error="E007 Informe: "+e.message)}}
             finally{_fileBusy.value=false}
         }
     }
     fun inspect(id:String){
-        if(_fileBusy.value||busy())return
+        if(_fileBusy.value||busy()||_ui.value.transitioning)return
         _detail.value=null;_fileBusy.value=true
         detailJob=viewModelScope.launch{
             try{_detail.value=withContext(Dispatchers.IO){val ctx=currentCoroutineContext();store.detail(id){ctx.ensureActive()}}}
@@ -511,7 +514,7 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
     }
     fun closeDetail(){detailJob?.cancel();_detail.value=null}
     fun compare(a:String,b:String){
-        if(a==b||_fileBusy.value||busy())return
+        if(a==b||_fileBusy.value||busy()||_ui.value.transitioning)return
         _comparison.value=null;_fileBusy.value=true
         viewModelScope.launch{
             try{_comparison.value=withContext(Dispatchers.IO){val ctx=currentCoroutineContext();store.detail(a){ctx.ensureActive()} to store.detail(b){ctx.ensureActive()}}}
@@ -522,10 +525,10 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
     }
     fun closeComparison(){_comparison.value=null}
     fun delete(id:String){
-        if(_fileBusy.value||busy())return
+        if(_fileBusy.value||busy()||_ui.value.transitioning)return
         _fileBusy.value=true
         viewModelScope.launch{
-            try{_history.value=withContext(Dispatchers.IO){store.delete(id);store.list()};_detail.value=null;_comparison.value=null}
+            try{_history.value=withContext(Dispatchers.IO){store.delete(id);store.list()};_detail.value=null;_comparison.value=null;_notice.value=R.string.ux_delete_success}
             catch(e:CancellationException){throw e}
             catch(e:Exception){_ui.update{it.copy(error="E009 "+e.message)}}
             finally{_fileBusy.value=false}
