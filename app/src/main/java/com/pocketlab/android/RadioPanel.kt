@@ -100,6 +100,7 @@ import kotlinx.coroutines.flow.collect
     LaunchedEffect(enabled){if(!enabled)job?.cancel()}
     Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(10.dp)){
         Text(stringResource(R.string.radio_privacy),style=MaterialTheme.typography.bodySmall)
+        HelpCard(R.string.ux_network_link,true)
         Button(enabled=enabled&&!running,onClick={start("link")},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.network_status))}
         if(linkLoaded){
             val l=link
@@ -116,6 +117,7 @@ import kotlinx.coroutines.flow.collect
             }
         }
         HorizontalDivider()
+        HelpCard(R.string.ux_network_wifi,true)
         Button(enabled=enabled&&!running,onClick={request("wifi")},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.wifi_survey))}
         wifi?.let{s->
             if(!s.enabled)Text(stringResource(R.string.radio_unavailable))
@@ -139,6 +141,7 @@ import kotlinx.coroutines.flow.collect
                 Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
                     Text(stringResource(R.string.wifi_stability),style=MaterialTheme.typography.titleLarge)
                     Text(ap.name.ifBlank{"—"}+" · "+ap.address)
+                    HelpCard(R.string.ux_network_stability,true)
                     Text(stringResource(R.string.stability_notice),style=MaterialTheme.typography.bodySmall)
                     val survey=wifi
                     val points=survey?.points.orEmpty()
@@ -175,9 +178,11 @@ import kotlinx.coroutines.flow.collect
             }
         }
         HorizontalDivider()
+        HelpCard(R.string.ux_network_sim,true)
         ResiliencePanel(enabled&&!running)
         HealthProbePanel(enabled&&!running)
         HorizontalDivider()
+        HelpCard(R.string.ux_network_ble,true)
         Button(enabled=enabled&&!running,onClick={request("paired")},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.paired_devices))}
         if(pairedLoaded){
             if(paired.isEmpty())Text(stringResource(R.string.no_results))

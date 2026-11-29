@@ -29,6 +29,9 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.core.view.WindowCompat
+import androidx.activity.compose.BackHandler
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
@@ -66,6 +69,12 @@ class MainActivity:ComponentActivity(){
         setContent {
             var theme by remember{mutableStateOf(getSharedPreferences("appearance",Context.MODE_PRIVATE).getString("theme","system")?:"system")}
             val dark=when(theme){"dark"->true;"light"->false;else->isSystemInDarkTheme()}
+            SideEffect {
+                WindowCompat.getInsetsController(window,window.decorView).apply {
+                    isAppearanceLightStatusBars=!dark
+                    isAppearanceLightNavigationBars=!dark
+                }
+            }
             MaterialTheme(colorScheme=if(dark)darkScheme else lightScheme){PocketLab(model,theme){next->theme=next;getSharedPreferences("appearance",Context.MODE_PRIVATE).edit().putString("theme",next).apply()}}
         }
     }
@@ -175,10 +184,20 @@ class MainActivity:ComponentActivity(){
                 dismissButton={TextButton(onClick={showPartialPermissions=false;permittedNames=arrayListOf()}){Text(stringResource(R.string.cancel))}})
         }
         deleteId?.let{id->AlertDialog(onDismissRequest={deleteId=null},title={Text(stringResource(R.string.delete_session))},text={Text(stringResource(R.string.delete_warning))},confirmButton={TextButton(onClick={deleteId=null;vm.delete(id)}){Text(stringResource(R.string.delete))}},dismissButton={TextButton(onClick={deleteId=null}){Text(stringResource(R.string.cancel))}})}
+        BackHandler(enabled=page!=0||focusedName!=null||showSettings||showHardware||showBle){
+            when {
+                page==1&&focusedName!=null -> focusedName=null
+                page!=0 -> {page=0;focusedName=null}
+                showSettings -> showSettings=false
+                showHardware -> showHardware=false
+                showBle -> showBle=false
+                else -> focusedName=null
+            }
+        }
         Scaffold(containerColor=MaterialTheme.colorScheme.background,bottomBar={
             NavigationBar(containerColor=MaterialTheme.colorScheme.surface){
-                listOf(stringResource(R.string.nav_home),stringResource(R.string.nav_instruments),stringResource(R.string.nav_studio),stringResource(R.string.nav_sessions),stringResource(R.string.radio_tools)).forEachIndexed{i,label->
-                    NavigationBarItem(selected=page==i,onClick={page=i},icon={Text(listOf("⌂","∿","⊕","▤","⌁")[i],fontSize=22.sp)},label={Text(label,fontSize=10.sp)})
+                listOf(stringResource(R.string.nav_home),stringResource(R.string.ux_nav_measure),stringResource(R.string.ux_nav_create),stringResource(R.string.ux_nav_sessions),stringResource(R.string.radio_tools)).forEachIndexed{i,label->
+                    NavigationBarItem(selected=page==i,onClick={page=i;if(i==1)focusedName=null},icon={Text(listOf("⌂","∿","⊕","▤","⌁")[i],fontSize=22.sp)},label={Text(label,maxLines=1,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.labelSmall)},alwaysShowLabel=false)
                 }
             }
         }){padding->
@@ -186,12 +205,14 @@ class MainActivity:ComponentActivity(){
                 item{
                     Text("POCKETLAB",color=MaterialTheme.colorScheme.primary,style=MaterialTheme.typography.labelLarge)
                     Text(listOf(stringResource(R.string.title_home),stringResource(R.string.nav_instruments),stringResource(R.string.title_studio),stringResource(R.string.nav_sessions),stringResource(R.string.radio_tools),stringResource(R.string.science_tools))[page],style=MaterialTheme.typography.headlineMedium)
-                    Text(stringResource(R.string.offline)+" · ANDROID · "+stringResource(ui.state.labelId()),color=if(ui.state==SessionState.RECORDING)MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.secondary,style=MaterialTheme.typography.labelMedium)
+                    Text(stringResource(R.string.ux_local_mode)+" · "+stringResource(ui.state.labelId()),color=if(ui.state==SessionState.RECORDING)MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.secondary,style=MaterialTheme.typography.labelMedium)
                 }
-                item{Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                if(page==0)item{Text(stringResource(R.string.ux_home_intro),style=MaterialTheme.typography.bodyMedium)}
+                if(page==0)item{Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
                     HealthTile(stringResource(R.string.battery),ui.batteryPercent?.let{it.toString()+" %"}?:"—",Modifier.weight(1f))
                     HealthTile(stringResource(R.string.thermal),stringResource(thermalLabel(ui.thermalStatus)),Modifier.weight(1f))
                 }}
+                if(page==0)item{HelpCard(R.string.ux_health_info)}
                 message?.let{err->item{Text(err,color=MaterialTheme.colorScheme.error)}}
                 ui.error?.let{err->item{Card(colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surface)){Column(Modifier.padding(12.dp)){
                     Text(stringResource(if(err.startsWith("E011"))R.string.thermal_pause else R.string.technical_error),color=MaterialTheme.colorScheme.error)
@@ -208,11 +229,12 @@ class MainActivity:ComponentActivity(){
                             Text(stringResource(R.string.hardware_inventory),style=MaterialTheme.typography.titleLarge)
                             Text("${vm.inventory.count{it.available}} / ${vm.inventory.size}",color=MaterialTheme.colorScheme.primary,style=MaterialTheme.typography.displaySmall)
                             Text(stringResource(R.string.available),color=MaterialTheme.colorScheme.primary)
-                            Text(stringResource(R.string.hardware_hint))
+                            LinearProgressIndicator(progress={if(vm.inventory.isEmpty())0f else vm.inventory.count{it.available}.toFloat()/vm.inventory.size},modifier=Modifier.fillMaxWidth().padding(vertical=8.dp))
+                            Text(stringResource(R.string.hardware_hint),style=MaterialTheme.typography.bodyMedium)
                         }}}
-                        item{OutlinedButton(onClick={showHardware=!showHardware}){Text(stringResource(R.string.hardware_details))}}
+                        item{HomeAction(R.string.hardware_details,R.string.ux_start_hardware){showHardware=!showHardware}}
                         if(showHardware)item{HardwareInventoryPanel()}
-                        item{OutlinedButton(onClick={showSettings=!showSettings}){Text(stringResource(if(showSettings)R.string.close_settings else R.string.settings))}}
+                        item{HomeAction(if(showSettings)R.string.close_settings else R.string.settings,R.string.ux_start_settings){showSettings=!showSettings}}
                         if(showSettings)item{
                             SettingsPanel(ui.settings,canStart,vm.inventory,vm::updateSettings)
                             ThemePanel(theme,setTheme)
@@ -227,9 +249,13 @@ class MainActivity:ComponentActivity(){
                             }
                         }
                         if(ui.readings.isNotEmpty())items(ui.readings.keys.toList(),key={"reading-"+it.name}){i->ReadingCard(i,ui.readings[i],ui.settings)}
-                        item{Button(onClick={page=1},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.explore))}}
-                        item{OutlinedButton(onClick={page=5},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.science_tools))}}
-                        item{OutlinedButton(onClick={showBle=!showBle},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.external_devices))}}
+                        item{Text(stringResource(R.string.ux_start_title),style=MaterialTheme.typography.titleLarge)}
+                        item{HomeAction(R.string.explore,R.string.ux_start_measure){focusedName=null;page=1}}
+                        item{HomeAction(R.string.title_studio,R.string.ux_start_studio){page=2}}
+                        item{HomeAction(R.string.science_tools,R.string.ux_start_science){page=5}}
+                        item{HomeAction(R.string.radio_tools,R.string.ux_start_network){page=4}}
+                        item{HomeAction(R.string.nav_sessions,R.string.ux_start_history){page=3}}
+                        item{HomeAction(R.string.external_devices,R.string.ux_start_ble){showBle=!showBle}}
                         if(showBle)item{
                             Card(colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surface)){
                                 Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
@@ -247,6 +273,7 @@ class MainActivity:ComponentActivity(){
                         if(focused!=null){
                             item{OutlinedButton(onClick={focusedName=null}){Text(stringResource(R.string.back_catalog))}}
                             item{FilterChip(selected=focused.name in favorites,onClick={toggleFavorite(focused)},label={Text(stringResource(if(focused.name in favorites)R.string.remove_favorite else R.string.add_favorite))})}
+                            item{HelpCard(R.string.ux_measure_help,true)}
                             item{InstrumentGuide(focused,vm.inventory.firstOrNull{it.instrument==focused},ui.settings)}
                             item{ReadingCard(focused,ui.readings[focused],ui.settings)}
                             item{Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
@@ -254,6 +281,7 @@ class MainActivity:ComponentActivity(){
                                 OutlinedButton(enabled=canStart&&focused in availableInstruments,onClick={start(setOf(focused),true,getString(focused.labelId()))}){Text(stringResource(R.string.record))}
                             }}
                         }else {
+                            item{HelpCard(R.string.ux_catalog_intro,true)}
                             item{OutlinedTextField(instrumentQuery,{instrumentQuery=it},label={Text(stringResource(R.string.search_instruments))},singleLine=true,modifier=Modifier.fillMaxWidth())}
                             item{FilterChip(selected=availableOnly,onClick={availableOnly=!availableOnly},label={Text(stringResource(R.string.available_only))})}
                             val filtered=vm.inventory.filter{d->(!availableOnly||d.available)&&(instrumentQuery.isBlank()||getString(d.instrument.labelId()).contains(instrumentQuery,true)||d.instrument.name.contains(instrumentQuery,true)||getString(d.instrument.guideId()).contains(instrumentQuery,true))}
@@ -272,7 +300,8 @@ class MainActivity:ComponentActivity(){
                     }
                     2->{
                         item{OutlinedTextField(value=name,onValueChange={name=it},label={Text(stringResource(R.string.experiment_name))},enabled=!busy,modifier=Modifier.fillMaxWidth(),singleLine=true)}
-                        item{Text(stringResource(R.string.studio_hint))}
+                        item{HelpCard(R.string.ux_studio_intro,true)}
+                        item{Text(stringResource(R.string.studio_hint),style=MaterialTheme.typography.bodySmall)}
                         item{PresetPanel(availableInstruments,canStart){preset,usable->
                             selectedNames=ArrayList(usable.map{it.name});durationInput=preset.durationSeconds.toString()
                         }}
@@ -292,6 +321,7 @@ class MainActivity:ComponentActivity(){
                     5->{item{OutlinedButton(onClick={page=0}){Text(stringResource(R.string.nav_home))}};item{ScienceToolsPanel(canStart)}}
                     4->{item{RadioPanel(canStart)}}
                     3->{
+                        item{HelpCard(R.string.ux_sessions_intro,true)}
                         if(history.isEmpty())item{Text(stringResource(R.string.empty_sessions))}
                         item{OutlinedTextField(query,{query=it},label={Text(stringResource(R.string.search_sessions))},singleLine=true,modifier=Modifier.fillMaxWidth())}
                         if(fileBusy)item{LinearProgressIndicator(Modifier.fillMaxWidth())}
@@ -331,6 +361,7 @@ class MainActivity:ComponentActivity(){
             Text(if(ui.state==SessionState.RECORDING)"● "+stringResource(R.string.acquiring) else stringResource(ui.state.labelId()),color=MaterialTheme.colorScheme.tertiary)
             Text(String.format(Locale.ROOT,"%02d:%02d:%02d",seconds/3600,seconds/60%60,seconds%60),fontFamily=FontFamily.Monospace,fontSize=28.sp)
             Text(stringResource(R.string.active_duration),style=MaterialTheme.typography.bodySmall)
+            HelpCard(R.string.ux_session_controls)
             ui.limitNs?.let{limit->
                 LinearProgressIndicator(progress={(ui.activeElapsedNs.toDouble()/limit).toFloat().coerceIn(0f,1f)},modifier=Modifier.fillMaxWidth())
                 Text(stringResource(R.string.planned_duration_short)+": "+limit/1_000_000_000+" s")
@@ -369,6 +400,7 @@ class MainActivity:ComponentActivity(){
             else if(r.values.size in 2..3)Text(r.values.mapIndexed{index,v->"${listOf("X","Y","Z")[index]}: ${String.format(Locale.ROOT,"%.2f",v)}"}.joinToString("   "),fontFamily=FontFamily.Monospace)
             Text(stringResource(R.string.samples)+": "+r.count+" · "+stringResource(R.string.quality)+": "+stringResource(r.quality.labelId())+(r.rate?.let{" · %.1f Hz".format(Locale.ROOT,it)}?:""))
             Text(stringResource(R.string.sequence_gaps)+": "+r.dropped,style=MaterialTheme.typography.bodySmall)
+            HelpCard(R.string.ux_graph_help)
             r.statistics?.let { st -> Text(statsLabel(st),style=MaterialTheme.typography.bodySmall) }
             r.audioRate?.let { fs -> Text("PCM: "+fs+" Hz · "+stringResource(if(r.estimated)R.string.estimated_time else R.string.audio_clock)) }
             if(r.clipped)Text(stringResource(R.string.clipping),color=MaterialTheme.colorScheme.tertiary)
@@ -428,6 +460,7 @@ class MainActivity:ComponentActivity(){
     Card(colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surface)){
         Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
             Text(stringResource(R.string.acquisition_settings),style=MaterialTheme.typography.titleLarge)
+            HelpCard(R.string.ux_calibration_help,true)
             Text(stringResource(R.string.fft_size))
             listOf(listOf(1024,2048),listOf(4096,8192)).forEach{row->
                 Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
