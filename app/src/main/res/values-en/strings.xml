@@ -640,4 +640,27 @@
     <string name="ux_guided_magfield">Compare readings on a clear table and near a metal object. Avoid strong magnets and maintain a constant orientation.</string>
     <string name="ux_preset_vibration">Surface vibration</string>
     <string name="ux_guided_vibration">Place the phone securely on a still surface, then on one that vibrates gently. Do not place it on machinery or unstable surfaces.</string>
+    <string name="ux_ext_cal">Advanced calibration</string>
+    <string name="ux_ext_six">Accelerometer: six positions</string>
+    <string name="ux_ext_mag">Magnetometer: three-dimensional rotation</string>
+    <string name="ux_ext_ref">External reference</string>
+    <string name="ux_ext_limit">Software offsets, not factory calibration. Scale is estimated for diagnosis, not applied; magnetometer only corrects field offset (hard iron).</string>
+    <string name="ux_ext_face">Point the indicated axis upward, keep the phone still and capture. Use a stable surface and do not drop it.</string>
+    <string name="ux_ext_rotate">Gently rotate the phone around all three axes during capture, away from metal and magnets. Do not force the device.</string>
+    <string name="ux_ext_reference">Enter an independent reference measured under the same conditions and let the sensor stabilize. Capture is rejected if insufficient events arrive.</string>
+    <string name="ux_ext_capture">Capture position / reference</string>
+    <string name="ux_ext_coverage">Insufficient coverage or orientation. Repeat the capture under the specified conditions.</string>
+    <string name="ux_ext_scale">Estimated per-axis scale ratio (diagnostic only)</string>
+    <string name="ux_ext_completed">Positions captured</string>
+    <string name="ux_ext_reference_value">Reference value</string>
+    <string name="ux_ext_history">Correction history</string>
+    <string name="ux_ext_history_desc">Local copies of previous offsets. Restoration only changes future corrections, not saved sessions.</string>
+    <string name="ux_ext_restore">Restore profile</string>
+    <string name="ux_ext_restore_confirm">Restore offsets from this profile? Other acquisition settings are preserved.</string>
+    <string name="ux_ext_empty">No saved profiles yet.</string>
+    <string name="ux_ext_due">Consider repeating a check: offsets were last changed at least 30 days ago. This notice does not run sensors in the background.</string>
+    <string name="ux_ext_recent">Last offset change</string>
+    <string name="ux_ext_no_date">No date recorded for existing corrections.</string>
+    <string name="ux_ext_drift">Difference between proposed and saved offset (not certified drift)</string>
+    <string name="ux_ext_no_sensor">No hardware detected for this method.</string>
 </resources>

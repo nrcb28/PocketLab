@@ -97,6 +97,9 @@ class MainActivity:ComponentActivity(){
         val ui by vm.ui.collectAsStateWithLifecycle()
         val history by vm.history.collectAsStateWithLifecycle()
         val autoCal by vm.autoCalibration.collectAsStateWithLifecycle()
+        val extendedCal by vm.extended.collectAsStateWithLifecycle()
+        val profiles by vm.profileHistory.collectAsStateWithLifecycle()
+        val lastCalibration by vm.lastCalibrationChange.collectAsStateWithLifecycle()
         val detail by vm.detail.collectAsStateWithLifecycle()
         val fileBusy by vm.fileBusy.collectAsStateWithLifecycle()
         val devices by vm.bleDevices.collectAsStateWithLifecycle()
@@ -215,7 +218,7 @@ class MainActivity:ComponentActivity(){
             }
         }
         val listState=rememberLazyListState()
-        LaunchedEffect(page,focusedName){listState.scrollToItem(0);if(page!=7)vm.cancelAutoCalibration()}
+        LaunchedEffect(page,focusedName){listState.scrollToItem(0);if(page!=7){vm.cancelAutoCalibration();vm.cancelExtendedCalibration()}}
         fun preparePreset(preset:ExperimentPreset,usable:Set<Instrument>){
             if(!canStart||usable.isEmpty())return
             selectedNames=ArrayList(usable.map{it.name});durationInput=preset.durationSeconds.toString();name=getString(preset.labelId());descriptionInput=getString(preset.instructionsId()).take(1000);focusedName=null;page=2
@@ -314,7 +317,7 @@ class MainActivity:ComponentActivity(){
                         Text(stringResource(R.string.ux_permissions_status),style=MaterialTheme.typography.titleLarge)
                         Text(stringResource(R.string.ux_permissions_status_desc))
                         OutlinedButton(onClick={openPermissions()}){Text(stringResource(R.string.ux_open_android_settings))}
-                    };item{AutoCalibrationPanel(ui.settings,vm.inventory,canStart,autoCal,vm::beginAutoCalibration,vm::cancelAutoCalibration,vm::applyAutoCalibration,vm::updateSettings)};item{
+                    };item{AutoCalibrationPanel(ui.settings,vm.inventory,canStart,autoCal,vm::beginAutoCalibration,vm::cancelAutoCalibration,vm::applyAutoCalibration,vm::updateSettings)};item{ExtendedCalibrationPanel(extendedCal,ui.settings,vm.inventory,canStart,vm::selectExtended,vm::captureExtended,vm::cancelExtendedCalibration,vm::applyExtendedCalibration)};item{CalibrationHistoryPanel(profiles,lastCalibration,canStart,vm::restoreCalibrationProfile)};item{
                         SettingsPanel(ui.settings,canStart,vm.inventory,vm::updateSettings)
                         ThemePanel(theme,setTheme)
                         LanguagePanel(canStart,getSharedPreferences("ui_language",Context.MODE_PRIVATE).getString("tag","").orEmpty(),::chooseLanguage)

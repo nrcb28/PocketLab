@@ -640,4 +640,27 @@
     <string name="ux_guided_magfield">Compara lecturas en una mesa despejada y cerca de un objeto metálico. Evita imanes potentes y mantén una orientación constante.</string>
     <string name="ux_preset_vibration">Vibraciones de una superficie</string>
     <string name="ux_guided_vibration">Coloca el teléfono de forma segura sobre una superficie inmóvil y después sobre una que vibre suavemente. No lo sitúes en maquinaria ni superficies inestables.</string>
+    <string name="ux_ext_cal">Calibración avanzada</string>
+    <string name="ux_ext_six">Acelerómetro: seis posiciones</string>
+    <string name="ux_ext_mag">Magnetómetro: rotación tridimensional</string>
+    <string name="ux_ext_ref">Referencia externa</string>
+    <string name="ux_ext_limit">Correcciones de offset, no calibración de fábrica. La escala se estima para diagnóstico, pero no se aplica; el magnetómetro solo corrige el desplazamiento del campo (hard iron).</string>
+    <string name="ux_ext_face">Orienta el eje indicado hacia arriba, mantén el teléfono inmóvil y captura. Usa una superficie estable y no lo dejes caer.</string>
+    <string name="ux_ext_rotate">Gira suavemente el teléfono en los tres ejes durante la captura, lejos de metales e imanes. No fuerces el dispositivo.</string>
+    <string name="ux_ext_reference">Introduce una referencia independiente medida en las mismas condiciones y espera a que el sensor se estabilice. Si no emite suficientes eventos, se rechazará la captura.</string>
+    <string name="ux_ext_capture">Capturar posición / referencia</string>
+    <string name="ux_ext_coverage">Cobertura u orientación insuficiente. Repite la captura en las condiciones indicadas.</string>
+    <string name="ux_ext_scale">Relación de escala estimada por eje (solo diagnóstico)</string>
+    <string name="ux_ext_completed">Posiciones capturadas</string>
+    <string name="ux_ext_reference_value">Valor de referencia</string>
+    <string name="ux_ext_history">Historial de correcciones</string>
+    <string name="ux_ext_history_desc">Copias locales de offsets anteriores. Restaurar cambia únicamente las correcciones futuras, no las sesiones guardadas.</string>
+    <string name="ux_ext_restore">Restaurar perfil</string>
+    <string name="ux_ext_restore_confirm">¿Restaurar los offsets de este perfil? Se conservarán los demás ajustes de adquisición.</string>
+    <string name="ux_ext_empty">Aún no hay perfiles guardados.</string>
+    <string name="ux_ext_due">Conviene repetir una comprobación: la última modificación de offsets fue hace 30 días o más. El aviso no ejecuta sensores en segundo plano.</string>
+    <string name="ux_ext_recent">Última modificación de offsets</string>
+    <string name="ux_ext_no_date">No hay fecha registrada para las correcciones existentes.</string>
+    <string name="ux_ext_drift">Diferencia entre propuesta y offset guardado (no es deriva certificada)</string>
+    <string name="ux_ext_no_sensor">No se ha detectado hardware para este método.</string>
 </resources>

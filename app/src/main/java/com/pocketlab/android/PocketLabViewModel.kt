@@ -12,6 +12,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.pocketlab.android.data.SessionStore
 import com.pocketlab.android.data.SettingsStore
+import com.pocketlab.android.data.CalibrationHistory
 import com.pocketlab.android.engine.AndroidSensorEngine
 import com.pocketlab.android.engine.AudioEngine
 import com.pocketlab.android.engine.BleEngine
@@ -46,6 +47,9 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
     private val engine=AndroidSensorEngine(app)
     private val store=SessionStore(app)
     private val settingsStore=SettingsStore(app)
+    private val calibrationHistory=CalibrationHistory(app)
+    internal val profileHistory=MutableStateFlow(calibrationHistory.read())
+    internal val lastCalibrationChange=MutableStateFlow(calibrationHistory.lastChanged())
     val inventory=engine.discover()
     private val _ui=MutableStateFlow(LabUi())
     val ui=_ui.asStateFlow()
@@ -106,7 +110,7 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
         val percent=runCatching{battery.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)}.getOrNull()?.takeIf{it in 0..100}
         _ui.update{it.copy(thermalStatus=status,batteryPercent=percent)}
     }
-    fun onBackground(){foreground=false;scanJob?.cancel();cancelAutoCalibration();pause()}
+    fun onBackground(){foreground=false;scanJob?.cancel();cancelAutoCalibration();cancelExtendedCalibration();pause()}
     fun scanBle(){
         if(!foreground||busy()||_ui.value.transitioning||_bleScanning.value)return
         _bleDevices.value=emptyList();_bleScanning.value=true
@@ -163,11 +167,76 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
         _autoCalibration.value=AutoCalibrationUi()
         updateSettings(next)
     }
+    data class ExtendedUi(val mode:ExtendedCalibration.Mode=ExtendedCalibration.Mode.SIX_FACE,val instrument:Instrument=Instrument.ACCELEROMETER,
+        val running:Boolean=false,val faces:List<List<Float>> = emptyList(),val count:Int=0,
+        val result:ExtendedCalibration.Result?=null,val baseline:AcquisitionSettings?=null)
+    private val _extended=MutableStateFlow(ExtendedUi())
+    val extended=_extended.asStateFlow()
+    private var extendedJob:Job?=null
+    fun selectExtended(mode:ExtendedCalibration.Mode,instrument:Instrument){
+        if(_ui.value.transitioning)return
+        _extended.value=ExtendedUi(mode,instrument)
+    }
+    fun captureExtended(reference:Double?=null){
+        val old=_extended.value;val cfg=_ui.value
+        if(!foreground||busy()||!cfg.ready||cfg.transitioning||_fileBusy.value||_bleScanning.value||
+            inventory.none{it.instrument==old.instrument&&it.available}||old.faces.size>=6)return
+        if(old.mode==ExtendedCalibration.Mode.REFERENCE&&(reference==null||!reference.isFinite()))return
+        if(old.baseline!=null&&old.baseline!=cfg.settings){_extended.value=ExtendedUi(old.mode,old.instrument);return}
+        refreshHealth()
+        if((_ui.value.thermalStatus?:0)>=PowerManager.THERMAL_STATUS_SEVERE){_ui.update{it.copy(error="E011")};return}
+        _ui.update{it.copy(transitioning=true,error=null)}
+        _extended.value=old.copy(running=true,count=0,result=null,baseline=cfg.settings)
+        extendedJob=viewModelScope.launch{
+            val rows=ArrayList<SensorSample>()
+            try{
+                val duration=if(old.mode==ExtendedCalibration.Mode.MAGNETIC)16000L else if(old.mode==ExtendedCalibration.Mode.REFERENCE)12000L else 4500L
+                withTimeoutOrNull(duration){
+                    engine.observe(old.instrument,cfg.settings).take(3000).collect{sample->
+                        rows.add(sample)
+                        if(rows.size%10==0){
+                            _extended.update{it.copy(count=rows.size)}
+                            if(power.currentThermalStatus>=PowerManager.THERMAL_STATUS_SEVERE)throw IllegalStateException("E011")
+                        }
+                    }
+                }
+                val result=when(old.mode){
+                    ExtendedCalibration.Mode.SIX_FACE->ExtendedCalibration.face(rows,old.faces.size)
+                    ExtendedCalibration.Mode.MAGNETIC->ExtendedCalibration.magnetic(rows)
+                    ExtendedCalibration.Mode.REFERENCE->ExtendedCalibration.external(old.instrument,requireNotNull(reference),rows)
+                }
+                if(old.mode==ExtendedCalibration.Mode.SIX_FACE&&result.status==ExtendedCalibration.Status.ACCEPTABLE){
+                    val faces=old.faces+listOf(result.observed)
+                    _extended.value=old.copy(running=false,faces=faces,count=rows.size,result=if(faces.size==6)ExtendedCalibration.sixFace(faces)else null,baseline=cfg.settings)
+                }else _extended.value=old.copy(running=false,count=rows.size,result=result,baseline=cfg.settings)
+            }catch(e:CancellationException){throw e}
+            catch(e:Exception){_extended.value=old.copy(running=false,result=ExtendedCalibration.Result(ExtendedCalibration.Status.INVALID),baseline=cfg.settings);if(e.message=="E011")_ui.update{it.copy(error="E011")}}
+            finally{_ui.update{it.copy(transitioning=false)}}
+        }
+    }
+    fun cancelExtendedCalibration(){
+        if(_extended.value.running)extendedJob?.cancel()
+        val old=_extended.value;_extended.value=ExtendedUi(old.mode,old.instrument)
+    }
+    fun applyExtendedCalibration(){
+        val old=_extended.value;val result=old.result?:return;val cfg=_ui.value
+        if(!foreground||busy()||cfg.transitioning||old.baseline!=cfg.settings||result.status!=ExtendedCalibration.Status.ACCEPTABLE||result.offsets.size!=old.instrument.dimensions)return
+        updateSettings(cfg.settings.copy(offsets=cfg.settings.offsets+(old.instrument to result.offsets)))
+        cancelExtendedCalibration()
+    }
+    internal fun restoreCalibrationProfile(entry:CalibrationHistory.Entry){
+        val cfg=_ui.value
+        if(!foreground||busy()||cfg.transitioning||!cfg.ready)return
+        updateSettings(cfg.settings.copy(offsets=entry.offsets))
+    }
     fun updateSettings(value:AcquisitionSettings){
         if(busy()||!_ui.value.ready||_ui.value.transitioning)return
+        val previous=_ui.value.settings
         _ui.update{it.copy(transitioning=true,error=null)}
         viewModelScope.launch{
-            try{settingsStore.save(value);_ui.update{it.copy(settings=value,readings=emptyMap())}}
+            try{settingsStore.save(value);_ui.update{it.copy(settings=value,readings=emptyMap())}
+                if(previous.offsets!=value.offsets){runCatching{calibrationHistory.record(previous.offsets,System.currentTimeMillis());profileHistory.value=calibrationHistory.read();lastCalibrationChange.value=calibrationHistory.lastChanged()}}
+            }
             catch(e:CancellationException){throw e}
             catch(e:Exception){_ui.update{it.copy(error="E008 "+e.message)}}
             finally{_ui.update{it.copy(transitioning=false)}}
@@ -445,5 +514,5 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
             finally{_fileBusy.value=false}
         }
     }
-    override fun onCleared(){calibrationJob?.cancel();checkpointJob?.cancel();timerJob?.cancel();renderJob?.cancel();scanJob?.cancel();healthJob?.cancel();jobs.forEach{it.cancel()};queue?.cancel();super.onCleared()}
+    override fun onCleared(){extendedJob?.cancel();calibrationJob?.cancel();checkpointJob?.cancel();timerJob?.cancel();renderJob?.cancel();scanJob?.cancel();healthJob?.cancel();jobs.forEach{it.cancel()};queue?.cancel();super.onCleared()}
 }
