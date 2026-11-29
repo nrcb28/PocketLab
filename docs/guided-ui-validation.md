@@ -24,3 +24,9 @@ Cambios sobre validation/alpha11: navegación compacta, contraste de barras del 
 - Diagnóstico de disponibilidad: probar permisos denegados y concedidos, GPS y BLE sin periférico; no confundir disponibilidad con sensor calibrado.
 - Inspeccionar la gráfica con el cursor y verificar que no une valores no finitos; el cursor usa orden de muestra y no reconstruye tiempos.
 - Asistente determinista local, sin modelo generativo ni diagnóstico metrológico.
+
+## Guided autocalibration
+- Unit tests: AutoCalibrationTest. Device tests: horizontal face-up accelerometer, stationary gyro and linear acceleration; reject movement, upside-down accelerometer, low quality, insufficient data and excessive offsets.
+- Confirm offset preview replaces rather than adds to existing offsets; gravity remains in accelerometer readings; verify cancellation, screen change, background, stale settings, reset and persistence. No factory calibration or scale correction.
+- Verify no session created, no calibration capture concurrent with acquisition, and no existing profiles altered without confirmation. Compare PDF descriptions, overlay toggles and local question library.
+- Generative on-device model is not implemented; local questions are a searchable fixed knowledge base.

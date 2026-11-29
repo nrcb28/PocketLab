@@ -90,6 +90,7 @@ private fun LabAdvisor.Finding.labelId():Int=when(this){
 @Composable internal fun AssistantPanel(readings:Map<Instrument,Reading>,available:Set<Instrument>,enabled:Boolean,open:(Instrument)->Unit,apply:(ExperimentPreset,Set<Instrument>)->Unit){
     Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(10.dp)){
         Text(stringResource(R.string.ux_advisor_limit),style=MaterialTheme.typography.bodyMedium)
+        LocalQuestionPanel()
         if(readings.isEmpty())Text(stringResource(R.string.ux_advisor_no_data))
         readings.forEach{(instrument,reading)->
             OutlinedCard(Modifier.fillMaxWidth()){
@@ -122,6 +123,35 @@ private fun LabAdvisor.Finding.labelId():Int=when(this){
                 val shortcuts=modules.filter{it.page in selected}
                 if(shortcuts.isEmpty())Text(stringResource(R.string.ux_shortcuts_empty))
                 else HomeModules(shortcuts,open)
+            }
+        }
+    }
+}
+
+@Composable private fun LocalQuestionPanel(){
+    var query by rememberSaveable{mutableStateOf("")}
+    var selected by rememberSaveable{mutableIntStateOf(-1)}
+    val questions=listOf(
+        R.string.ux_ask_cal to R.string.ux_auto_cal_desc,
+        R.string.ux_ask_quality to R.string.ux_advisor_low_quality,
+        R.string.ux_ask_save to R.string.ux_sessions_intro,
+        R.string.ux_ask_fft to R.string.ux_gloss_fft_desc,
+        R.string.ux_ask_wifi to R.string.ux_gloss_rssi_desc,
+        R.string.ux_ask_precision to R.string.ux_gloss_uncertainty_desc,
+        R.string.ux_ask_ble to R.string.ux_faq_network_desc
+    )
+    OutlinedCard(Modifier.fillMaxWidth()){
+        Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
+            Text(stringResource(R.string.ux_ask_local),style=MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.ux_ask_hint),style=MaterialTheme.typography.bodySmall)
+            OutlinedTextField(query,{query=it.take(100);selected=-1},label={Text(stringResource(R.string.ux_search_help))},modifier=Modifier.fillMaxWidth())
+            val visible=questions.mapIndexedNotNull{index,pair->
+                if(matchesSearch(query,stringResource(pair.first),stringResource(pair.second)))index else null
+            }
+            if(visible.isEmpty())Text(stringResource(R.string.ux_ask_no_match))
+            visible.forEach{index->
+                TextButton(onClick={selected=if(selected==index)-1 else index}){Text(stringResource(questions[index].first))}
+                if(selected==index)Text(stringResource(questions[index].second))
             }
         }
     }

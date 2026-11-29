@@ -106,9 +106,9 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
         val percent=runCatching{battery.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)}.getOrNull()?.takeIf{it in 0..100}
         _ui.update{it.copy(thermalStatus=status,batteryPercent=percent)}
     }
-    fun onBackground(){foreground=false;scanJob?.cancel();pause()}
+    fun onBackground(){foreground=false;scanJob?.cancel();cancelAutoCalibration();pause()}
     fun scanBle(){
-        if(!foreground||busy()||_bleScanning.value)return
+        if(!foreground||busy()||_ui.value.transitioning||_bleScanning.value)return
         _bleDevices.value=emptyList();_bleScanning.value=true
         scanJob=viewModelScope.launch{
             try{engine.ble.scan().collect{device->_bleDevices.update{list->(list.filterNot{it.address==device.address}+device).sortedByDescending{it.rssi}.take(30)}}}
@@ -119,6 +119,50 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
     }
     fun selectBle(device:BleEngine.Device){if(!busy()){_bleSelected.value=device;engine.bleAddress=device.address}}
     private fun busy()=_ui.value.state in setOf(SessionState.RECORDING,SessionState.PAUSED,SessionState.PREPARING,SessionState.STOPPING,SessionState.SAVING)
+    data class AutoCalibrationUi(val running:Boolean=false,val instrument:Instrument?=null,val count:Int=0,
+        val result:AutoCalibration.Result?=null,val baseline:AcquisitionSettings?=null,val failure:Boolean=false)
+    private val _autoCalibration=MutableStateFlow(AutoCalibrationUi())
+    val autoCalibration=_autoCalibration.asStateFlow()
+    private var calibrationJob:Job?=null
+    fun beginAutoCalibration(instrument:Instrument){
+        val current=_ui.value
+        if(!foreground||busy()||!current.ready||current.transitioning||_fileBusy.value||_bleScanning.value||
+            instrument !in AutoCalibration.supported||inventory.none{it.instrument==instrument&&it.available})return
+        refreshHealth()
+        if((_ui.value.thermalStatus?:0)>=PowerManager.THERMAL_STATUS_SEVERE)return
+        _ui.update{it.copy(transitioning=true)}
+        _autoCalibration.value=AutoCalibrationUi(true,instrument,baseline=current.settings)
+        calibrationJob=viewModelScope.launch{
+            val rows=ArrayList<SensorSample>()
+            try{
+                withTimeoutOrNull(4500L){
+                    engine.observe(instrument,current.settings).take(AutoCalibration.MAX_SAMPLES).collect{sample->
+                        rows.add(sample)
+                        if(rows.size%10==0)_autoCalibration.update{it.copy(count=rows.size)}
+                    }
+                }
+                val result=AutoCalibration.estimate(instrument,rows)
+                _autoCalibration.value=AutoCalibrationUi(false,instrument,rows.size,result,current.settings)
+            }catch(e:CancellationException){_autoCalibration.value=AutoCalibrationUi();throw e}
+            catch(e:Exception){_autoCalibration.value=AutoCalibrationUi(instrument=instrument,failure=true)}
+            finally{_ui.update{it.copy(transitioning=false)}}
+        }
+    }
+    fun cancelAutoCalibration(){
+        if(_autoCalibration.value.running)calibrationJob?.cancel()
+        _autoCalibration.value=AutoCalibrationUi()
+    }
+    fun applyAutoCalibration(){
+        val candidate=_autoCalibration.value
+        val result=candidate.result?:return
+        val instrument=candidate.instrument?:return
+        val current=_ui.value
+        if(!foreground||busy()||current.transitioning||candidate.baseline!=current.settings||
+            result.status!=AutoCalibration.Status.ACCEPTABLE)return
+        val next=current.settings.copy(offsets=current.settings.offsets+(instrument to result.offsets))
+        _autoCalibration.value=AutoCalibrationUi()
+        updateSettings(next)
+    }
     fun updateSettings(value:AcquisitionSettings){
         if(busy()||!_ui.value.ready||_ui.value.transitioning)return
         _ui.update{it.copy(transitioning=true,error=null)}
@@ -401,5 +445,5 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
             finally{_fileBusy.value=false}
         }
     }
-    override fun onCleared(){checkpointJob?.cancel();timerJob?.cancel();renderJob?.cancel();scanJob?.cancel();healthJob?.cancel();jobs.forEach{it.cancel()};queue?.cancel();super.onCleared()}
+    override fun onCleared(){calibrationJob?.cancel();checkpointJob?.cancel();timerJob?.cancel();renderJob?.cancel();scanJob?.cancel();healthJob?.cancel();jobs.forEach{it.cancel()};queue?.cancel();super.onCleared()}
 }

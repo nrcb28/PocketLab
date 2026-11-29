@@ -96,6 +96,7 @@ class MainActivity:ComponentActivity(){
         fun toggleFavorite(i:Instrument){favorites=if(i.name in favorites)favorites-i.name else favorites+i.name;prefs.edit().putStringSet("favorites",favorites).apply()}
         val ui by vm.ui.collectAsStateWithLifecycle()
         val history by vm.history.collectAsStateWithLifecycle()
+        val autoCal by vm.autoCalibration.collectAsStateWithLifecycle()
         val detail by vm.detail.collectAsStateWithLifecycle()
         val fileBusy by vm.fileBusy.collectAsStateWithLifecycle()
         val devices by vm.bleDevices.collectAsStateWithLifecycle()
@@ -214,7 +215,7 @@ class MainActivity:ComponentActivity(){
             }
         }
         val listState=rememberLazyListState()
-        LaunchedEffect(page,focusedName){listState.scrollToItem(0)}
+        LaunchedEffect(page,focusedName){listState.scrollToItem(0);if(page!=7)vm.cancelAutoCalibration()}
         fun preparePreset(preset:ExperimentPreset,usable:Set<Instrument>){
             if(!canStart||usable.isEmpty())return
             selectedNames=ArrayList(usable.map{it.name});durationInput=preset.durationSeconds.toString();name=getString(preset.labelId());focusedName=null;page=2
@@ -313,7 +314,7 @@ class MainActivity:ComponentActivity(){
                         Text(stringResource(R.string.ux_permissions_status),style=MaterialTheme.typography.titleLarge)
                         Text(stringResource(R.string.ux_permissions_status_desc))
                         OutlinedButton(onClick={openPermissions()}){Text(stringResource(R.string.ux_open_android_settings))}
-                    };item{
+                    };item{AutoCalibrationPanel(ui.settings,vm.inventory,canStart,autoCal,vm::beginAutoCalibration,vm::cancelAutoCalibration,vm::applyAutoCalibration,vm::updateSettings)};item{
                         SettingsPanel(ui.settings,canStart,vm.inventory,vm::updateSettings)
                         ThemePanel(theme,setTheme)
                         LanguagePanel(canStart,getSharedPreferences("ui_language",Context.MODE_PRIVATE).getString("tag","").orEmpty(),::chooseLanguage)
@@ -793,11 +794,14 @@ private fun SampleQuality.labelId():Int=when(this){
 }
 @Composable private fun ComparisonCard(pair:Pair<com.pocketlab.android.data.SessionStore.SessionDetail,com.pocketlab.android.data.SessionStore.SessionDetail>,close:()->Unit){
     val (a,b)=pair
+    var overlay by rememberSaveable(a.id,b.id){mutableStateOf(true)}
     Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surface)){
         Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
             Text(stringResource(R.string.compare_sessions),style=MaterialTheme.typography.titleLarge)
             Text("A · "+a.title);Text("B · "+b.title)
             Text(stringResource(R.string.compare_hint),style=MaterialTheme.typography.bodySmall)
+            FilterChip(selected=overlay,onClick={overlay=!overlay},label={Text(stringResource(if(overlay)R.string.ux_overlay_shared else R.string.ux_overlay_separate))})
+            Text(stringResource(R.string.ux_overlay_warning),style=MaterialTheme.typography.bodySmall)
             val common=a.streams.filter{it.instrument!=null}.mapNotNull{left->b.streams.firstOrNull{it.instrument==left.instrument&&it.unit==left.unit}?.let{left to it}}
             if(common.isEmpty())Text(stringResource(R.string.no_common))
             common.forEach{(left,right)->
@@ -810,9 +814,11 @@ private fun SampleQuality.labelId():Int=when(this){
                 val meanDelta=left.stats?.let{l->right.stats?.let{r->r.mean-l.mean}}
                 meanDelta?.takeIf{it.isFinite()}?.let{Text("Δ B − A · "+stringResource(R.string.mean)+": "+String.format(Locale.ROOT,"%.4g",it)+" "+left.unit)}
                 if(left.damaged||right.damaged||!a.complete||!b.complete)Text(stringResource(R.string.recoverable),color=MaterialTheme.colorScheme.error)
-                if(left.buckets.isNotEmpty()&&right.buckets.isNotEmpty())OverlayPlot(left.buckets,right.buckets,maxOf(a.durationNs,b.durationNs))
-                else if(left.buckets.isNotEmpty())TimelinePlot(left.buckets,a.durationNs,0f)
-                else if(right.buckets.isNotEmpty())TimelinePlot(right.buckets,b.durationNs,0f)
+                if(overlay&&left.buckets.isNotEmpty()&&right.buckets.isNotEmpty())OverlayPlot(left.buckets,right.buckets,maxOf(a.durationNs,b.durationNs))
+                else {
+                    if(left.buckets.isNotEmpty()){Text("A");TimelinePlot(left.buckets,a.durationNs,0f)}
+                    if(right.buckets.isNotEmpty()){Text("B");TimelinePlot(right.buckets,b.durationNs,0f)}
+                }
             }
             OutlinedButton(onClick=close){Text(stringResource(R.string.close_analysis))}
         }
