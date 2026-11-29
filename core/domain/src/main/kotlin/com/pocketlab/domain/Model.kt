@@ -19,7 +19,7 @@ enum class Instrument(val label: String, val unit: String, val rate: Int?, val d
     ALTITUDE("Altímetro", "m", 10, 1)
 }
 data class SensorDescriptor(val instrument: Instrument, val available: Boolean, val vendor: String = "", val name: String = "", val resolution: Float? = null)
-data class SensorSample(val instrument: Instrument, val timestampNs: Long, val values: List<Float>, val quality: SampleQuality, val sequence: Long)
+data class SensorSample(val instrument: Instrument, val timestampNs: Long, val values: List<Float>, val quality: SampleQuality, val sequence: Long, val audioSampleRateHz: Int? = null, val clipped: Boolean = false, val timestampEstimated: Boolean = false)
 interface SensorEngine {
     fun discover(): List<SensorDescriptor>
     fun observe(instrument: Instrument): Flow<SensorSample>

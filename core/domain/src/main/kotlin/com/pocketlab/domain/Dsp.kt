@@ -18,11 +18,20 @@ object Dsp {
         }
         return if (count == 0L) null else SignalStatistics(lo, hi, mean, sqrt(squares / count), sqrt(max(0.0, m2 / count)), count)
     }
-    fun dbfs(samples: DoubleArray): Double = 20 * log10(sqrt(samples.sumOf { it * it } / samples.size.coerceAtLeast(1)).coerceAtLeast(1e-12))
+    fun dbfs(samples: DoubleArray): Double {
+        require(samples.isNotEmpty() && samples.all { it.isFinite() })
+        return 20 * log10(sqrt(samples.sumOf { it * it } / samples.size).coerceAtLeast(1e-12))
+    }
+    fun dominantFrequency(spectrum: List<Float>, sampleRate: Int): Double? {
+        if (sampleRate <= 0 || spectrum.size < 3) return null
+        val peak = (1 until spectrum.size).filter { spectrum[it].isFinite() }.maxByOrNull { spectrum[it] } ?: return null
+        if (spectrum[peak] <= -239f) return null
+        return peak.toDouble() * sampleRate / (2 * (spectrum.size - 1))
+    }
     enum class Window { HANN, HAMMING, RECTANGULAR }
     fun spectrum(samples: DoubleArray, window: Window = Window.HANN): DoubleArray {
         val n = samples.size
-        require(n >= 2 && n and (n - 1) == 0 && samples.all { it.isFinite() })
+        require(n >= 4 && (n and (n - 1)) == 0 && samples.all { it.isFinite() })
         val re = DoubleArray(n); val im = DoubleArray(n)
         var j = 0; var gain = 0.0
         for (i in 0 until n) {
@@ -30,7 +39,7 @@ object Dsp {
             val w = when(window) { Window.HANN -> 0.5 - 0.5*cos(a); Window.HAMMING -> 0.54 - 0.46*cos(a); Window.RECTANGULAR -> 1.0 }
             gain += w; re[j] = samples[i] * w
             var bit = n shr 1
-            while (bit > 0 && j and bit != 0) { j = j xor bit; bit = bit shr 1 }
+            while (bit > 0 && (j and bit) != 0) { j = j xor bit; bit = bit shr 1 }
             j = j xor bit
         }
         var len = 2

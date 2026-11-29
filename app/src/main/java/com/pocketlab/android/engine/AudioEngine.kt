@@ -6,39 +6,58 @@ import android.os.SystemClock
 import com.pocketlab.domain.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
+import kotlin.math.abs
 
 object AudioEngine {
+    /** One microphone for both instruments; 50% overlap, actual sample rate in each event. */
     @SuppressLint("MissingPermission")
-    fun observe(instrument: Instrument): Flow<SensorSample> = flow {
-        val n=1024
-        var rate=48000
-        fun open(fs:Int):AudioRecord? {
-            val min=AudioRecord.getMinBufferSize(fs,AudioFormat.CHANNEL_IN_MONO,AudioFormat.ENCODING_PCM_16BIT)
-            if(min<=0)return null
-            val r=AudioRecord(MediaRecorder.AudioSource.MIC,fs,AudioFormat.CHANNEL_IN_MONO,AudioFormat.ENCODING_PCM_16BIT,maxOf(min,n*4))
-            if(r.state!=AudioRecord.STATE_INITIALIZED){r.release();return null}
+    fun observe(instruments: Set<Instrument>): Flow<SensorSample> = flow {
+        require(instruments.isNotEmpty() && instruments.all { it == Instrument.AUDIO_LEVEL || it == Instrument.AUDIO_SPECTRUM })
+        val n = 1024
+        val hop = n / 2
+        fun open(fs: Int): AudioRecord? {
+            val min = AudioRecord.getMinBufferSize(fs, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
+            if (min <= 0) return null
+            val r = AudioRecord(MediaRecorder.AudioSource.MIC, fs, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, maxOf(min, n * 4))
+            if (r.state != AudioRecord.STATE_INITIALIZED) { r.release(); return null }
             return r
         }
-        val record=open(rate) ?: run {rate=44100;open(rate)} ?: error("E006 Audio no disponible")
+        val record = open(48000) ?: open(44100) ?: error("E006 Audio no disponible")
+        val rate = record.sampleRate
+        val stamp = AudioTimestamp()
+        var frames = 0L
+        var sequence = 0L
+        val buffer = ShortArray(n)
         try {
             record.startRecording()
-            check(record.recordingState==AudioRecord.RECORDSTATE_RECORDING) {"E006 Audio no disponible"}
-            val buffer=ShortArray(n); var sequence=0L
-            while(currentCoroutineContext().isActive){
-                var pos=0
-                while(pos<n){
+            check(record.recordingState == AudioRecord.RECORDSTATE_RECORDING) { "E006 Audio no disponible" }
+            var pos = 0
+            while (currentCoroutineContext().isActive) {
+                while (pos < n) {
                     currentCoroutineContext().ensureActive()
-                    val count=record.read(buffer,pos,n-pos,AudioRecord.READ_BLOCKING)
-                    if(count<=0)error("E006 Lectura audio: "+count)
-                    pos+=count
+                    val count = record.read(buffer, pos, n - pos, AudioRecord.READ_NON_BLOCKING)
+                    if (count < 0) error("E006 Lectura audio: " + count)
+                    if (count == 0) { delay(4); continue }
+                    frames += count; pos += count
                 }
-                val time=SystemClock.elapsedRealtimeNanos()
-                val pcm=DoubleArray(n){buffer[it]/32768.0}
-                val values=if(instrument==Instrument.AUDIO_LEVEL) listOf(Dsp.dbfs(pcm).toFloat()) else Dsp.spectrum(pcm).map{it.toFloat()}
-                emit(SensorSample(instrument,time,values,SampleQuality.UNKNOWN,sequence++))
+                val now = SystemClock.elapsedRealtimeNanos()
+                val centerFrame = frames - n / 2
+                val hasTimestamp = record.getTimestamp(stamp, AudioTimestamp.TIMEBASE_BOOTTIME) == AudioRecord.SUCCESS
+                val estimated = if (hasTimestamp) stamp.nanoTime + ((centerFrame - stamp.framePosition) * 1e9 / rate).toLong() else now - (n * 0.5e9 / rate).toLong()
+                val plausible = hasTimestamp && estimated in (now - 2_000_000_000L)..now
+                val time = if (plausible) estimated else now - (n * 0.5e9 / rate).toLong()
+                val pcm = DoubleArray(n) { buffer[it] / 32768.0 }
+                val clipped = buffer.any { abs(it.toInt()) >= 32767 }
+                if (Instrument.AUDIO_LEVEL in instruments)
+                    emit(SensorSample(Instrument.AUDIO_LEVEL, time, listOf(Dsp.dbfs(pcm).toFloat()), SampleQuality.UNKNOWN, sequence, rate, clipped, !plausible))
+                if (Instrument.AUDIO_SPECTRUM in instruments)
+                    emit(SensorSample(Instrument.AUDIO_SPECTRUM, time, Dsp.spectrum(pcm).map { it.toFloat() }, SampleQuality.UNKNOWN, sequence, rate, clipped, !plausible))
+                sequence++
+                buffer.copyInto(buffer, 0, hop, n)
+                pos = hop
             }
         } finally {
-            runCatching {record.stop()};record.release()
+            runCatching { record.stop() }; record.release()
         }
     }.flowOn(Dispatchers.IO)
 }

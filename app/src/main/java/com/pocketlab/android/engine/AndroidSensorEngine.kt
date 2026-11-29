@@ -10,7 +10,6 @@ import android.os.HandlerThread
 import android.content.pm.PackageManager
 import com.pocketlab.domain.*
 import kotlinx.coroutines.channels.awaitClose
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.*
 import java.util.concurrent.atomic.AtomicLong
 
@@ -33,7 +32,7 @@ class AndroidSensorEngine(private val context: Context) : SensorEngine {
         else SensorDescriptor(i,s!=null,s?.vendor.orEmpty(),s?.name.orEmpty(),s?.resolution)
     }
     override fun observe(instrument: Instrument): Flow<SensorSample> {
-        if (type(instrument)==null) return AudioEngine.observe(instrument)
+        if (type(instrument)==null) return AudioEngine.observe(setOf(instrument))
         return callbackFlow {
             val sensor = type(instrument)?.let(manager::getDefaultSensor)
                 ?: run { close(IllegalStateException("E001 Sensor ausente")); return@callbackFlow }
@@ -65,7 +64,8 @@ class AndroidSensorEngine(private val context: Context) : SensorEngine {
                 }
             }
             val period=instrument.rate?.let { 1_000_000/it } ?: SensorManager.SENSOR_DELAY_NORMAL
-            if(!manager.registerListener(listener,sensor,period,Handler(thread.looper))) {
+            val registered = try { manager.registerListener(listener,sensor,period,Handler(thread.looper)) } catch (e: Exception) { thread.quitSafely(); close(e); return@callbackFlow }
+            if(!registered) {
                 thread.quitSafely(); close(IllegalStateException("E003 Registro fallido")); return@callbackFlow
             }
             awaitClose { manager.unregisterListener(listener); thread.quitSafely() }

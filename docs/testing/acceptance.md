@@ -22,3 +22,7 @@ No se ha realizado validación física. Las pruebas DSP incluidas deben ejecutar
 | QA-16 | Calibración persistente | No implementado |
 
 Registrar dispositivo, Android, versión de app, sensores, tasas observadas, duración, pérdida, memoria y resultado. Probar en cinco teléfonos diferentes según PRD.
+
+## Regresión alpha02
+
+Pruebas JVM añadidas: huecos iniciales e intermedios, reinicio de segmento sin pérdidas ficticias, tasa efectiva, frecuencia dominante y rechazo de PCM inválido. Validar en dispositivo: pausa/reanudación rápida, audio simultáneo, permiso tras rotación, saturación, exportación tras interrupción y precisión BOOTTIME. Los resultados Android siguen pendientes.

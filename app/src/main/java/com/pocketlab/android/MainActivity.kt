@@ -53,16 +53,19 @@ class MainActivity:ComponentActivity(){
         val ui by vm.ui.collectAsStateWithLifecycle()
         val history by vm.history.collectAsStateWithLifecycle()
         var page by rememberSaveable{mutableIntStateOf(0)}
-        var selected by remember{mutableStateOf(setOf<Instrument>())}
+        var selectedNames by rememberSaveable{mutableStateOf(arrayListOf<String>())}
+        val selected=selectedNames.map{Instrument.valueOf(it)}.toSet()
         var name by rememberSaveable{mutableStateOf("Mi experimento")}
         var focusedName by rememberSaveable{mutableStateOf<String?>(null)}
         val focused=focusedName?.let{Instrument.valueOf(it)}
-        var pending by remember{mutableStateOf<Triple<Set<Instrument>,Boolean,String>?>(null)}
+        var pendingNames by rememberSaveable{mutableStateOf(arrayListOf<String>())}
+        var pendingRecord by rememberSaveable{mutableStateOf(false)}
+        var pendingTitle by rememberSaveable{mutableStateOf("")}
         var message by remember{mutableStateOf<String?>(null)}
         var exportId by rememberSaveable{mutableStateOf<String?>(null)}
         val microphone=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()){granted->
-            val action=pending;pending=null
-            if(granted && action!=null)vm.start(action.first,action.second,action.third)
+            val action=pendingNames.map{Instrument.valueOf(it)}.toSet();pendingNames=arrayListOf()
+            if(granted && action.isNotEmpty())vm.start(action,pendingRecord,pendingTitle)
             else message="E002 Permiso de micrófono denegado. Puedes concederlo desde Ajustes."
         }
         val export=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")){uri->
@@ -76,7 +79,7 @@ class MainActivity:ComponentActivity(){
         fun start(set:Set<Instrument>,record:Boolean,title:String){
             message=null
             if(set.any{it==Instrument.AUDIO_LEVEL || it==Instrument.AUDIO_SPECTRUM} && checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){
-                pending=Triple(set,record,title);microphone.launch(Manifest.permission.RECORD_AUDIO)
+                pendingNames=ArrayList(set.map{it.name});pendingRecord=record;pendingTitle=title;microphone.launch(Manifest.permission.RECORD_AUDIO)
             }else vm.start(set,record,title)
         }
         val busy=ui.state in setOf(SessionState.PREPARING,SessionState.RECORDING,SessionState.PAUSED,SessionState.STOPPING,SessionState.SAVING)
@@ -130,7 +133,7 @@ class MainActivity:ComponentActivity(){
                         item{Text("Selecciona los instrumentos. Todos comparten el inicio monotónico de la sesión.")}
                         items(vm.inventory){d->
                             val chosen=d.instrument in selected
-                            Row(Modifier.fillMaxWidth().toggleable(value=chosen,enabled=d.available&&!busy,onValueChange={checked->selected=if(checked)selected+d.instrument else selected-d.instrument}).padding(vertical=4.dp),verticalAlignment=Alignment.CenterVertically){
+                            Row(Modifier.fillMaxWidth().toggleable(value=chosen,enabled=d.available&&!busy,onValueChange={checked->selectedNames=ArrayList((if(checked)selected+d.instrument else selected-d.instrument).map{it.name})}).padding(vertical=4.dp),verticalAlignment=Alignment.CenterVertically){
                                 Checkbox(checked=chosen,onCheckedChange=null,enabled=d.available&&!busy)
                                 Column(Modifier.weight(1f)){Text(d.instrument.label);Text(if(d.available)d.instrument.unit else "No disponible",color=if(d.available)Secondary else Warning)}
                             }
@@ -146,6 +149,7 @@ class MainActivity:ComponentActivity(){
                                     Text(s.title,style=MaterialTheme.typography.titleMedium)
                                     Text(if(s.complete)"Guardada" else "Incompleta · datos parciales",color=if(s.complete)Primary else Warning)
                                     Text(s.id,style=MaterialTheme.typography.bodySmall)
+                                    Text("Muestras persistidas: "+s.sampleCount)
                                     OutlinedButton(onClick={exportId=s.id;export.launch("pocketlab-"+s.id+".zip")}){Text("Exportar CSV + JSON")}
                                 }
                             }
@@ -167,7 +171,7 @@ class MainActivity:ComponentActivity(){
             Text(String.format(Locale.ROOT,"%02d:%02d:%02d",seconds/3600,seconds/60%60,seconds%60),fontFamily=FontFamily.Monospace,fontSize=28.sp)
             Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
                 if(ui.state==SessionState.RECORDING)OutlinedButton(onClick={vm.pause()}){Text("Pausa")}
-                if(ui.state==SessionState.PAUSED)OutlinedButton(onClick={vm.resume()}){Text("Reanudar")}
+                if(ui.state==SessionState.PAUSED)OutlinedButton(enabled=!ui.transitioning,onClick={vm.resume()}){Text("Reanudar")}
                 Button(enabled=ui.state==SessionState.RECORDING||ui.state==SessionState.PAUSED,onClick={vm.stop()}){Text("Finalizar")}
             }
         }
@@ -182,9 +186,17 @@ class MainActivity:ComponentActivity(){
             Text(String.format(Locale.ROOT,"%.2f",shown)+" "+i.unit,fontFamily=FontFamily.Monospace,fontSize=30.sp,color=Primary)
             if(r.values.size in 2..3)Text(r.values.mapIndexed{index,v->"${listOf("X","Y","Z")[index]}: ${String.format(Locale.ROOT,"%.2f",v)}"}.joinToString("   "),fontFamily=FontFamily.Monospace)
             Text("Muestras: ${r.count} · Calidad: ${r.quality.name}"+(r.rate?.let{" · %.1f Hz eventos".format(Locale.ROOT,it)}?:""))
+            Text("Huecos de secuencia observados: "+r.dropped,style=MaterialTheme.typography.bodySmall)
+            r.statistics?.let { st -> Text(String.format(Locale.ROOT,"Mín %.2f · Máx %.2f · Media %.2f · RMS %.2f",st.min,st.max,st.mean,st.rms),style=MaterialTheme.typography.bodySmall) }
+            r.audioRate?.let { fs -> Text("PCM: "+fs+" Hz"+if(r.estimated)" · tiempo estimado" else " · reloj de audio") }
+            if(r.clipped)Text("Saturación digital detectada",color=Warning)
             Plot(r.graph)
             if(i==Instrument.AUDIO_LEVEL)Text("dBFS digital; no equivale a dB SPL sin calibración externa.",color=Warning)
-            if(i==Instrument.AUDIO_SPECTRUM)Text("Espectro de 1024 puntos · eje horizontal: bins FFT. No calibrado.")
+            if(i==Instrument.AUDIO_SPECTRUM){
+                val peak=r.audioRate?.let{Dsp.dominantFrequency(r.values,it)}
+                Text(peak?.let{String.format(Locale.ROOT,"Pico dominante: %.1f Hz",it)}?:"Sin pico identificable")
+                Text("FFT 1024 · Hann · 50 % solapamiento · 0 a "+(r.audioRate?.div(2)?:"?")+" Hz. No calibrado.")
+            }
             if(i==Instrument.ACCELEROMETER)Text("Incluye gravedad. Para aceleración lineal utiliza el vibrómetro.")
             if(i==Instrument.ALTITUDE)Text("Referencia: 1013.25 hPa. Altitud aproximada; depende de la meteorología.")
             if(i==Instrument.MAGNETOMETER)Text("Campo magnético local; no es un detector universal de radiación.")
@@ -197,7 +209,7 @@ class MainActivity:ComponentActivity(){
         for(k in 0..4){val y=size.height*k/4;drawLine(Color(0xFF354454),Offset(0f,y),Offset(size.width,y),1f)}
         if(points.size<2)return@Canvas
         val lo=points.minOrNull()!!;val hi=points.maxOrNull()!!;val range=(hi-lo).coerceAtLeast(0.001f)
-        fun pos(index:Int)=Offset(index*size.width/(points.size-1),size.height-(points[index]-lo)/range*(size.height-8f)-4f)
+        fun pos(index:Int)=Offset(index*size.width/(points.size-1),if(hi==lo) size.height/2 else size.height-(points[index]-lo)/range*(size.height-8f)-4f)
         for(index in 1 until points.size)drawLine(Primary,pos(index-1),pos(index),2f,StrokeCap.Round)
     }
 }
