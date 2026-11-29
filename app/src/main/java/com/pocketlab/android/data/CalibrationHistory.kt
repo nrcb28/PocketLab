@@ -32,4 +32,6 @@ internal class CalibrationHistory(context:Context){
         prefs.edit().putString("history",a.toString()).putLong("last",time).apply()
     }
     fun lastChanged()=prefs.getLong("last",0L)
+    fun markVerified(i:Instrument,time:Long){prefs.edit().putLong("verified_"+i.name,time).apply()}
+    fun verificationDates():Map<Instrument,Long> = Instrument.entries.mapNotNull{i->prefs.getLong("verified_"+i.name,0L).takeIf{it>0}?.let{i to it}}.toMap()
 }

@@ -100,6 +100,7 @@ import kotlinx.coroutines.flow.collect
     LaunchedEffect(enabled){if(!enabled)job?.cancel()}
     Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(10.dp)){
         Text(stringResource(R.string.radio_privacy),style=MaterialTheme.typography.bodySmall)
+        RadioSection(R.string.ux_radio_status,R.drawable.ic_ux_network)
         HelpCard(R.string.ux_network_link,true)
         Button(enabled=enabled&&!running,onClick={start("link")},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.network_status))}
         if(linkLoaded){
@@ -117,6 +118,7 @@ import kotlinx.coroutines.flow.collect
             }
         }
         HorizontalDivider()
+        RadioSection(R.string.ux_radio_wifi,R.drawable.ic_ux_measure)
         HelpCard(R.string.ux_network_wifi,true)
         Button(enabled=enabled&&!running,onClick={request("wifi")},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.wifi_survey))}
         wifi?.let{s->
@@ -178,10 +180,12 @@ import kotlinx.coroutines.flow.collect
             }
         }
         HorizontalDivider()
+        RadioSection(R.string.ux_radio_lab,R.drawable.ic_ux_tools)
         HelpCard(R.string.ux_network_sim,true)
         ResiliencePanel(enabled&&!running)
         HealthProbePanel(enabled&&!running)
         HorizontalDivider()
+        RadioSection(R.string.ux_radio_ble,R.drawable.ic_ux_ble)
         HelpCard(R.string.ux_network_ble,true)
         Button(enabled=enabled&&!running,onClick={request("paired")},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.paired_devices))}
         if(pairedLoaded){
@@ -205,5 +209,14 @@ import kotlinx.coroutines.flow.collect
         }
         if(running){LinearProgressIndicator(Modifier.fillMaxWidth());OutlinedButton(onClick={job?.cancel()}){Text(stringResource(R.string.cancel))}}
         if(problem)Text(stringResource(R.string.radio_unavailable),color=MaterialTheme.colorScheme.error)
+    }
+}
+
+@Composable private fun RadioSection(title:Int,icon:Int){
+    OutlinedCard(Modifier.fillMaxWidth(),colors=CardDefaults.outlinedCardColors(containerColor=MaterialTheme.colorScheme.surface)){
+        Row(Modifier.padding(12.dp),horizontalArrangement=Arrangement.spacedBy(10.dp),verticalAlignment=androidx.compose.ui.Alignment.CenterVertically){
+            IconTile(icon)
+            Text(stringResource(title),style=MaterialTheme.typography.titleLarge,modifier=Modifier.weight(1f))
+        }
     }
 }

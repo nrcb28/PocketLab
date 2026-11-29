@@ -30,3 +30,10 @@ Cambios sobre validation/alpha11: navegación compacta, contraste de barras del 
 - Confirm offset preview replaces rather than adds to existing offsets; gravity remains in accelerometer readings; verify cancellation, screen change, background, stale settings, reset and persistence. No factory calibration or scale correction.
 - Verify no session created, no calibration capture concurrent with acquisition, and no existing profiles altered without confirmation. Compare PDF descriptions, overlay toggles and local question library.
 - Generative on-device model is not implemented; local questions are a searchable fixed knowledge base.
+
+## Advanced calibration, on-device model and energy
+- ExtendedCalibrationTest: six distinct poses; no scale correction is applied. Magnetometer min/max offset only; check full 3D coverage away from metal; no soft-iron correction. External scalar references: reject insufficient events, unstable and implausible values.
+- Check 20-entry backup history, restore confirmation, per-sensor successful-check date and 30-day manual review notice. No hidden or background calibration. Test cancellation and thermal interruptions.
+- Gemini Nano via Google ML Kit prompt beta4; default full build includes it, use -PpocketlabLocalAi=false for core-only build. Device compatibility is conditional; check status, explicit download, offline generation after assets, cancellation/background, no coordinate/audio/image identifiers in optional summary, and deterministic help fallback. Never label generated output as measured data. Official SDK: https://developers.google.com/ml-kit/genai/prompt/android/get-started
+- Verify both build configurations, dependency resolution, merged manifest, physical AICore devices and unavailable devices; measure actual energy use on hardware before claiming savings.
+- Energy mode reduces rendering/publishing frequency only; test recording counts against normal mode, thermal response and persisted preference. Validate science category search and radio section headers at large font sizes.

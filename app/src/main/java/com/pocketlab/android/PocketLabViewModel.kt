@@ -50,6 +50,13 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
     private val calibrationHistory=CalibrationHistory(app)
     internal val profileHistory=MutableStateFlow(calibrationHistory.read())
     internal val lastCalibrationChange=MutableStateFlow(calibrationHistory.lastChanged())
+    internal val verificationDates=MutableStateFlow(calibrationHistory.verificationDates())
+    private val performancePrefs=app.getSharedPreferences("performance",Context.MODE_PRIVATE)
+    private val _eco=MutableStateFlow(performancePrefs.getBoolean("eco",false))
+    val eco=_eco.asStateFlow()
+    fun setEco(value:Boolean){_eco.value=value;performancePrefs.edit().putBoolean("eco",value).apply()}
+    private fun refreshIntervalMs():Long=if(_eco.value||(_ui.value.batteryPercent?:100)<=20||(_ui.value.thermalStatus?:0)>=PowerManager.THERMAL_STATUS_MODERATE)500L else 100L
+    private fun markVerification(i:Instrument){calibrationHistory.markVerified(i,System.currentTimeMillis());verificationDates.value=calibrationHistory.verificationDates()}
     val inventory=engine.discover()
     private val _ui=MutableStateFlow(LabUi())
     val ui=_ui.asStateFlow()
@@ -146,6 +153,7 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
                     }
                 }
                 val result=AutoCalibration.estimate(instrument,rows)
+                if(result.status==AutoCalibration.Status.ACCEPTABLE)markVerification(instrument)
                 _autoCalibration.value=AutoCalibrationUi(false,instrument,rows.size,result,current.settings)
             }catch(e:CancellationException){_autoCalibration.value=AutoCalibrationUi();throw e}
             catch(e:Exception){_autoCalibration.value=AutoCalibrationUi(instrument=instrument,failure=true)}
@@ -175,7 +183,8 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
     private var extendedJob:Job?=null
     fun selectExtended(mode:ExtendedCalibration.Mode,instrument:Instrument){
         if(_ui.value.transitioning)return
-        _extended.value=ExtendedUi(mode,instrument)
+        val valid=when(mode){ExtendedCalibration.Mode.SIX_FACE->instrument==Instrument.ACCELEROMETER;ExtendedCalibration.Mode.MAGNETIC->instrument==Instrument.MAGNETOMETER;ExtendedCalibration.Mode.REFERENCE->instrument in ExtendedCalibration.references}
+        if(valid)_extended.value=ExtendedUi(mode,instrument)
     }
     fun captureExtended(reference:Double?=null){
         val old=_extended.value;val cfg=_ui.value
@@ -207,8 +216,13 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
                 }
                 if(old.mode==ExtendedCalibration.Mode.SIX_FACE&&result.status==ExtendedCalibration.Status.ACCEPTABLE){
                     val faces=old.faces+listOf(result.observed)
-                    _extended.value=old.copy(running=false,faces=faces,count=rows.size,result=if(faces.size==6)ExtendedCalibration.sixFace(faces)else null,baseline=cfg.settings)
-                }else _extended.value=old.copy(running=false,count=rows.size,result=result,baseline=cfg.settings)
+                    val finalResult=if(faces.size==6)ExtendedCalibration.sixFace(faces)else null
+                    if(finalResult?.status==ExtendedCalibration.Status.ACCEPTABLE)markVerification(old.instrument)
+                    _extended.value=old.copy(running=false,faces=faces,count=rows.size,result=finalResult,baseline=cfg.settings)
+                }else {
+                    if(result.status==ExtendedCalibration.Status.ACCEPTABLE)markVerification(old.instrument)
+                    _extended.value=old.copy(running=false,count=rows.size,result=result,baseline=cfg.settings)
+                }
             }catch(e:CancellationException){throw e}
             catch(e:Exception){_extended.value=old.copy(running=false,result=ExtendedCalibration.Result(ExtendedCalibration.Status.INVALID),baseline=cfg.settings);if(e.message=="E011")_ui.update{it.copy(error="E011")}}
             finally{_ui.update{it.copy(transitioning=false)}}
@@ -322,7 +336,7 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
             }
         }
         renderJob?.cancel()
-        renderJob=viewModelScope.launch{while(isActive){delay(100);publishReadings()}}
+        renderJob=viewModelScope.launch{while(isActive){delay(refreshIntervalMs());publishReadings()}}
         healthJob?.cancel()
         healthJob=viewModelScope.launch(start=CoroutineStart.LAZY){
             while(isActive){
@@ -362,7 +376,7 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
                         m.accept(s.sequence,s.timestampNs,if(i==Instrument.AUDIO_SPECTRUM)null else y.toDouble())
                         if(i!=Instrument.AUDIO_SPECTRUM){graph.addLast(display);if(graph.size>180)graph.removeFirst()}
                         val previous=lastUi[i]
-                        if(previous==null||s.timestampNs-previous>=100_000_000L){
+                        if(previous==null||s.timestampNs-previous>=refreshIntervalMs()*1_000_000L){
                             lastUi[i]=s.timestampNs
                             if(i==Instrument.AUDIO_SPECTRUM){
                                 graph.clear()

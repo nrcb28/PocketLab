@@ -36,7 +36,7 @@ import java.util.Locale
             if(state.mode==ExtendedCalibration.Mode.SIX_FACE){
                 Text(stringResource(R.string.ux_ext_completed)+": "+state.faces.size+"/6")
                 LinearProgressIndicator(progress={state.faces.size/6f},modifier=Modifier.fillMaxWidth())
-                ExtendedCalibration.faces.getOrNull(state.faces.size)?.let{face->Text(listOf("X","Y","Z").mapIndexedNotNull{a,axis->if(face[a]!=0)(if(face[a]>0)"+" else "−")+axis else null}.joinToString(),style=MaterialTheme.typography.headlineMedium)}
+                listOf(R.string.ux_ext_face_xp,R.string.ux_ext_face_xn,R.string.ux_ext_face_yp,R.string.ux_ext_face_yn,R.string.ux_ext_face_zp,R.string.ux_ext_face_zn).getOrNull(state.faces.size)?.let{id->Text(stringResource(id),style=MaterialTheme.typography.titleMedium)}
             }
             if(state.mode==ExtendedCalibration.Mode.REFERENCE)OutlinedTextField(ref,{ref=it.take(20)},label={Text(stringResource(R.string.ux_ext_reference_value)+" · "+state.instrument.unit)},singleLine=true,enabled=enabled,modifier=Modifier.fillMaxWidth())
             if(state.running){LinearProgressIndicator(Modifier.fillMaxWidth());Text(stringResource(R.string.samples)+": "+state.count)}
@@ -78,4 +78,21 @@ import java.util.Locale
         }
     }
     selected?.let{entry->AlertDialog(onDismissRequest={selected=null},title={Text(stringResource(R.string.ux_ext_restore))},text={Text(stringResource(R.string.ux_ext_restore_confirm))},confirmButton={TextButton(enabled=enabled,onClick={selected=null;restore(entry)}){Text(stringResource(R.string.ux_ext_restore))}},dismissButton={TextButton(onClick={selected=null}){Text(stringResource(R.string.cancel))}})}
+}
+
+@Composable internal fun VerificationPanel(dates:Map<Instrument,Long>,inventory:List<SensorDescriptor>){
+    val supported=AutoCalibration.supported+Instrument.MAGNETOMETER+ExtendedCalibration.references
+    val now=System.currentTimeMillis()
+    OutlinedCard(Modifier.fillMaxWidth()){
+        Column(Modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
+            Text(stringResource(R.string.ux_verify_title),style=MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.ux_verify_desc),style=MaterialTheme.typography.bodySmall)
+            inventory.filter{it.available&&it.instrument in supported}.forEach{d->
+                val date=dates[d.instrument]
+                val due=date==null||now-date>=30L*86400000L
+                Text(stringResource(d.instrument.labelId()),style=MaterialTheme.typography.titleSmall)
+                Text(stringResource(if(date==null)R.string.ux_verify_never else if(due)R.string.ux_verify_due else R.string.ux_verify_recent)+(date?.let{" · "+DateFormat.getDateInstance().format(Date(it))}?:""),style=MaterialTheme.typography.bodySmall)
+            }
+        }
+    }
 }
