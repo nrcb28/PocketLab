@@ -1,0 +1,24 @@
+# Pruebas de aceptación — estado inicial
+
+No se ha realizado validación física. Las pruebas DSP incluidas deben ejecutarse por Gradle/CI. Ninguna fila se considera aprobada sin evidencia.
+
+| ID | Validación | Estado |
+|---|---|---|
+| QA-01 | Sensor ausente, sin datos ficticios | Pendiente dispositivo |
+| QA-02 | Permisos, resto operativo | Pendiente dispositivo |
+| QA-03 | FFT 1 kHz, error ≤ un bin | Test unitario escrito |
+| QA-04 | Acelerómetro en reposo | Pendiente dispositivo |
+| QA-05 | Magnitud vectorial | Test unitario escrito |
+| QA-06 | RMS del seno | Test unitario escrito |
+| QA-07 | Grabación 60 min | Pendiente dispositivo |
+| QA-08 | Rotación, sesión intacta | Pendiente dispositivo |
+| QA-09 | CSV valores y registros | Pendiente integración |
+| QA-10 | Reloj común multisensor | Pendiente integración; audio limitado |
+| QA-11 | Recuperación de bloques PLB | No implementado |
+| QA-12 | Disco lleno | Pendiente integración |
+| QA-13 | Modo avión | Pendiente dispositivo |
+| QA-14 | Pausa y huecos | Pendiente integración |
+| QA-15 | Pantalla apagada | Fuera de alcance alpha |
+| QA-16 | Calibración persistente | No implementado |
+
+Registrar dispositivo, Android, versión de app, sensores, tasas observadas, duración, pérdida, memoria y resultado. Probar en cinco teléfonos diferentes según PRD.

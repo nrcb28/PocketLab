@@ -1,0 +1,74 @@
+package com.pocketlab.android.engine
+
+import android.content.Context
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
+import android.os.Handler
+import android.os.HandlerThread
+import android.content.pm.PackageManager
+import com.pocketlab.domain.*
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.*
+import java.util.concurrent.atomic.AtomicLong
+
+class AndroidSensorEngine(private val context: Context) : SensorEngine {
+    private val manager = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
+    private fun type(i: Instrument) = when(i) {
+        Instrument.ACCELEROMETER -> Sensor.TYPE_ACCELEROMETER
+        Instrument.GYROSCOPE -> Sensor.TYPE_GYROSCOPE
+        Instrument.MAGNETOMETER -> Sensor.TYPE_MAGNETIC_FIELD
+        Instrument.LIGHT -> Sensor.TYPE_LIGHT
+        Instrument.PRESSURE, Instrument.ALTITUDE -> Sensor.TYPE_PRESSURE
+        Instrument.VIBRATION -> Sensor.TYPE_LINEAR_ACCELERATION
+        Instrument.INCLINATION, Instrument.COMPASS -> Sensor.TYPE_ROTATION_VECTOR
+        Instrument.PROXIMITY -> Sensor.TYPE_PROXIMITY
+        else -> null
+    }
+    override fun discover() = Instrument.entries.map { i ->
+        val s = type(i)?.let(manager::getDefaultSensor)
+        if (type(i)==null) SensorDescriptor(i,context.packageManager.hasSystemFeature(PackageManager.FEATURE_MICROPHONE),"","Micrófono")
+        else SensorDescriptor(i,s!=null,s?.vendor.orEmpty(),s?.name.orEmpty(),s?.resolution)
+    }
+    override fun observe(instrument: Instrument): Flow<SensorSample> {
+        if (type(instrument)==null) return AudioEngine.observe(instrument)
+        return callbackFlow {
+            val sensor = type(instrument)?.let(manager::getDefaultSensor)
+                ?: run { close(IllegalStateException("E001 Sensor ausente")); return@callbackFlow }
+            val seq = AtomicLong()
+            val thread = HandlerThread("PocketLab-"+instrument.name).apply { start() }
+            val listener = object : SensorEventListener {
+                override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
+                override fun onSensorChanged(e: SensorEvent) {
+                    val sequence=seq.getAndIncrement()
+                    val q=when(e.accuracy) {
+                        SensorManager.SENSOR_STATUS_ACCURACY_HIGH -> SampleQuality.HIGH
+                        SensorManager.SENSOR_STATUS_ACCURACY_MEDIUM -> SampleQuality.MEDIUM
+                        SensorManager.SENSOR_STATUS_ACCURACY_LOW -> SampleQuality.LOW
+                        SensorManager.SENSOR_STATUS_UNRELIABLE -> SampleQuality.UNRELIABLE
+                        else -> SampleQuality.UNKNOWN
+                    }
+                    val v=when(instrument) {
+                        Instrument.INCLINATION, Instrument.COMPASS -> {
+                            val matrix=FloatArray(9); val orientation=FloatArray(3)
+                            SensorManager.getRotationMatrixFromVector(matrix,e.values)
+                            SensorManager.getOrientation(matrix,orientation)
+                            val deg=orientation.map { Math.toDegrees(it.toDouble()).toFloat() }
+                            if(instrument==Instrument.COMPASS) listOf((deg[0]+360f)%360f) else listOf(deg[1],deg[2])
+                        }
+                        Instrument.ALTITUDE -> if(e.values[0]>0) listOf(Dsp.altitude(e.values[0].toDouble()).toFloat()) else return
+                        else -> e.values.take(instrument.dimensions)
+                    }
+                    if(v.size==instrument.dimensions && v.all { it.isFinite() }) trySend(SensorSample(instrument,e.timestamp,v,q,sequence))
+                }
+            }
+            val period=instrument.rate?.let { 1_000_000/it } ?: SensorManager.SENSOR_DELAY_NORMAL
+            if(!manager.registerListener(listener,sensor,period,Handler(thread.looper))) {
+                thread.quitSafely(); close(IllegalStateException("E003 Registro fallido")); return@callbackFlow
+            }
+            awaitClose { manager.unregisterListener(listener); thread.quitSafely() }
+        }.buffer(1024)
+    }
+}
