@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.0-alpha11 (validation candidate)
+- Audio timestamps validated with explicit estimated fallback, stalled read timeout, stale segment rejection.
+- Writer callback isolation, bounded manifest reads, export allowlist, explicit backup exclusions.
+- Android storage/recovery/export/PDF integration tests; manifest policy and debug APK signature validation in CI.
+- Local AudioTiming harness passed; full Android and physical validation pending.
+
+
 ## 1.0.0-alpha10
 - Temas claro, oscuro y automático; favoritos persistentes; comparación descriptiva de experimentos en los ocho idiomas.
 - Hilo compartido de SensorManager, buffers de orientación reutilizados y agrupación de actualizaciones visuales.

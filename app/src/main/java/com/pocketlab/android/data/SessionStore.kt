@@ -66,7 +66,19 @@ class SessionStore(context: Context) {
         return SessionDetail(id,m?.optString("name")?.takeIf{it.isNotBlank()}?:id,m?.optBoolean("complete")==true,duration,summaries)
     }
     fun delete(id:String){check(directory(id).deleteRecursively()){"No se pudo eliminar la sesión"}}
-    private fun meta(dir:File)=runCatching{JSONObject(AtomicFile(File(dir,"manifest.json")).readFully().toString(Charsets.UTF_8))}.getOrNull()
+    private fun meta(dir:File)=runCatching{
+        val atomic=AtomicFile(File(dir,"manifest.json"))
+        atomic.openRead().use{input->
+            val bytes=input.readNBytesCompat(1024*1024+1)
+            require(bytes.size<=1024*1024){"Oversized manifest"}
+            JSONObject(bytes.toString(Charsets.UTF_8))
+        }
+    }.getOrNull()
+    private fun InputStream.readNBytesCompat(limit:Int):ByteArray{
+        val out=ByteArrayOutputStream();val buffer=ByteArray(8192)
+        while(out.size()<limit){val n=read(buffer,0,minOf(buffer.size,limit-out.size()));if(n<=0)break;out.write(buffer,0,n)}
+        return out.toByteArray()
+    }
     private fun saveMeta(dir:File,value:JSONObject){
         val atomic=AtomicFile(File(dir,"manifest.json"))
         val out=atomic.startWrite()
@@ -109,7 +121,7 @@ class SessionStore(context: Context) {
     fun export(id:String,out:OutputStream){
         val dir=directory(id)
         ZipOutputStream(out).use{zip->
-            val files=dir.listFiles().orEmpty().filter{it.isFile&&!it.name.endsWith(".tmp")&&!it.name.endsWith(".bak")&&!it.name.endsWith(".new")}.sortedBy{it.name}
+            val files=dir.listFiles().orEmpty().filter{it.isFile&&it.canonicalFile.parentFile==dir&& (it.name=="manifest.json"||it.extension in setOf("csv","plb"))}.sortedBy{it.name}
             val warnings=mutableListOf<String>()
             files.forEach{file->
                 zip.putNextEntry(ZipEntry(file.name));file.inputStream().use{it.copyTo(zip)};zip.closeEntry()
@@ -148,6 +160,7 @@ class SessionStore(context: Context) {
         fun newSegment(){metrics.values.forEach{it.newSegment()}}
         fun write(s:SensorSample){
             check(!closed);if(s.timestampNs<startNs)return
+            require(s.values.isNotEmpty()&&s.values.all{it.isFinite()}){"E003 Nonfinite measurement"}
             val previousRate=rates[s.instrument]
             check(previousRate==null||s.audioSampleRateHz==previousRate){"E006 La frecuencia PCM cambió; sesión finalizada para preservar el eje de frecuencia"}
             val m=metrics.getOrPut(s.instrument){StreamMetrics()}

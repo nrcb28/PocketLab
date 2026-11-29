@@ -55,6 +55,7 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
     private var actorResult:CompletableDeferred<Throwable?>?=null
     private var active=setOf<Instrument>()
     private var sessionStart=0L
+    private var segmentStart=0L
     private var generation=0L
     private var foreground=true
     private var scanJob:Job?=null
@@ -163,7 +164,7 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
                             commands.cancel();completion.complete(failure)
                             val err=failure
                             if(err!=null&&err !is CancellationException)viewModelScope.launch{
-                                if(_ui.value.state in setOf(SessionState.RECORDING,SessionState.PAUSED)){
+                                if(queue===commands&&_ui.value.state in setOf(SessionState.RECORDING,SessionState.PAUSED)){
                                     _ui.update{it.copy(error="E005 "+err.message)};stop(false)
                                 }
                             }
@@ -179,6 +180,7 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
     }
     private fun subscribe(){
         val token=++generation
+        segmentStart=SystemClock.elapsedRealtimeNanos()
         renderJob?.cancel()
         renderJob=viewModelScope.launch{while(isActive){delay(80);publishReadings()}}
         healthJob?.cancel()
@@ -205,7 +207,7 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
                 try{
                     val source=if(group.any{it in audio})AudioEngine.observe(group,sessionSettings)else engine.observe(group.first(),sessionSettings)
                     source.collect{raw->
-                        if(token!=generation||_ui.value.state!=SessionState.RECORDING||raw.timestampNs<sessionStart)return@collect
+                        if(token!=generation||_ui.value.state!=SessionState.RECORDING||raw.timestampNs<maxOf(sessionStart,segmentStart))return@collect
                         val s=sessionSettings.calibrate(raw)
                         // Bounded queue applies backpressure. Hardware buffer sequence gaps remain observable.
                         queue?.send(WriteCommand.Sample(s))
@@ -266,7 +268,7 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
                     _ui.update{it.copy(state=if(foreground)SessionState.RECORDING else SessionState.PAUSED,transitioning=false)}
                     if(foreground)subscribe()
                 }
-            }catch(e:CancellationException){throw e}
+            }catch(e:CancellationException){if(!currentCoroutineContext().isActive)throw e;_ui.update{it.copy(error="E005 Writer unavailable",transitioning=false)};stop(false)}
             catch(e:Exception){_ui.update{it.copy(error=e.message,transitioning=false)};stop(false)}
         }
     }

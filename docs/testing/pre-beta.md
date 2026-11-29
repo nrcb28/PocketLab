@@ -1,0 +1,16 @@
+# Alpha11 validation candidate
+
+## Executed locally
+AudioTiming.kt was compiled using kotlinc and a standalone harness. Seven deterministic assertions and 100,000 sequential fallback timestamps passed. Git blob hash of the locally compiled file: 78d020f26948e8611c8f2da5ee32fb3ff42fdcf2. This tests the pure timing selector, not actual AudioRecord synchronization.
+
+## Code hardening
+- Reject stale/future/nonmonotonic audio window timestamps; use explicitly marked fallback only if valid. Invalid windows are skipped and sequence increments; observed gaps may include discarded windows.
+- Stop stalled microphone reads after five seconds with no data; discard pre-segment samples after pause/resume.
+- Guard stale writer failure callbacks by channel identity, and handle writer closure during resume.
+- Bound manifest reading to 1 MiB and restrict ZIP entries to session data files under the canonical directory.
+- Explicit backup and device-transfer exclusions (platform behavior still requires device checks).
+
+## Added validation, not yet executed
+Android integration test uses synthetic samples in a temporary directory, tests storage, ZIP entries, PDF header, path traversal rejection, incomplete recovery and deletion. Source manifest policy and translations run before Android CI. Debug APK signature verification and SHA256 are required for artifacts. PR compatibility matrix covers API 29–36; actual results must be inspected. No physical 60-minute recording, external audit, release signing or Play publication has been performed.
+
+The release branch should not be merged until CI is satisfactory. If Actions do not start from the PR, open Actions > Android CI > Run workflow and select the validation branch; repeat for Android compatibility matrix. For the release APK use the signed workflow only after the owner configures private signing secrets. Never publish the debug key as production.

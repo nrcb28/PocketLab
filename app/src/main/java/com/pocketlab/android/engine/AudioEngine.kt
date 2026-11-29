@@ -27,6 +27,8 @@ object AudioEngine {
         val record = open(48000) ?: open(44100) ?: error("E006 Audio no disponible")
         val rate = record.sampleRate
         val stamp = AudioTimestamp()
+        val timing = AudioTiming(rate,n)
+        var lastRead = SystemClock.elapsedRealtimeNanos()
         var frames = 0L
         var sequence = 0L
         val buffer = ShortArray(n)
@@ -39,21 +41,24 @@ object AudioEngine {
                     currentCoroutineContext().ensureActive()
                     val count = record.read(buffer, pos, n - pos, AudioRecord.READ_NON_BLOCKING)
                     if (count < 0) error("E006 Lectura audio: " + count)
-                    if (count == 0) { delay(4); continue }
+                    if (count == 0) {
+                        check(SystemClock.elapsedRealtimeNanos()-lastRead<5_000_000_000L){"E006 Audio read timeout"}
+                        delay(4); continue
+                    }
+                    lastRead=SystemClock.elapsedRealtimeNanos()
                     frames += count; pos += count
                 }
                 val now = SystemClock.elapsedRealtimeNanos()
-                val centerFrame = frames - n / 2
                 val hasTimestamp = record.getTimestamp(stamp, AudioTimestamp.TIMEBASE_BOOTTIME) == AudioRecord.SUCCESS
-                val estimated = if (hasTimestamp) stamp.nanoTime + ((centerFrame - stamp.framePosition) * 1e9 / rate).toLong() else now - (n * 0.5e9 / rate).toLong()
-                val plausible = hasTimestamp && estimated in (now - 2_000_000_000L)..now
-                val time = if (plausible) estimated else now - (n * 0.5e9 / rate).toLong()
+                val selected = timing.select(now,frames,stamp.framePosition.takeIf{hasTimestamp},stamp.nanoTime.takeIf{hasTimestamp})
+                if(selected==null){sequence++;buffer.copyInto(buffer,0,hop,n);pos=hop;continue}
+                val time=selected.timestampNs
                 for (i in 0 until n) pcm[i] = buffer[i] / 32768.0
                 val clipped = buffer.any { abs(it.toInt()) >= 32767 }
                 if (Instrument.AUDIO_LEVEL in instruments)
-                    emit(SensorSample(Instrument.AUDIO_LEVEL, time, listOf(Dsp.dbfs(pcm).toFloat()), SampleQuality.UNKNOWN, sequence, rate, clipped, !plausible))
+                    emit(SensorSample(Instrument.AUDIO_LEVEL, time, listOf(Dsp.dbfs(pcm).toFloat()), SampleQuality.UNKNOWN, sequence, rate, clipped, selected.estimated))
                 if (Instrument.AUDIO_SPECTRUM in instruments)
-                    emit(SensorSample(Instrument.AUDIO_SPECTRUM, time, requireNotNull(fft).spectrum(pcm).map { it.toFloat() }, SampleQuality.UNKNOWN, sequence, rate, clipped, !plausible))
+                    emit(SensorSample(Instrument.AUDIO_SPECTRUM, time, requireNotNull(fft).spectrum(pcm).map { it.toFloat() }, SampleQuality.UNKNOWN, sequence, rate, clipped, selected.estimated))
                 sequence++
                 buffer.copyInto(buffer, 0, hop, n)
                 pos = hop
