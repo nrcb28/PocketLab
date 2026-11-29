@@ -342,4 +342,17 @@
     <string name="image_geometry_hint">Ajustez A, B et C. Mesurez AB et l’angle en B. Étalonnez AB avec une longueur connue, puis déplacez les points dans le même plan. La perspective affecte la mesure.</string>
     <string name="image_reference_length">Longueur réelle de référence (mm)</string>
     <string name="image_use_ab">Utiliser AB comme référence en pixels</string>
+    <string name="camera_inspection">Inspection d’images</string>
+    <string name="inspection_hint">Analysez une photo avec zoom numérique, contours et netteté. Comparez deux images de même taille et cadrage. Le zoom n’ajoute aucun détail optique.</string>
+    <string name="edge_detection">Contours Sobel</string>
+    <string name="digital_zoom">Grossissement numérique</string>
+    <string name="image_sharpness">Indice de netteté relatif</string>
+    <string name="region_count">Nombre de régions connexes</string>
+    <string name="region_hint">Réglez seuil et taille minimale pour séparer les régions claires ou sombres. Des objets en contact peuvent compter pour un ; pas de reconnaissance d’objets.</string>
+    <string name="region_threshold">Seuil d’intensité</string>
+    <string name="region_minimum">Aire minimale de région</string>
+    <string name="image_difference">Carte des différences</string>
+    <string name="difference_hint">Comparez les pixels à la même position. Éclairage, mise au point et cadrage influencent le résultat. Pas d’alignement automatique.</string>
+    <string name="difference_size">Les images analysées doivent avoir les mêmes dimensions.</string>
+    <string name="image_area">Aire du triangle ABC</string>
 </resources>

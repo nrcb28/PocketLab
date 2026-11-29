@@ -342,4 +342,17 @@
     <string name="image_geometry_hint">Настройте A, B и C. Измерьте AB и угол в B. Калибруйте AB известной длиной, затем переместите точки на объект в той же плоскости. Перспектива влияет.</string>
     <string name="image_reference_length">Реальная эталонная длина (мм)</string>
     <string name="image_use_ab">Использовать AB как эталон в пикселях</string>
+    <string name="camera_inspection">Анализ изображений</string>
+    <string name="inspection_hint">Анализ фото с цифровым увеличением, контурами и резкостью. Сравнивайте изображения одинакового размера и кадрирования. Увеличение не добавляет оптических деталей.</string>
+    <string name="edge_detection">Контуры Собеля</string>
+    <string name="digital_zoom">Цифровое увеличение</string>
+    <string name="image_sharpness">Относительная резкость</string>
+    <string name="region_count">Число связных областей</string>
+    <string name="region_hint">Настройте порог и минимум размера для светлых или тёмных областей. Соприкасающиеся объекты могут считаться одним; не распознавание объектов.</string>
+    <string name="region_threshold">Порог интенсивности</string>
+    <string name="region_minimum">Минимальная площадь области</string>
+    <string name="image_difference">Карта различий</string>
+    <string name="difference_hint">Сравнивайте пиксели в одинаковых позициях. Свет, фокус и кадрирование влияют на результат. Нет автоматического выравнивания.</string>
+    <string name="difference_size">Размеры анализируемых изображений должны совпадать.</string>
+    <string name="image_area">Площадь треугольника ABC</string>
 </resources>

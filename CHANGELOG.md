@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.0-beta03 (candidate)
+- Camera inspection: 1–8× digital crop magnification, Sobel edge map, Laplacian variance relative sharpness, connected threshold region counts, same-size image differences and calibrated triangle area.
+- Processing on bounded 512-pixel previews; threshold changes debounced, no semantic recognition or automatic image alignment. Geometry is planar and approximate.
+- Eight-language UI and domain tests added. CI and physical testing pending.
+
+
 ## 1.0.0-beta02 (candidate)
 - Camera lab using system preview capture: 32-bin digital luma histogram, mean/contrast, near-black/white fractions, center RGB/HSV and HEX.
 - Three adjustable geometry points, segment pixels, image-plane angle and same-plane calibrated length in mm. No 3D accuracy guarantee.

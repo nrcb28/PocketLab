@@ -342,4 +342,17 @@
     <string name="image_geometry_hint">Ajusta los puntos A, B y C. Mide AB y el ángulo en B. Calibra AB con una longitud conocida y mueve los puntos al objeto, en el mismo plano. La perspectiva altera las medidas.</string>
     <string name="image_reference_length">Longitud real de referencia (mm)</string>
     <string name="image_use_ab">Usar AB como referencia en píxeles</string>
+    <string name="camera_inspection">Inspección de imágenes</string>
+    <string name="inspection_hint">Analiza una fotografía de prueba con ampliación digital, bordes y nitidez. Usa dos imágenes del mismo tamaño y encuadre para comparar cambios. El zoom no añade detalle óptico.</string>
+    <string name="edge_detection">Bordes Sobel</string>
+    <string name="digital_zoom">Ampliación digital</string>
+    <string name="image_sharpness">Índice de nitidez relativo</string>
+    <string name="region_count">Recuento de regiones conectadas</string>
+    <string name="region_hint">Ajusta el umbral y tamaño mínimo para separar regiones claras u oscuras. Los objetos que se tocan pueden contar como uno; no es reconocimiento de objetos.</string>
+    <string name="region_threshold">Umbral de intensidad</string>
+    <string name="region_minimum">Área mínima de región</string>
+    <string name="image_difference">Mapa de diferencias</string>
+    <string name="difference_hint">Compara píxeles en la misma posición. Cambios de iluminación, enfoque o encuadre afectan al resultado. No hay alineación automática.</string>
+    <string name="difference_size">Las imágenes analizadas deben tener las mismas dimensiones.</string>
+    <string name="image_area">Área del triángulo ABC</string>
 </resources>

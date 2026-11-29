@@ -342,4 +342,17 @@
     <string name="image_geometry_hint">Regola A, B e C. Misura AB e l’angolo in B. Calibra AB con una lunghezza nota, poi sposta i punti sullo stesso piano. La prospettiva influisce.</string>
     <string name="image_reference_length">Lunghezza reale di riferimento (mm)</string>
     <string name="image_use_ab">Usa AB come riferimento in pixel</string>
+    <string name="camera_inspection">Ispezione immagini</string>
+    <string name="inspection_hint">Analizza una foto con zoom digitale, bordi e nitidezza. Confronta immagini di pari dimensione e inquadratura. Lo zoom non aggiunge dettaglio ottico.</string>
+    <string name="edge_detection">Bordi Sobel</string>
+    <string name="digital_zoom">Ingrandimento digitale</string>
+    <string name="image_sharpness">Indice di nitidezza relativo</string>
+    <string name="region_count">Conteggio regioni connesse</string>
+    <string name="region_hint">Regola soglia e dimensione minima per separare regioni chiare o scure. Oggetti a contatto possono contare come uno; non riconoscimento oggetti.</string>
+    <string name="region_threshold">Soglia di intensità</string>
+    <string name="region_minimum">Area minima regione</string>
+    <string name="image_difference">Mappa differenze</string>
+    <string name="difference_hint">Confronta pixel nella stessa posizione. Luce, messa a fuoco e inquadratura influiscono. Nessun allineamento automatico.</string>
+    <string name="difference_size">Le immagini analizzate devono avere dimensioni uguali.</string>
+    <string name="image_area">Area del triangolo ABC</string>
 </resources>

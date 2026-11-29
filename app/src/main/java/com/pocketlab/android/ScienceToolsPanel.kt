@@ -36,7 +36,7 @@ private fun display(value:Double)=String.format(Locale.ROOT,"%.10g",value)
 @Composable internal fun ScienceToolsPanel(enabled:Boolean){
     var tab by rememberSaveable{mutableIntStateOf(0)}
     Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(10.dp)){
-        listOf(R.string.tool_calculator,R.string.tool_converter,R.string.tool_formulas,R.string.tool_stopwatch,R.string.tool_metronome,R.string.wave_generator,R.string.optical_distance,R.string.advanced_statistics,R.string.camera_lab).forEachIndexed{i,id->
+        listOf(R.string.tool_calculator,R.string.tool_converter,R.string.tool_formulas,R.string.tool_stopwatch,R.string.tool_metronome,R.string.wave_generator,R.string.optical_distance,R.string.advanced_statistics,R.string.camera_lab,R.string.camera_inspection).forEachIndexed{i,id->
             FilterChip(selected=tab==i,onClick={tab=i},label={Text(stringResource(id))})
         }
         HorizontalDivider()
@@ -50,6 +50,7 @@ private fun display(value:Double)=String.format(Locale.ROOT,"%.10g",value)
             6->OpticalPanel(enabled)
             7->StatisticsPanel()
             8->CameraLabPanel(enabled)
+            9->CameraInspectionPanel(enabled)
         }
     }
 }

@@ -22,3 +22,6 @@ Optical capture now optionally invokes the system camera with explicit permissio
 
 ## Beta02 camera lab
 Explicit system camera preview capture; image held in transient UI memory and analyzed locally. PocketLab does not save or upload images. Optional JSON exports only numerical image statistics. No background capture. External system camera behavior may vary.
+
+## Beta03 inspection
+Two explicit system camera previews can be compared locally. No image upload, persistence by PocketLab, face identification or background camera capture. Results measure pixel patterns only.

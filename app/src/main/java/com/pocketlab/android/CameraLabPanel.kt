@@ -77,6 +77,7 @@ import java.util.Locale
                 fun pos(p:ImageMeasurements.Point)=Offset((p.x*size.width).toFloat(),(p.y*size.height).toFloat())
                 drawLine(trace,pos(points[0]),pos(points[1]),3f)
                 drawLine(trace,pos(points[1]),pos(points[2]),3f)
+                drawLine(trace.copy(alpha=.65f),pos(points[2]),pos(points[0]),2f)
                 points.forEach{drawCircle(trace,6f,pos(it))}
             }
         }
@@ -116,13 +117,16 @@ import java.util.Locale
         }
         val length=ImageMeasurements.length(points[0],points[1],bitmap.width,bitmap.height)
         val angle=runCatching{ImageMeasurements.angle(points[0],points[1],points[2],bitmap.width,bitmap.height)}.getOrNull()
+        val area=ImageAnalysis.triangleArea(points[0],points[1],points[2],bitmap.width,bitmap.height)
         Text("AB: "+fmt(length)+" px")
+        Text(stringResource(R.string.image_area)+": "+fmt(area)+" px²")
         Text("∠ ABC: "+(angle?.let{fmt(it)+"°"}?:"—"))
         OutlinedTextField(refPixels,{refPixels=it.take(30)},singleLine=true,label={Text(stringResource(R.string.optical_reference_pixels))})
         OutlinedTextField(refLength,{refLength=it.take(30)},singleLine=true,label={Text(stringResource(R.string.image_reference_length))})
         OutlinedButton(onClick={refPixels=length.toString()}){Text(stringResource(R.string.image_use_ab))}
         val calibrated=runCatching{ImageMeasurements.calibratedLength(length,refPixels.replace(',','.').toDouble(),refLength.replace(',','.').toDouble())}.getOrNull()
         calibrated?.let{Text("AB: "+fmt(it)+" mm",style=MaterialTheme.typography.headlineMedium)}
+        runCatching{ImageAnalysis.calibratedArea(area,refPixels.replace(',','.').toDouble(),refLength.replace(',','.').toDouble())}.getOrNull()?.let{Text(stringResource(R.string.image_area)+": "+fmt(it)+" mm²")}
         OutlinedButton(onClick={image=null;summary=null;center=null;error=false}){Text(stringResource(R.string.tool_reset))}
     }
     if(error)Text(stringResource(R.string.tool_invalid),color=MaterialTheme.colorScheme.error)

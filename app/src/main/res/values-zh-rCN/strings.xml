@@ -342,4 +342,17 @@
     <string name="image_geometry_hint">调整A、B、C，测量AB及B点角度。用已知长度校准AB，再移动到同一平面目标。透视影响测量。</string>
     <string name="image_reference_length">参考实际长度（mm）</string>
     <string name="image_use_ab">使用AB作为像素参考</string>
+    <string name="camera_inspection">图像检查</string>
+    <string name="inspection_hint">分析照片的数字放大、边缘和清晰度。比较相同尺寸和构图的图像。数字放大不增加光学细节。</string>
+    <string name="edge_detection">Sobel 边缘</string>
+    <string name="digital_zoom">数字放大</string>
+    <string name="image_sharpness">相对清晰度指数</string>
+    <string name="region_count">连通区域计数</string>
+    <string name="region_hint">调整阈值和最小尺寸以区分明暗区域。相接物体可能计为一个；非物体识别。</string>
+    <string name="region_threshold">强度阈值</string>
+    <string name="region_minimum">最小区域面积</string>
+    <string name="image_difference">差异图</string>
+    <string name="difference_hint">比较相同位置的像素。光照、焦点和构图变化影响结果。无自动对齐。</string>
+    <string name="difference_size">分析图像必须具有相同尺寸。</string>
+    <string name="image_area">三角形 ABC 面积</string>
 </resources>

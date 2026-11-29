@@ -342,4 +342,17 @@
     <string name="image_geometry_hint">Adjust A, B and C. Measure AB and the angle at B. Calibrate AB against a known length, then move the points to the object in the same plane. Perspective affects measurements.</string>
     <string name="image_reference_length">Actual reference length (mm)</string>
     <string name="image_use_ab">Use AB as pixel reference</string>
+    <string name="camera_inspection">Image inspection</string>
+    <string name="inspection_hint">Analyze a test photo with digital zoom, edges and sharpness. Use two images of the same size and framing to compare changes. Zoom adds no optical detail.</string>
+    <string name="edge_detection">Sobel edges</string>
+    <string name="digital_zoom">Digital magnification</string>
+    <string name="image_sharpness">Relative sharpness index</string>
+    <string name="region_count">Connected region count</string>
+    <string name="region_hint">Adjust threshold and minimum size to separate bright or dark regions. Touching objects may count as one; not object recognition.</string>
+    <string name="region_threshold">Intensity threshold</string>
+    <string name="region_minimum">Minimum region area</string>
+    <string name="image_difference">Difference map</string>
+    <string name="difference_hint">Compare pixels at the same position. Lighting, focus or framing changes affect results. No automatic alignment.</string>
+    <string name="difference_size">Analyzed images must have identical dimensions.</string>
+    <string name="image_area">Triangle ABC area</string>
 </resources>

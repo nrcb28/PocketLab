@@ -342,4 +342,17 @@
     <string name="image_geometry_hint">اضبط A وB وC لقياس AB والزاوية عند B. عاير AB بطول معلوم ثم انقل النقاط إلى الجسم في المستوى نفسه. يؤثر المنظور على القياس.</string>
     <string name="image_reference_length">الطول المرجعي الحقيقي (مم)</string>
     <string name="image_use_ab">استخدم AB كمرجع بالبكسل</string>
+    <string name="camera_inspection">فحص الصور</string>
+    <string name="inspection_hint">حلل صورة اختبار بالتكبير الرقمي والحواف والحدة. قارن صورتين بالحجم والتأطير نفسيهما. لا يضيف التكبير تفاصيل بصرية.</string>
+    <string name="edge_detection">حواف سوبل</string>
+    <string name="digital_zoom">التكبير الرقمي</string>
+    <string name="image_sharpness">مؤشر الحدة النسبي</string>
+    <string name="region_count">عدد المناطق المتصلة</string>
+    <string name="region_hint">اضبط العتبة والحجم الأدنى لفصل المناطق الفاتحة أو الداكنة. قد تحسب الأجسام المتلامسة كواحد؛ ليس تعرفاً على الأجسام.</string>
+    <string name="region_threshold">عتبة الشدة</string>
+    <string name="region_minimum">المساحة الدنيا للمنطقة</string>
+    <string name="image_difference">خريطة الاختلافات</string>
+    <string name="difference_hint">قارن البكسلات في الموضع نفسه. تؤثر الإضاءة والتركيز والتأطير على النتيجة. لا محاذاة تلقائية.</string>
+    <string name="difference_size">يجب أن تتطابق أبعاد الصور المحللة.</string>
+    <string name="image_area">مساحة المثلث ABC</string>
 </resources>

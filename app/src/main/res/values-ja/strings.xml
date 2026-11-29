@@ -342,4 +342,17 @@
     <string name="image_geometry_hint">A、B、Cを調整しABとBの角度を測定。既知の長さでABを校正して同一平面の対象へ点を移動。遠近法の影響があります。</string>
     <string name="image_reference_length">基準の実長 (mm)</string>
     <string name="image_use_ab">ABを画素基準にする</string>
+    <string name="camera_inspection">画像検査</string>
+    <string name="inspection_hint">デジタル拡大、輪郭、鮮鋭度を解析。同じサイズと画角の画像を比較してください。拡大で光学的な詳細は増えません。</string>
+    <string name="edge_detection">Sobel 輪郭</string>
+    <string name="digital_zoom">デジタル拡大</string>
+    <string name="image_sharpness">相対鮮鋭度指標</string>
+    <string name="region_count">連結領域数</string>
+    <string name="region_hint">しきい値と最小サイズで明暗領域を分離。接触した物体は一つと数える場合があります。物体認識ではありません。</string>
+    <string name="region_threshold">強度しきい値</string>
+    <string name="region_minimum">領域の最小面積</string>
+    <string name="image_difference">差分マップ</string>
+    <string name="difference_hint">同位置の画素を比較。照明、焦点、画角の変化に影響されます。自動位置合わせはありません。</string>
+    <string name="difference_size">解析画像は同じ寸法である必要があります。</string>
+    <string name="image_area">三角形ABCの面積</string>
 </resources>
