@@ -283,13 +283,17 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
             finally{_fileBusy.value=false}
         }
     }
-    fun report(id:String,out:OutputStream){
+    fun report(id:String,out:OutputStream,languageTag:String){
         if(_fileBusy.value){runCatching{out.close()};return}
         _fileBusy.value=true
         viewModelScope.launch{
             try{withContext(Dispatchers.IO){
                 val ctx=currentCoroutineContext()
-                out.use{stream->ScientificReport.write(store.detail(id){ctx.ensureActive()},stream)}
+                val app=getApplication<Application>()
+                val locale=java.util.Locale.forLanguageTag(languageTag)
+                val cfg=android.content.res.Configuration(app.resources.configuration).apply{setLocale(locale);setLayoutDirection(locale)}
+                val localized=app.createConfigurationContext(cfg)
+                out.use{stream->ScientificReport.write(store.detail(id){ctx.ensureActive()},stream,localized)}
             }}
             catch(e:CancellationException){throw e}
             catch(e:Exception){_ui.update{it.copy(error="E007 Informe: "+e.message)}}

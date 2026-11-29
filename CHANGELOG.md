@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.0-alpha08
+- 58 recursos adicionales por idioma; telemetría, estados, calidad, estadísticas, filtros, avisos y contenido de informes PDF localizados.
+- StaticLayout para texto PDF con manejo RTL; nombres localizados en historial y PDF.
+- Buscador de instrumentos y filtro de disponibilidad, tarjetas de salud, icono de aplicación.
+- Corrección de smart cast Kotlin en persistencia de ajustes; verificador de traducciones y artefactos de diagnóstico CI.
+- Validación Android, firma y revisión lingüística nativa aún pendientes.
+
+
 ## 1.0.0-alpha07
 - Ocho idiomas con 89 recursos compartidos cada uno, nombres de 18 instrumentos, selector persistente y RTL.
 - Optimización de RGB y búsqueda de pico FFT; cancelación térmica, timeout BLE y cierre de cámara.

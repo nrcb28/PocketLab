@@ -42,3 +42,6 @@ Tests de RGB/HSV/HEX, paquetes BLE inválidos, secuencias y rollover. Pendiente 
 
 ## Alpha07
 Validar los ocho idiomas y disposición RTL en Android 10–16; pruebas JVM de reutilización FFT y RGB compacto añadidas. Ver security-performance.md. Compilación completa, firma y rendimiento físico no verificados.
+
+## Alpha08
+Check language parity with python3 scripts/check_locales.py. Device tests: all eight locales, large font and RTL, PDF pagination and glyphs in Chinese/Japanese/Arabic, catalog search, available-only filtering, session errors and exports. CI now uploads diagnostic reports even after failed builds. Android build results remain pending.

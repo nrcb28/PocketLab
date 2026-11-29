@@ -26,7 +26,8 @@ class SettingsStore(private val context:Context){
     suspend fun save(value:AcquisitionSettings)=withContext(Dispatchers.IO){
         context.settingsDataStore.edit{ p->
             p[filter]=value.displayFilter.name;p[size]=value.fftSize;p[window]=value.window.name;p[pressure]=value.pressureReference
-            if(value.splOffset==null)p.remove(spl)else p[spl]=value.splOffset
+            val offset=value.splOffset
+            if(offset==null)p.remove(spl)else p[spl]=offset
         }
         db.runInTransaction{
             val dao=db.dao()

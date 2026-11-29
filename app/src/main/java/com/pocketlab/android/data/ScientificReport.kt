@@ -1,5 +1,12 @@
 package com.pocketlab.android.data
 
+import android.content.Context
+import android.text.Layout
+import android.text.StaticLayout
+import android.text.TextPaint
+import android.text.TextDirectionHeuristics
+import com.pocketlab.android.R
+import com.pocketlab.android.labelId
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -9,7 +16,9 @@ import java.util.Locale
 
 /** PDF generated locally; charts are bounded historical summaries, not raw traces. */
 object ScientificReport{
-    fun write(data:SessionStore.SessionDetail,out:OutputStream){
+    fun write(data:SessionStore.SessionDetail,out:OutputStream,context:Context){
+        fun tr(id:Int)=context.getString(id)
+        val rtl=context.resources.configuration.layoutDirection==android.view.View.LAYOUT_DIRECTION_RTL
         val doc=PdfDocument()
         val paint=Paint(Paint.ANTI_ALIAS_FLAG)
         var page:PdfDocument.Page?=null
@@ -22,46 +31,33 @@ object ScientificReport{
             y=48f
         }
         fun text(value:String,size:Float=11f,color:Int=Color.DKGRAY,bold:Boolean=false){
-            if(page==null||y>788)next()
-            paint.color=color;paint.textSize=size;paint.isFakeBoldText=bold
-            val words=value.replace(Regex("[\\r\\n]+")," ").split(" ")
-            var line=""
-            for(word in words){
-                val candidate=if(line.isEmpty())word else "$line $word"
-                if(line.isNotEmpty()&&paint.measureText(candidate)>507){
-                    page!!.canvas.drawText(line,44f,y,paint);y+=size+5
-                    if(y>788)next()
-                    line=word
-                }else line=candidate
-                if(paint.measureText(line)>507){
-                    while(line.isNotEmpty()&&paint.measureText(line)>507){
-                        val count=paint.breakText(line,true,507f,null).coerceAtLeast(1)
-                        page!!.canvas.drawText(line.take(count),44f,y,paint);y+=size+5
-                        if(y>788)next()
-                        line=line.drop(count)
-                    }
-                }
-            }
-            if(line.isNotEmpty())page!!.canvas.drawText(line,44f,y,paint)
-            y+=size+5
+            val tp=TextPaint(Paint.ANTI_ALIAS_FLAG).apply{textSize=size;this.color=color;isFakeBoldText=bold}
+            val layout=StaticLayout.Builder.obtain(value,0,value.length,tp,507)
+                .setAlignment(Layout.Alignment.ALIGN_NORMAL)
+                .setTextDirection(if(rtl)TextDirectionHeuristics.RTL else TextDirectionHeuristics.FIRSTSTRONG_LTR)
+                .setIncludePad(true).build()
+            if(page==null||y+layout.height>790)next()
+            val canvas=page!!.canvas
+            canvas.save();canvas.translate(44f,y);layout.draw(canvas);canvas.restore()
+            y+=layout.height+5
         }
         try{
             next()
-            text("POCKETLAB / INFORME CIENTÍFICO",20f,Color.rgb(12,105,99),true)
+            text(tr(R.string.report_title),20f,Color.rgb(12,105,99),true)
             text(data.title,15f,bold=true)
-            text("Sesión: "+data.id)
-            text(String.format(Locale.ROOT,"Duración: %.3f s · %s",data.durationNs/1e9,if(data.complete)"completa" else "incompleta"))
-            text("Mediciones del dispositivo; no constituyen una certificación metrológica.")
-            text("Las gráficas muestran mínimos, máximos y medias por intervalos de tiempo. Los datos originales se conservan en la exportación ZIP.")
+            text(tr(R.string.report_session)+": "+data.id)
+            text(tr(R.string.duration)+": "+String.format(Locale.ROOT,"%.3f s",data.durationNs/1e9)+" · "+tr(if(data.complete)R.string.report_complete else R.string.incomplete))
+            text(tr(R.string.report_disclaimer))
+            text(tr(R.string.report_summary))
             y+=12
             for(s in data.streams){
                 if(y>620)next()
-                text(s.name+" / "+s.unit,14f,Color.rgb(12,105,99),true)
-                text("Muestras: "+s.count+(if(s.spectrum)" · máximo espectral por ventana" else ""))
-                if(s.damaged)text("Advertencia: archivo con datos dañados o incompletos.",11f,Color.rgb(150,50,40))
+                text((s.instrument?.let{tr(it.labelId())}?:s.name)+" / "+s.unit,14f,Color.rgb(12,105,99),true)
+                text(tr(R.string.samples)+": "+s.count+(if(s.spectrum)" · "+tr(R.string.spectral_max) else ""))
+                if(s.damaged)text(tr(R.string.damaged),11f,Color.rgb(150,50,40))
                 s.stats?.let{st->
-                    text(String.format(Locale.ROOT,"Mín %.4f · Máx %.4f · Media %.4f",st.min,st.max,st.mean))
-                    text(String.format(Locale.ROOT,"RMS %.4f · Desviación %.4f",st.rms,st.standardDeviation))
+                    text(tr(R.string.minimum)+" "+String.format(Locale.ROOT,"%.4f",st.min)+" · "+tr(R.string.maximum)+" "+String.format(Locale.ROOT,"%.4f",st.max)+" · "+tr(R.string.mean)+" "+String.format(Locale.ROOT,"%.4f",st.mean))
+                    text("RMS "+String.format(Locale.ROOT,"%.4f",st.rms)+" · "+tr(R.string.deviation)+" "+String.format(Locale.ROOT,"%.4f",st.standardDeviation))
                 }
                 if(s.buckets.isNotEmpty()){
                     if(y>620)next()
@@ -85,7 +81,7 @@ object ScientificReport{
                 }
                 y+=12
             }
-            text("Generado localmente por PocketLab. Consulte las limitaciones y metadatos de calibración del archivo original.",10f)
+            text(tr(R.string.report_footer),10f)
             page?.let{doc.finishPage(it)};page=null
             doc.writeTo(out)
         }finally{

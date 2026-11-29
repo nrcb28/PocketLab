@@ -15,7 +15,7 @@ class SessionStore(context: Context) {
     private val root=File(context.filesDir,"sessions").apply{mkdirs()}
     private val db=LabDatabase.get(context)
     data class Saved(val id:String,val title:String,val complete:Boolean,val sampleCount:Long=0)
-    data class StreamSummary(val name:String,val unit:String,val count:Long,val stats:SignalStatistics?,val buckets:List<Timeline.Bucket>,val damaged:Boolean,val spectrum:Boolean)
+    data class StreamSummary(val name:String,val unit:String,val count:Long,val stats:SignalStatistics?,val buckets:List<Timeline.Bucket>,val damaged:Boolean,val spectrum:Boolean,val instrument:Instrument?=null)
     data class SessionDetail(val id:String,val title:String,val complete:Boolean,val durationNs:Long,val streams:List<StreamSummary>)
     private fun directory(id:String):File{
         require(UUID.fromString(id).toString()==id)
@@ -60,7 +60,7 @@ class SessionStore(context: Context) {
                     }
                 }
             }
-            StreamSummary(instrument?.label?:file.nameWithoutExtension,instrument?.unit?:"",count,metrics.statistics(),timeline.buckets(),damaged,spectrum)
+            StreamSummary(instrument?.label?:file.nameWithoutExtension,instrument?.unit?:"",count,metrics.statistics(),timeline.buckets(),damaged,spectrum,instrument)
         }
         val duration=maxOf(m?.optLong("durationNs")?:0,summaries.maxOfOrNull{it.buckets.lastOrNull()?.endNs?:0}?:0)
         return SessionDetail(id,m?.optString("name")?.takeIf{it.isNotBlank()}?:id,m?.optBoolean("complete")==true,duration,summaries)

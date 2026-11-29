@@ -77,6 +77,9 @@ class MainActivity:ComponentActivity(){
         var showBle by rememberSaveable{mutableStateOf(false)}
         var deleteId by rememberSaveable{mutableStateOf<String?>(null)}
         var query by rememberSaveable{mutableStateOf("")}
+        var instrumentQuery by rememberSaveable{mutableStateOf("")}
+        var availableOnly by rememberSaveable{mutableStateOf(false)}
+        var showDiagnostics by rememberSaveable{mutableStateOf(false)}
         var page by rememberSaveable{mutableIntStateOf(0)}
         var showSettings by rememberSaveable{mutableStateOf(false)}
         var selectedNames by rememberSaveable{mutableStateOf(arrayListOf<String>())}
@@ -117,7 +120,7 @@ class MainActivity:ComponentActivity(){
         val report=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")){uri->
             val id=reportId;reportId=null
             if(uri!=null&&id!=null)runCatching{contentResolver.openOutputStream(uri)}.onSuccess{out->
-                if(out!=null)vm.report(id,out)else message=getString(R.string.destination_error)
+                if(out!=null)vm.report(id,out,resources.configuration.locales[0].toLanguageTag())else message=getString(R.string.destination_error)
             }.onFailure{message=it.message}
         }
         fun start(set:Set<Instrument>,record:Boolean,title:String){
@@ -145,10 +148,18 @@ class MainActivity:ComponentActivity(){
                 item{
                     Text("POCKETLAB",color=Primary,style=MaterialTheme.typography.labelLarge)
                     Text(listOf(stringResource(R.string.title_home),stringResource(R.string.nav_instruments),stringResource(R.string.title_studio),stringResource(R.string.nav_sessions))[page],style=MaterialTheme.typography.headlineMedium)
-                    Text("OFFLINE · ANDROID · "+ui.state.name,color=if(ui.state==SessionState.RECORDING)Warning else Secondary,style=MaterialTheme.typography.labelMedium)
+                    Text(stringResource(R.string.offline)+" · ANDROID · "+stringResource(ui.state.labelId()),color=if(ui.state==SessionState.RECORDING)Warning else Secondary,style=MaterialTheme.typography.labelMedium)
                 }
-                item{Text("Batería: "+(ui.batteryPercent?.let{it.toString()+" %"}?:"—")+" · Estado térmico: "+(ui.thermalStatus?.let{listOf("Normal","Ligero","Moderado","Severo","Crítico","Emergencia","Apagado").getOrElse(it){"Desconocido"}}?:"—"),color=Secondary,style=MaterialTheme.typography.bodySmall)}
-                (message?:ui.error)?.let{err->item{Text(err,color=ErrorColor)}}
+                item{Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                    HealthTile(stringResource(R.string.battery),ui.batteryPercent?.let{it.toString()+" %"}?:"—",Modifier.weight(1f))
+                    HealthTile(stringResource(R.string.thermal),stringResource(thermalLabel(ui.thermalStatus)),Modifier.weight(1f))
+                }}
+                message?.let{err->item{Text(err,color=ErrorColor)}}
+                ui.error?.let{err->item{Card(colors=CardDefaults.cardColors(containerColor=SurfaceColor)){Column(Modifier.padding(12.dp)){
+                    Text(stringResource(if(err.startsWith("E011"))R.string.thermal_pause else R.string.technical_error),color=ErrorColor)
+                    TextButton(onClick={showDiagnostics=!showDiagnostics}){Text(stringResource(R.string.diagnostics))}
+                    if(showDiagnostics)Text(err,style=MaterialTheme.typography.bodySmall)
+                }}}}
                 if(busy){
                     item{SessionControls(ui,vm)}
                 }
@@ -156,7 +167,8 @@ class MainActivity:ComponentActivity(){
                     0->{
                         item{Card(colors=CardDefaults.cardColors(containerColor=SurfaceColor)){Column(Modifier.padding(16.dp)){
                             Text(stringResource(R.string.hardware_inventory),style=MaterialTheme.typography.titleLarge)
-                            Text("${vm.inventory.count{it.available}} / ${vm.inventory.size} instrumentos disponibles",color=Primary)
+                            Text("${vm.inventory.count{it.available}} / ${vm.inventory.size}",color=Primary,style=MaterialTheme.typography.displaySmall)
+                            Text(stringResource(R.string.available),color=Primary)
                             Text(stringResource(R.string.hardware_hint))
                         }}}
                         item{OutlinedButton(onClick={showSettings=!showSettings}){Text(stringResource(if(showSettings)R.string.close_settings else R.string.settings))}}
@@ -188,7 +200,12 @@ class MainActivity:ComponentActivity(){
                                 Button(enabled=canStart,onClick={start(setOf(focused),false,getString(focused.labelId()))}){Text(stringResource(R.string.measure))}
                                 OutlinedButton(enabled=canStart,onClick={start(setOf(focused),true,getString(focused.labelId()))}){Text(stringResource(R.string.record))}
                             }}
-                        }else items(vm.inventory){d->
+                        }else {
+                            item{OutlinedTextField(instrumentQuery,{instrumentQuery=it},label={Text(stringResource(R.string.search_instruments))},singleLine=true,modifier=Modifier.fillMaxWidth())}
+                            item{FilterChip(selected=availableOnly,onClick={availableOnly=!availableOnly},label={Text(stringResource(R.string.available_only))})}
+                            val filtered=vm.inventory.filter{d->(!availableOnly||d.available)&&(instrumentQuery.isBlank()||getString(d.instrument.labelId()).contains(instrumentQuery,true)||d.instrument.name.contains(instrumentQuery,true))}
+                            if(filtered.isEmpty())item{Text(stringResource(R.string.no_results))}
+                            items(filtered,key={it.instrument.name}){d->
                             Card(onClick={focusedName=d.instrument.name},enabled=d.available,colors=CardDefaults.cardColors(containerColor=SurfaceColor)){
                                 Column(Modifier.fillMaxWidth().padding(16.dp)){
                                     Text(stringResource(d.instrument.labelId()),style=MaterialTheme.typography.titleMedium)
@@ -196,6 +213,7 @@ class MainActivity:ComponentActivity(){
                                     if(d.name.isNotBlank())Text(d.name+" "+d.vendor,style=MaterialTheme.typography.bodySmall)
                                 }
                             }
+                        }
                         }
                     }
                     2->{
@@ -222,10 +240,10 @@ class MainActivity:ComponentActivity(){
                                     Text(s.title,style=MaterialTheme.typography.titleMedium)
                                     Text(stringResource(if(s.complete)R.string.saved else R.string.incomplete),color=if(s.complete)Primary else Warning)
                                     Text(s.id,style=MaterialTheme.typography.bodySmall)
-                                    Text("Muestras persistidas: "+s.sampleCount)
-                                    OutlinedButton(enabled=!fileBusy,onClick={vm.inspect(s.id)}){Text(stringResource(R.string.analyze_session))}
-                                    OutlinedButton(enabled=!fileBusy,onClick={exportId=s.id;export.launch("pocketlab-"+s.id+".zip")}){Text(stringResource(R.string.export_zip))}
-                                    OutlinedButton(enabled=!fileBusy,onClick={reportId=s.id;report.launch("pocketlab-"+s.id+".pdf")}){Text(stringResource(R.string.export_pdf))}
+                                    Text(stringResource(R.string.samples)+": "+s.sampleCount)
+                                    OutlinedButton(enabled=!fileBusy&&!busy,onClick={vm.inspect(s.id)}){Text(stringResource(R.string.analyze_session))}
+                                    OutlinedButton(enabled=!fileBusy&&!busy,onClick={exportId=s.id;export.launch("pocketlab-"+s.id+".zip")}){Text(stringResource(R.string.export_zip))}
+                                    OutlinedButton(enabled=!fileBusy&&!busy,onClick={reportId=s.id;report.launch("pocketlab-"+s.id+".pdf")}){Text(stringResource(R.string.export_pdf))}
                                     TextButton(enabled=!fileBusy&&!busy,onClick={deleteId=s.id}){Text(stringResource(R.string.delete),color=ErrorColor)}
                                 }
                             }
@@ -243,7 +261,7 @@ class MainActivity:ComponentActivity(){
     val seconds=((now-ui.startNs)/1_000_000_000).coerceAtLeast(0)
     Card(colors=CardDefaults.cardColors(containerColor=SurfaceColor)){
         Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
-            Text(if(ui.state==SessionState.RECORDING)"● "+stringResource(R.string.acquiring) else ui.state.name,color=Warning)
+            Text(if(ui.state==SessionState.RECORDING)"● "+stringResource(R.string.acquiring) else stringResource(ui.state.labelId()),color=Warning)
             Text(String.format(Locale.ROOT,"%02d:%02d:%02d",seconds/3600,seconds/60%60,seconds%60),fontFamily=FontFamily.Monospace,fontSize=28.sp)
             Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
                 if(ui.state==SessionState.RECORDING)OutlinedButton(onClick={vm.pause()}){Text(stringResource(R.string.pause))}
@@ -268,29 +286,29 @@ class MainActivity:ComponentActivity(){
                     Text("HSV "+ColorMath.hsv(rgb).joinToString(" / "){String.format(Locale.ROOT,"%.1f",it)})
                     Text(stringResource(R.string.color_warning),color=Warning)
                 }
-            }else if(i==Instrument.GPS){Text(String.format(Locale.ROOT,"Lat %.6f° · Lon %.6f°",r.values[0],r.values[1]));Text("Gráfica: precisión horizontal estimada (m). Coordenadas Float32, precisión limitada.",color=Warning)}
+            }else if(i==Instrument.GPS){Text(String.format(Locale.ROOT,"Lat %.6f° · Lon %.6f°",r.values[0],r.values[1]));Text(stringResource(R.string.gps_precision),color=Warning)}
             else if(r.values.size in 2..3)Text(r.values.mapIndexed{index,v->"${listOf("X","Y","Z")[index]}: ${String.format(Locale.ROOT,"%.2f",v)}"}.joinToString("   "),fontFamily=FontFamily.Monospace)
-            Text("Muestras: ${r.count} · Calidad: ${r.quality.name}"+(r.rate?.let{" · %.1f Hz eventos".format(Locale.ROOT,it)}?:""))
-            Text("Huecos de secuencia observados: "+r.dropped,style=MaterialTheme.typography.bodySmall)
-            r.statistics?.let { st -> Text(String.format(Locale.ROOT,"Mín %.2f · Máx %.2f · Media %.2f · RMS %.2f",st.min,st.max,st.mean,st.rms),style=MaterialTheme.typography.bodySmall) }
-            r.audioRate?.let { fs -> Text("PCM: "+fs+" Hz"+if(r.estimated)" · tiempo estimado" else " · reloj de audio") }
+            Text(stringResource(R.string.samples)+": "+r.count+" · "+stringResource(R.string.quality)+": "+stringResource(r.quality.labelId())+(r.rate?.let{" · %.1f Hz".format(Locale.ROOT,it)}?:""))
+            Text(stringResource(R.string.sequence_gaps)+": "+r.dropped,style=MaterialTheme.typography.bodySmall)
+            r.statistics?.let { st -> Text(statsLabel(st),style=MaterialTheme.typography.bodySmall) }
+            r.audioRate?.let { fs -> Text("PCM: "+fs+" Hz · "+stringResource(if(r.estimated)R.string.estimated_time else R.string.audio_clock)) }
             if(r.clipped)Text(stringResource(R.string.clipping),color=Warning)
             Plot(r.graph)
-            if(i.supportsDisplayFilter&&settings.displayFilter!=DisplayFilter.NONE)Text("Filtro visual: "+settings.displayFilter.name+" · datos guardados sin este filtro",style=MaterialTheme.typography.bodySmall)
+            if(i.supportsDisplayFilter&&settings.displayFilter!=DisplayFilter.NONE)Text(stringResource(R.string.filter_visual),style=MaterialTheme.typography.bodySmall)
             if(i==Instrument.WIFI)Text(stringResource(R.string.wifi_hint),color=Warning)
             if(i==Instrument.AUDIO_LEVEL){
                 val offset=settings.splOffset
-                if(offset!=null)Text(String.format(Locale.ROOT,"SPL estimado: %.1f dB (referencia externa)",shown+offset),color=Warning)
+                if(offset!=null)Text(stringResource(R.string.spl_estimated)+": "+String.format(Locale.ROOT,"%.1f dB",shown+offset),color=Warning)
                 else Text(stringResource(R.string.audio_hint),color=Warning)
             }
             if(i==Instrument.AUDIO_SPECTRUM){
                 val peak=r.audioRate?.let{Dsp.dominantFrequency(r.values,it)}
-                Text(peak?.let{String.format(Locale.ROOT,"Pico dominante: %.1f Hz",it)}?:stringResource(R.string.no_peak))
-                Text("FFT "+(2*(r.values.size-1))+" · "+settings.window.name+" · 50 % solapamiento · 0 a "+(r.audioRate?.div(2)?:"?")+" Hz.")
+                Text(if(peak==null)stringResource(R.string.no_peak) else stringResource(R.string.dominant_peak)+": "+String.format(Locale.ROOT,"%.1f Hz",peak))
+                Text("FFT "+(2*(r.values.size-1))+" · "+settings.window.name+" · 50% · 0 – "+(r.audioRate?.div(2)?:"?")+" Hz.")
                 if(r.spectrogram.isNotEmpty()){Text(stringResource(R.string.spectrogram),style=MaterialTheme.typography.bodySmall);Spectrogram(r.spectrogram)}
             }
             if(i==Instrument.ACCELEROMETER)Text(stringResource(R.string.gravity_hint))
-            if(i==Instrument.ALTITUDE)Text("Referencia: "+settings.pressureReference+" hPa. Altitud aproximada; depende de la meteorología.")
+            if(i==Instrument.ALTITUDE)Text(stringResource(R.string.pressure_reference)+": "+settings.pressureReference+" hPa. "+stringResource(R.string.altitude_hint))
             if(i==Instrument.MAGNETOMETER)Text(stringResource(R.string.magnetic_hint))
         }
     }
@@ -314,7 +332,7 @@ class MainActivity:ComponentActivity(){
     var spl by remember(cfg){mutableStateOf(cfg.splOffset?.toString()?:"")}
     var selected by remember{mutableStateOf(Instrument.ACCELEROMETER)}
     var offsets by remember(cfg,selected){mutableStateOf(cfg.offsets[selected]?.joinToString(",")?:"")}
-    var problem by remember{mutableStateOf<String?>(null)}
+    var problem by remember{mutableStateOf<Int?>(null)}
     val calibratable=inventory.filter{it.available&&it.instrument !in setOf(Instrument.AUDIO_LEVEL,Instrument.AUDIO_SPECTRUM,Instrument.COMPASS,Instrument.ALTITUDE,Instrument.GPS,Instrument.WIFI,Instrument.COLOR,Instrument.BLE)}.map{it.instrument}
     Card(colors=CardDefaults.cardColors(containerColor=SurfaceColor)){
         Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
@@ -328,7 +346,7 @@ class MainActivity:ComponentActivity(){
             Text(stringResource(R.string.window))
             Dsp.Window.entries.forEach{w->FilterChip(selected=window==w,onClick={window=w},enabled=enabled,label={Text(w.name)})}
             Text(stringResource(R.string.display_filter))
-            DisplayFilter.entries.forEach{kind->FilterChip(selected=filter==kind,onClick={filter=kind},enabled=enabled,label={Text(kind.name)})}
+            DisplayFilter.entries.forEach{kind->FilterChip(selected=filter==kind,onClick={filter=kind},enabled=enabled,label={Text(stringResource(kind.labelId()))})}
             OutlinedTextField(pressure,{pressure=it},label={Text(stringResource(R.string.pressure_reference))},enabled=enabled,singleLine=true,modifier=Modifier.fillMaxWidth())
             OutlinedTextField(spl,{spl=it},label={Text(stringResource(R.string.spl_offset))},enabled=enabled,singleLine=true,modifier=Modifier.fillMaxWidth())
             Text(stringResource(R.string.spl_hint),color=Warning)
@@ -337,7 +355,7 @@ class MainActivity:ComponentActivity(){
                     val ref=pressure.toDoubleOrNull()?:error("Presión no válida")
                     val offset=if(spl.isBlank())null else spl.toDoubleOrNull()?:error("Offset SPL no válido")
                     cfg.copy(fftSize=size,window=window,pressureReference=ref,splOffset=offset,displayFilter=filter)
-                }.onSuccess{problem=null;save(it)}.onFailure{problem=it.message?:"Configuración inválida"}
+                }.onSuccess{problem=null;save(it)}.onFailure{problem=R.string.invalid_settings}
             }){Text(stringResource(R.string.save_acquisition))}
             HorizontalDivider()
             Text(stringResource(R.string.manual_correction))
@@ -352,10 +370,10 @@ class MainActivity:ComponentActivity(){
                         val all=cfg.offsets.toMutableMap()
                         if(offsets.isBlank())all.remove(selected)else all[selected]=offsets.split(",").map{it.trim().toFloat()}
                         cfg.copy(offsets=all)
-                    }.onSuccess{problem=null;save(it)}.onFailure{problem=it.message?:"Calibración inválida"}
+                    }.onSuccess{problem=null;save(it)}.onFailure{problem=R.string.invalid_calibration}
                 }){Text(stringResource(R.string.save_profile))}
             }
-            problem?.let{Text(it,color=ErrorColor)}
+            problem?.let{Text(stringResource(it),color=ErrorColor)}
         }
     }
 }
@@ -395,22 +413,22 @@ class MainActivity:ComponentActivity(){
     Card(colors=CardDefaults.cardColors(containerColor=SurfaceColor)){
         Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
             Text(data.title,style=MaterialTheme.typography.titleLarge)
-            Text(String.format(Locale.ROOT,"Duración: %.2f s",data.durationNs/1e9))
+            Text(stringResource(R.string.duration)+": "+String.format(Locale.ROOT,"%.2f s",data.durationNs/1e9))
             Text(stringResource(R.string.playback_hint),style=MaterialTheme.typography.bodySmall)
-            Text(String.format(Locale.ROOT,"Posición: %.2f s",position*data.durationNs/1e9))
+            Text(stringResource(R.string.position)+": "+String.format(Locale.ROOT,"%.2f s",position*data.durationNs/1e9))
             Slider(value=position,onValueChange={playing=false;position=it},enabled=data.durationNs>0)
             Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
                 Button(enabled=data.durationNs>0,onClick={if(position>=1f)position=0f;playing=!playing}){Text(stringResource(if(playing)R.string.pause else R.string.play))}
                 OutlinedButton(onClick={playing=false;position=0f}){Text(stringResource(R.string.reset))}
             }
             Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){listOf(1,10,60).forEach{n->FilterChip(selected=speed==n,onClick={speed=n},label={Text(n.toString()+"×")})}}
-            if(!data.complete)Text("Sesión incompleta: se analizan los datos recuperables.",color=Warning)
+            if(!data.complete)Text(stringResource(R.string.recoverable),color=Warning)
             data.streams.forEach{s->
                 HorizontalDivider()
-                Text(s.name+" · "+s.unit,style=MaterialTheme.typography.titleMedium)
-                Text("Muestras: "+s.count+(if(s.spectrum)" · máximo espectral por ventana" else ""))
+                Text((s.instrument?.let{stringResource(it.labelId())}?:s.name)+" · "+s.unit,style=MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.samples)+": "+s.count+(if(s.spectrum)" · "+stringResource(R.string.spectral_max) else ""))
                 if(s.damaged)Text(stringResource(R.string.damaged),color=Warning)
-                s.stats?.let{st->Text(String.format(Locale.ROOT,"Mín %.2f · Máx %.2f · Media %.2f · RMS %.2f",st.min,st.max,st.mean,st.rms))}
+                s.stats?.let{st->Text(statsLabel(st))}
                 if(s.buckets.isNotEmpty())TimelinePlot(s.buckets,data.durationNs,position)
             }
             OutlinedButton(onClick=close){Text(stringResource(R.string.close_analysis))}
@@ -434,7 +452,7 @@ class MainActivity:ComponentActivity(){
     }
 }
 
-private fun Instrument.labelId():Int=when(this){
+internal fun Instrument.labelId():Int=when(this){
     Instrument.ACCELEROMETER -> R.string.instrument_accelerometer
     Instrument.GYROSCOPE -> R.string.instrument_gyroscope
     Instrument.MAGNETOMETER -> R.string.instrument_magnetometer
@@ -469,4 +487,44 @@ private fun Instrument.labelId():Int=when(this){
             }
         }
     }
+}
+
+@Composable private fun HealthTile(label:String,value:String,modifier:Modifier=Modifier){
+    Card(modifier,colors=CardDefaults.cardColors(containerColor=SurfaceColor)){
+        Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
+            Text(label,style=MaterialTheme.typography.labelMedium,color=Secondary)
+            Text(value,style=MaterialTheme.typography.titleMedium)
+        }
+    }
+}
+@Composable private fun statsLabel(s:SignalStatistics):String=
+    stringResource(R.string.minimum)+" "+String.format(Locale.ROOT,"%.2f",s.min)+" · "+
+    stringResource(R.string.maximum)+" "+String.format(Locale.ROOT,"%.2f",s.max)+" · "+
+    stringResource(R.string.mean)+" "+String.format(Locale.ROOT,"%.2f",s.mean)+" · RMS "+String.format(Locale.ROOT,"%.2f",s.rms)
+private fun thermalLabel(status:Int?):Int=when(status){
+    0->R.string.thermal_normal;1->R.string.thermal_light;2->R.string.thermal_moderate
+    3->R.string.thermal_severe;4->R.string.thermal_critical;5->R.string.thermal_emergency
+    6->R.string.thermal_shutdown;else->R.string.unknown
+}
+private fun SessionState.labelId():Int=when(this){
+    SessionState.IDLE->R.string.state_idle
+    SessionState.PREPARING->R.string.state_preparing
+    SessionState.RECORDING->R.string.state_recording
+    SessionState.PAUSED->R.string.state_paused
+    SessionState.STOPPING->R.string.state_stopping
+    SessionState.SAVING->R.string.state_saving
+    SessionState.COMPLETED->R.string.state_completed
+    SessionState.ERROR->R.string.state_error
+}
+private fun DisplayFilter.labelId():Int=when(this){
+    DisplayFilter.NONE->R.string.filter_none
+    DisplayFilter.LOW_PASS->R.string.filter_low_pass
+    DisplayFilter.MOVING_AVERAGE->R.string.filter_moving_average
+}
+private fun SampleQuality.labelId():Int=when(this){
+    SampleQuality.HIGH->R.string.quality_high
+    SampleQuality.MEDIUM->R.string.quality_medium
+    SampleQuality.LOW->R.string.quality_low
+    SampleQuality.UNRELIABLE->R.string.quality_unreliable
+    SampleQuality.UNKNOWN->R.string.unknown
 }
