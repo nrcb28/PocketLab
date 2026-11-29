@@ -609,7 +609,7 @@
     <string name="ux_auto_cal_excess">La diferencia con la referencia es demasiado grande. Comprueba orientación y condiciones.</string>
     <string name="ux_auto_cal_failed">No se pudo completar la adquisición de calibración.</string>
     <string name="ux_auto_cal_reset">Eliminar corrección guardada</string>
-    <string name="ux_auto_cal_reset_confirm">Se eliminará únicamente la corrección del sensor seleccionado. Los datos anteriores no cambian.</string>
+    <string name="ux_auto_cal_reset_confirm">Se eliminará la corrección del sensor seleccionado, incluida su escala si es el acelerómetro. Los datos anteriores no cambian.</string>
     <string name="ux_auto_cal_stale">La configuración cambió. Descarta y vuelve a capturar antes de aplicar.</string>
     <string name="ux_ask_local">Consultar al asistente</string>
     <string name="ux_ask_hint">Busca una pregunta de la biblioteca local. No es un chat generativo.</string>
@@ -644,7 +644,7 @@
     <string name="ux_ext_six">Acelerómetro: seis posiciones</string>
     <string name="ux_ext_mag">Magnetómetro: rotación tridimensional</string>
     <string name="ux_ext_ref">Referencia externa</string>
-    <string name="ux_ext_limit">Correcciones de offset, no calibración de fábrica. La escala se estima para diagnóstico, pero no se aplica; el magnetómetro solo corrige el desplazamiento del campo (hard iron).</string>
+    <string name="ux_ext_limit">Correcciones de software, no calibración de fábrica. El acelerómetro admite offset y escala opcional en seis posiciones; el magnetómetro solo corrige el desplazamiento del campo (hard iron).</string>
     <string name="ux_ext_face">Orienta el eje indicado hacia arriba, mantén el teléfono inmóvil y captura. Usa una superficie estable y no lo dejes caer.</string>
     <string name="ux_ext_rotate">Gira suavemente el teléfono en los tres ejes durante la captura, lejos de metales e imanes. No fuerces el dispositivo.</string>
     <string name="ux_ext_reference">Introduce una referencia independiente medida en las mismas condiciones y espera a que el sensor se estabilice. Si no emite suficientes eventos, se rechazará la captura.</string>
@@ -654,12 +654,12 @@
     <string name="ux_ext_completed">Posiciones capturadas</string>
     <string name="ux_ext_reference_value">Valor de referencia</string>
     <string name="ux_ext_history">Historial de correcciones</string>
-    <string name="ux_ext_history_desc">Copias locales de offsets anteriores. Restaurar cambia únicamente las correcciones futuras, no las sesiones guardadas.</string>
+    <string name="ux_ext_history_desc">Copias locales de offsets y escala anteriores. Restaurar cambia únicamente las correcciones futuras, no las sesiones guardadas.</string>
     <string name="ux_ext_restore">Restaurar perfil</string>
-    <string name="ux_ext_restore_confirm">¿Restaurar los offsets de este perfil? Se conservarán los demás ajustes de adquisición.</string>
+    <string name="ux_ext_restore_confirm">¿Restaurar las correcciones de este perfil, incluida la escala del acelerómetro si existe? Se conservarán los demás ajustes de adquisición.</string>
     <string name="ux_ext_empty">Aún no hay perfiles guardados.</string>
-    <string name="ux_ext_due">Conviene repetir una comprobación: la última modificación de offsets fue hace 30 días o más. El aviso no ejecuta sensores en segundo plano.</string>
-    <string name="ux_ext_recent">Última modificación de offsets</string>
+    <string name="ux_ext_due">Conviene repetir una comprobación: la última modificación del perfil fue hace 30 días o más. El aviso no ejecuta sensores en segundo plano.</string>
+    <string name="ux_ext_recent">Última modificación del perfil</string>
     <string name="ux_ext_no_date">No hay fecha registrada para las correcciones existentes.</string>
     <string name="ux_ext_drift">Diferencia entre propuesta y offset guardado (no es deriva certificada)</string>
     <string name="ux_ext_no_sensor">No se ha detectado hardware para este método.</string>

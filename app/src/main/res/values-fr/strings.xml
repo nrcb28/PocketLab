@@ -610,7 +610,7 @@
     <string name="ux_auto_cal_excess">Difference from reference is too large. Check orientation and conditions.</string>
     <string name="ux_auto_cal_failed">Calibration acquisition could not be completed.</string>
     <string name="ux_auto_cal_reset">Remove saved correction</string>
-    <string name="ux_auto_cal_reset_confirm">Only the selected sensor correction will be removed. Earlier data does not change.</string>
+    <string name="ux_auto_cal_reset_confirm">The selected sensor correction will be removed, including its scale if it is the accelerometer. Earlier data does not change.</string>
     <string name="ux_auto_cal_stale">Settings changed. Discard and capture again before applying.</string>
     <string name="ux_ask_local">Ask the assistant</string>
     <string name="ux_ask_hint">Search a question from the local library. This is not a generative chat.</string>
@@ -645,7 +645,7 @@
     <string name="ux_ext_six">Accelerometer: six positions</string>
     <string name="ux_ext_mag">Magnetometer: three-dimensional rotation</string>
     <string name="ux_ext_ref">External reference</string>
-    <string name="ux_ext_limit">Software offsets, not factory calibration. Scale is estimated for diagnosis, not applied; magnetometer only corrects field offset (hard iron).</string>
+    <string name="ux_ext_limit">Software corrections, not factory calibration. The accelerometer supports offset and optional six-position scale; the magnetometer only corrects field offset (hard iron).</string>
     <string name="ux_ext_face">Point the indicated axis upward, keep the phone still and capture. Use a stable surface and do not drop it.</string>
     <string name="ux_ext_rotate">Gently rotate the phone around all three axes during capture, away from metal and magnets. Do not force the device.</string>
     <string name="ux_ext_reference">Enter an independent reference measured under the same conditions and let the sensor stabilize. Capture is rejected if insufficient events arrive.</string>
@@ -655,12 +655,12 @@
     <string name="ux_ext_completed">Positions captured</string>
     <string name="ux_ext_reference_value">Reference value</string>
     <string name="ux_ext_history">Correction history</string>
-    <string name="ux_ext_history_desc">Local copies of previous offsets. Restoration only changes future corrections, not saved sessions.</string>
+    <string name="ux_ext_history_desc">Local backups of previous offsets and scale. Restoring changes only future corrections, not saved sessions.</string>
     <string name="ux_ext_restore">Restore profile</string>
-    <string name="ux_ext_restore_confirm">Restore offsets from this profile? Other acquisition settings are preserved.</string>
+    <string name="ux_ext_restore_confirm">Restore corrections from this profile, including accelerometer scale if present? Other acquisition settings are preserved.</string>
     <string name="ux_ext_empty">No saved profiles yet.</string>
-    <string name="ux_ext_due">Consider repeating a check: offsets were last changed at least 30 days ago. This notice does not run sensors in the background.</string>
-    <string name="ux_ext_recent">Last offset change</string>
+    <string name="ux_ext_due">Consider repeating a check: the profile was last changed at least 30 days ago. This notice does not run sensors in the background.</string>
+    <string name="ux_ext_recent">Last profile change</string>
     <string name="ux_ext_no_date">No date recorded for existing corrections.</string>
     <string name="ux_ext_drift">Difference between proposed and saved offset (not certified drift)</string>
     <string name="ux_ext_no_sensor">No hardware detected for this method.</string>
