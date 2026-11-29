@@ -191,4 +191,15 @@
     <string name="paired_devices">ペアリング済み Bluetooth 機器</string>
     <string name="link_validated">Android が接続を検証済み</string>
     <string name="link_not_validated">Android による接続検証なし</string>
+    <string name="select_network">ネットワークを選択</string>
+    <string name="wifi_stability">推定混雑と安定性</string>
+    <string name="stability_notice">受動診断。選択したアクセスポイントに接続してください。近隣局は指標であり実使用率や最大容量ではありません。負荷は生成しません。</string>
+    <string name="stale_survey">古いスキャンです。一覧を更新してください。</string>
+    <string name="cochannel">同一チャネルの強い他のアクセスポイント</string>
+    <string name="adjacent_channel">重複チャネルの近隣局 (2.4 GHz)</string>
+    <string name="start_stability">安定性テスト開始</string>
+    <string name="associated_selected">選択したアクセスポイントへの接続サンプル</string>
+    <string name="associated_other">別のアクセスポイントのサンプル</string>
+    <string name="disconnected_samples">未接続サンプル</string>
+    <string name="link_rate">リンク速度（実効速度ではない）</string>
 </resources>

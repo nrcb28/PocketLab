@@ -1,6 +1,7 @@
 # Changelog
 
 ## 1.0.0-alpha13
+- Selected access point passive stability test (30/60/120 s), association observations, RSSI and negotiated link rate, same/overlapping channel neighbor indicators. No generated network load.
 - Paired classic/LE Bluetooth device inventory and Android connection validation status.
 - Network status, Wi-Fi survey (channel, RSSI, advertised security and result age), generic BLE advertisement scan.
 - Foreground only, contextual permissions, eight-language controls, no INTERNET.

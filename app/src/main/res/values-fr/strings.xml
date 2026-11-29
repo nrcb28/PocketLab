@@ -191,4 +191,15 @@
     <string name="paired_devices">Appareils Bluetooth associés</string>
     <string name="link_validated">Connexion validée par Android</string>
     <string name="link_not_validated">Connexion non validée par Android</string>
+    <string name="select_network">Sélectionner le réseau</string>
+    <string name="wifi_stability">Congestion estimée et stabilité</string>
+    <string name="stability_notice">Diagnostic passif. Connectez-vous au point choisi. Les voisins sont un indicateur, pas une mesure de capacité. Aucune charge générée.</string>
+    <string name="stale_survey">Scan ancien ; actualisez la liste.</string>
+    <string name="cochannel">Autres points forts sur le même canal</string>
+    <string name="adjacent_channel">Points voisins sur canaux chevauchants (2,4 GHz)</string>
+    <string name="start_stability">Lancer le test de stabilité</string>
+    <string name="associated_selected">Échantillons associés au point choisi</string>
+    <string name="associated_other">Échantillons sur un autre point</string>
+    <string name="disconnected_samples">Échantillons déconnectés</string>
+    <string name="link_rate">Débit négocié (pas débit réel)</string>
 </resources>

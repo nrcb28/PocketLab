@@ -17,6 +17,8 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.pocketlab.android.engine.RadioDiagnostics
 import com.pocketlab.domain.RadioChannels
+import com.pocketlab.domain.WifiStability
+import java.util.Locale
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.collect
 
@@ -35,6 +37,10 @@ import kotlinx.coroutines.flow.collect
     var pairedLoaded by remember{mutableStateOf(false)}
     var problem by remember{mutableStateOf(false)}
     var pending by remember{mutableStateOf("")}
+    var selectedAp by remember{mutableStateOf<RadioDiagnostics.AccessPoint?>(null)}
+    var duration by remember{mutableIntStateOf(60)}
+    var observations by remember{mutableStateOf<List<WifiStability.Observation>>(emptyList())}
+    var stabilityFinished by remember{mutableStateOf(false)}
     fun start(kind:String){
         if(!enabled||running)return
         problem=false;running=true
@@ -42,7 +48,13 @@ import kotlinx.coroutines.flow.collect
             try{
                 when(kind){
                     "link"->{link=withContext(Dispatchers.IO){RadioDiagnostics.link(context)};linkLoaded=true}
-                    "wifi"->{wifi=null;wifi=RadioDiagnostics.wifi(context)}
+                    "wifi"->{wifi=null;selectedAp=null;observations=emptyList();stabilityFinished=false;wifi=RadioDiagnostics.wifi(context)}
+                    "stability"->{
+                        val target=selectedAp?:return@launch
+                        observations=emptyList();stabilityFinished=false
+                        RadioDiagnostics.observeSelectedWifi(context,target.address,duration).collect{observations=observations+it}
+                        stabilityFinished=true
+                    }
                     "paired"->{paired=withContext(Dispatchers.IO){RadioDiagnostics.paired(context)};pairedLoaded=true}
                     "ble"->{
                         nearby=emptyList();bleLoaded=true
@@ -60,7 +72,7 @@ import kotlinx.coroutines.flow.collect
         val kind=pending;pending=""
         val required=when{
             kind=="paired"->if(Build.VERSION.SDK_INT>=31)listOf(Manifest.permission.BLUETOOTH_CONNECT)else emptyList()
-            kind=="wifi"||Build.VERSION.SDK_INT<31->listOf(Manifest.permission.ACCESS_FINE_LOCATION)
+            kind=="wifi"||kind=="stability"||Build.VERSION.SDK_INT<31->listOf(Manifest.permission.ACCESS_FINE_LOCATION)
             else->listOf(Manifest.permission.BLUETOOTH_SCAN,Manifest.permission.BLUETOOTH_CONNECT)
         }
         if(required.all{context.checkSelfPermission(it)==PackageManager.PERMISSION_GRANTED})start(kind)else problem=true
@@ -68,7 +80,7 @@ import kotlinx.coroutines.flow.collect
     fun request(kind:String){
         val permissions=when{
             kind=="paired"->if(Build.VERSION.SDK_INT>=31)listOf(Manifest.permission.BLUETOOTH_CONNECT)else emptyList()
-            kind=="wifi"||Build.VERSION.SDK_INT<31->listOf(Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION)
+            kind=="wifi"||kind=="stability"||Build.VERSION.SDK_INT<31->listOf(Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION)
             else->listOf(Manifest.permission.BLUETOOTH_SCAN,Manifest.permission.BLUETOOTH_CONNECT)
         }
         val required=permissions.filterNot{it==Manifest.permission.ACCESS_COARSE_LOCATION}
@@ -112,6 +124,40 @@ import kotlinx.coroutines.flow.collect
                     Text(ap.address+" · "+ap.rssi+" dBm")
                     Text(ap.mhz.toString()+" MHz · CH "+(RadioChannels.channel(ap.mhz)?:"—")+" · "+stringResource(R.string.scan_age)+": "+ap.ageSeconds+" s")
                     Text(ap.security,style=MaterialTheme.typography.bodySmall)
+                    OutlinedButton(enabled=enabled&&!running&&ap.address.isNotBlank(),onClick={selectedAp=ap;observations=emptyList();stabilityFinished=false}){Text(stringResource(R.string.select_network))}
+                }
+            }
+        }
+        HorizontalDivider()
+        selectedAp?.let{ap->
+            Card(Modifier.fillMaxWidth()){
+                Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+                    Text(stringResource(R.string.wifi_stability),style=MaterialTheme.typography.titleLarge)
+                    Text(ap.name.ifBlank{"—"}+" · "+ap.address)
+                    Text(stringResource(R.string.stability_notice),style=MaterialTheme.typography.bodySmall)
+                    val points=wifi?.points.orEmpty()
+                    fun neighbor(p:RadioDiagnostics.AccessPoint)=WifiStability.Neighbor(p.address,p.mhz,p.rssi,p.ageSeconds)
+                    val crowd=WifiStability.crowding(neighbor(ap),points.map{neighbor(it)})
+                    if(crowd==null)Text(stringResource(R.string.stale_survey))
+                    else{
+                        Text(stringResource(R.string.cochannel)+": "+crowd.coChannel)
+                        if(ap.mhz in 2412..2484)Text(stringResource(R.string.adjacent_channel)+": "+crowd.nearby24GHz)
+                    }
+                    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                        listOf(30,60,120).forEach{seconds->FilterChip(selected=duration==seconds,enabled=!running,onClick={duration=seconds;observations=emptyList();stabilityFinished=false},label={Text("$seconds s")})}
+                    }
+                    Button(enabled=enabled&&!running,onClick={request("stability")},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.start_stability))}
+                    if(observations.isNotEmpty()){
+                        val summary=WifiStability.summarize(observations)
+                        Text(stringResource(if(stabilityFinished)R.string.report_complete else R.string.samples)+": "+summary.observations)
+                        Text(stringResource(R.string.associated_selected)+": "+summary.selected+"/"+summary.observations)
+                        Text(stringResource(R.string.associated_other)+": "+summary.other)
+                        Text(stringResource(R.string.disconnected_samples)+": "+summary.disconnected)
+                        Text(stringResource(R.string.unknown)+": "+summary.unknown)
+                        summary.meanRssi?.let{Text("RSSI "+stringResource(R.string.mean)+": "+String.format(Locale.ROOT,"%.1f dBm",it))}
+                        if(summary.minRssi!=null)Text("RSSI "+summary.minRssi+" … "+summary.maxRssi+" dBm")
+                        if(summary.minLinkMbps!=null)Text(stringResource(R.string.link_rate)+": "+summary.minLinkMbps+" … "+summary.maxLinkMbps+" Mbps")
+                    }
                 }
             }
         }

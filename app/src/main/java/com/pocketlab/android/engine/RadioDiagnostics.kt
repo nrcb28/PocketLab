@@ -14,6 +14,7 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.*
 import java.util.UUID
+import com.pocketlab.domain.WifiStability
 
 /** Explicit foreground diagnostics. No traffic interception, probing or remote connections. */
 object RadioDiagnostics{
@@ -44,6 +45,28 @@ object RadioDiagnostics{
         }
         WifiSurvey(true,accepted,points)
     }
+    @Suppress("DEPRECATION")
+    @SuppressLint("MissingPermission")
+    fun observeSelectedWifi(context:Context,bssid:String,durationSeconds:Int):Flow<WifiStability.Observation> = flow{
+        require(durationSeconds in setOf(30,60,120))
+        require(bssid.matches(Regex("(?i)[0-9a-f]{2}(:[0-9a-f]{2}){5}"))&&bssid!="02:00:00:00:00:00")
+        val wm=context.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
+        val start=SystemClock.elapsedRealtime()
+        while(currentCoroutineContext().isActive&&SystemClock.elapsedRealtime()-start<durationSeconds*1000L){
+            val info=wm.connectionInfo
+            val address=info?.bssid
+            val status=when{
+                !wm.isWifiEnabled->WifiStability.Association.DISCONNECTED
+                info==null->WifiStability.Association.UNKNOWN
+                info.supplicantState==android.net.wifi.SupplicantState.DISCONNECTED||info.supplicantState==android.net.wifi.SupplicantState.INACTIVE->WifiStability.Association.DISCONNECTED
+                address.isNullOrBlank()||address=="02:00:00:00:00:00"->WifiStability.Association.UNKNOWN
+                address.equals(bssid,true)->WifiStability.Association.SELECTED
+                else->WifiStability.Association.OTHER
+            }
+            emit(WifiStability.Observation(status,info?.rssi?.takeIf{status==WifiStability.Association.SELECTED&&it in -126..0},info?.linkSpeed?.takeIf{status==WifiStability.Association.SELECTED&&it>0}))
+            delay(2000)
+        }
+    }.flowOn(Dispatchers.IO)
     data class Paired(val name:String,val address:String,val type:Int)
     @SuppressLint("MissingPermission")
     fun paired(context:Context):List<Paired>{

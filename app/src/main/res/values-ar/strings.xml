@@ -191,4 +191,15 @@
     <string name="paired_devices">أجهزة Bluetooth المقترنة</string>
     <string name="link_validated">تم التحقق من الاتصال بواسطة أندرويد</string>
     <string name="link_not_validated">لم يتحقق أندرويد من الاتصال</string>
+    <string name="select_network">اختيار الشبكة</string>
+    <string name="wifi_stability">الازدحام التقديري والاستقرار</string>
+    <string name="stability_notice">تشخيص سلبي. اتصل بنقطة الوصول المختارة. الشبكات المجاورة مؤشر وليست قياساً للإشغال الفعلي أو السعة القصوى. لا يولد حملاً.</string>
+    <string name="stale_survey">مسح قديم؛ حدّث القائمة.</string>
+    <string name="cochannel">نقاط وصول قوية أخرى على القناة نفسها</string>
+    <string name="adjacent_channel">نقاط قريبة على قنوات متداخلة (2.4 غيغاهرتز)</string>
+    <string name="start_stability">بدء اختبار الاستقرار</string>
+    <string name="associated_selected">عينات الاتصال بنقطة الوصول المختارة</string>
+    <string name="associated_other">عينات على نقطة وصول أخرى</string>
+    <string name="disconnected_samples">عينات غير متصلة</string>
+    <string name="link_rate">سرعة الرابط المتفاوض عليها (ليست الإنتاجية الفعلية)</string>
 </resources>

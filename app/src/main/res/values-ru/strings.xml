@@ -191,4 +191,15 @@
     <string name="paired_devices">Сопряжённые устройства Bluetooth</string>
     <string name="link_validated">Подключение проверено Android</string>
     <string name="link_not_validated">Подключение не проверено Android</string>
+    <string name="select_network">Выбрать сеть</string>
+    <string name="wifi_stability">Оценка загруженности и стабильность</string>
+    <string name="stability_notice">Пассивная диагностика. Подключитесь к выбранной точке. Соседи — индикатор, не загрузка или максимальная ёмкость. Без создания нагрузки.</string>
+    <string name="stale_survey">Устаревшее сканирование; обновите список.</string>
+    <string name="cochannel">Другие сильные точки на том же канале</string>
+    <string name="adjacent_channel">Соседние точки на перекрывающихся каналах (2,4 ГГц)</string>
+    <string name="start_stability">Начать тест стабильности</string>
+    <string name="associated_selected">Отсчёты подключения к выбранной точке</string>
+    <string name="associated_other">Отсчёты на другой точке</string>
+    <string name="disconnected_samples">Отсчёты без подключения</string>
+    <string name="link_rate">Согласованная скорость (не реальная пропускная способность)</string>
 </resources>
