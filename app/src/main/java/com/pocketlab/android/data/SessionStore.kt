@@ -21,12 +21,13 @@ class SessionStore(context: Context) {
     data class SessionDetail(val id:String,val title:String,val complete:Boolean,val durationNs:Long,val streams:List<StreamSummary>,val activeDurationNs:Long?=null,val description:String="",val tags:List<String> = emptyList(),val missingInstruments:List<Instrument> = emptyList(),val activeDurationFinal:Boolean=true,val markers:List<ExperimentMarker> = emptyList())
     private fun directory(id:String):File{
         require(UUID.fromString(id).toString()==id)
-        return File(root,id).canonicalFile.also{require(it.isDirectory&&it.parentFile==root.canonicalFile)}
+        val requested=File(root,id).absoluteFile
+        return requested.canonicalFile.also{require(it==requested&&it.isDirectory&&it.parentFile==root.canonicalFile)}
     }
     fun detail(id:String,checkCancelled:()->Unit={}):SessionDetail{
         val dir=directory(id)
         val m=meta(dir)
-        val files=dir.listFiles().orEmpty().filter{it.isFile&&it.canonicalFile.parentFile==dir&&(it.extension=="plb"||it.extension=="csv")}.sortedBy{it.name}
+        val files=dir.listFiles().orEmpty().filter{it.isFile&&it.canonicalFile.parentFile==dir&&it.canonicalFile==it.absoluteFile&&(it.extension=="plb"||it.extension=="csv")}.sortedBy{it.name}
         val summaries=files.filter{file->file.extension!="csv"||files.none{it.extension=="plb"&&it.nameWithoutExtension==file.nameWithoutExtension}}.map{file->
             val instrument=runCatching{Instrument.valueOf(file.nameWithoutExtension.uppercase(java.util.Locale.ROOT))}.getOrNull()
             val spectrum=instrument==Instrument.AUDIO_SPECTRUM
@@ -70,8 +71,13 @@ class SessionStore(context: Context) {
         val markers=m?.optJSONArray("markers")?.let{a->(0 until minOf(a.length(),ExperimentMarker.MAX_COUNT)).mapNotNull{index->a.optJSONObject(index)?.let{row->runCatching{ExperimentMarker(row.optLong("timestampNs",-1),row.optString("label"))}.getOrNull()}}}.orEmpty()
         return SessionDetail(id,m?.optString("name")?.takeIf{it.isNotBlank()}?:id,m?.optBoolean("complete")==true,duration,summaries,m?.takeIf{it.has("activeDurationNs")&&!it.isNull("activeDurationNs")}?.optLong("activeDurationNs"),m?.optString("description").orEmpty(),m?.optJSONArray("tags")?.let{a->(0 until minOf(a.length(),10)).map{a.optString(it)}}?:emptyList(),missing,m?.optBoolean("activeDurationFinal",m.optBoolean("complete"))==true,markers)
     }
-    fun delete(id:String){check(directory(id).deleteRecursively()){"No se pudo eliminar la sesión"}}
+    fun delete(id:String){
+        val dir=directory(id)
+        // Files.walk does not follow symbolic links by default.
+        java.nio.file.Files.walk(dir.toPath()).use{paths->paths.sorted(java.util.Comparator.reverseOrder()).forEach{java.nio.file.Files.delete(it)}}
+    }
     private fun meta(dir:File)=runCatching{
+        require(listOf("manifest.json","manifest.json.bak","manifest.json.new").all{name->val file=File(dir,name);file.canonicalFile==file.absoluteFile})
         val atomic=AtomicFile(File(dir,"manifest.json"))
         atomic.openRead().use{input->
             val bytes=input.readNBytesCompat(1024*1024+1)
@@ -85,6 +91,7 @@ class SessionStore(context: Context) {
         return out.toByteArray()
     }
     private fun saveMeta(dir:File,value:JSONObject){
+        require(listOf("manifest.json","manifest.json.bak","manifest.json.new").all{name->val file=File(dir,name);file.canonicalFile==file.absoluteFile})
         val atomic=AtomicFile(File(dir,"manifest.json"))
         val out=atomic.startWrite()
         try{out.write(value.toString(2).toByteArray(Charsets.UTF_8));atomic.finishWrite(out)}catch(e:Exception){atomic.failWrite(out);throw e}
@@ -123,7 +130,7 @@ class SessionStore(context: Context) {
         val dir=File(root,UUID.randomUUID().toString());check(dir.mkdirs()){"E005 No se puede crear sesión"}
         return Writer(dir,title,startNs,settings,plan,requested.toSet())
     }
-    fun export(id:String,out:OutputStream){
+    fun export(id:String,out:OutputStream,checkCancelled:()->Unit={}){
         val dir=directory(id)
         ZipOutputStream(out).use{zip->
             val files=dir.listFiles().orEmpty().filter{it.isFile&&it.canonicalFile.parentFile==dir&&it.canonicalFile==it.absoluteFile&& (it.name=="manifest.json"||it.extension in setOf("csv","plb"))}.sortedBy{it.name}
@@ -138,13 +145,15 @@ class SessionStore(context: Context) {
                 checksums.add(digest.digest().joinToString(""){b->"%02x".format(java.util.Locale.ROOT,b.toInt() and 255)}+"  "+name)
             }
             files.forEach{file->
-                entry(file.name){sink->file.inputStream().use{it.copyTo(sink)}}
+                checkCancelled()
+                entry(file.name){sink->file.inputStream().use{input->val buffer=ByteArray(32768);while(true){checkCancelled();val n=input.read(buffer);if(n<0)break;if(n>0)sink.write(buffer,0,n)}}}
                 if(file.extension=="plb"&&files.none{it.name==file.nameWithoutExtension+".csv"}){
                     entry(file.nameWithoutExtension+".csv"){sink->
                     val writer=OutputStreamWriter(sink,Charsets.UTF_8).buffered(64*1024)
                     var header=false
                     try{
                         val scan=file.inputStream().use{input->Plb.scan(input){r->
+                            checkCancelled()
                             if(!header){writer.write("timestamp_ns,sequence,quality,"+r.values.indices.joinToString(","){"v"+it}+"\n");header=true}
                             writer.write(r.timestampNs.toString());writer.write(",");writer.write(r.sequence.toString());writer.write(",");writer.write(r.quality.name)
                             r.values.forEach{v->writer.write(",");writer.write(v.toString())};writer.newLine()

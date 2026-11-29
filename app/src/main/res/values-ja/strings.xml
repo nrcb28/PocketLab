@@ -380,4 +380,10 @@
     <string name="compare_health">HTTPS状態比較</string>
     <string name="probe_history">HTTPS応答履歴</string>
     <string name="probe_history_hint">手動で取得した最大20件の応答。失敗を含まず、連続可用性やネットワークRTTではありません。</string>
+    <string name="archive_verify">実験ZIPを検証</string>
+    <string name="archive_verify_hint">展開せずSHA-256を検証。展開後512 MiBまで。真正性やZIP全体の構造は検証しません。</string>
+    <string name="archive_match">読み取った項目のハッシュが一致</string>
+    <string name="archive_mismatch">ハッシュまたはファイルが不一致</string>
+    <string name="archive_missing">ハッシュ一覧がないため検証不可</string>
+    <string name="archive_invalid">無効、読取不能、または上限超過</string>
 </resources>

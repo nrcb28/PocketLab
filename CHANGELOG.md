@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.0-beta06 (candidate)
+- Local bounded ZIP entry SHA-256 verifier, no extraction, explicit missing/mismatched checksum results.
+- Reject session directory aliases and symlink stream reads; non-following session deletion, manifest path checks.
+- Cooperative cancellation while exporting session ZIP/derived CSV.
+- Added checksum verifier unit tests and Android integration assertion. Beta05 CI passed; beta06 pending.
+
+
 ## 1.0.0-beta05 (candidate)
 - Correct Camera2 primitive array compile error found in beta04 CI.
 - Bounded manual HTTPS response history (20), response timing statistics and CSV export, no extra requests.

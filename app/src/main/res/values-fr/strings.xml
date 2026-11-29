@@ -380,4 +380,10 @@
     <string name="compare_health">Comparaison HTTPS</string>
     <string name="probe_history">Historique des réponses HTTPS</string>
     <string name="probe_history_hint">Jusqu’à 20 réponses manuelles. Exclut les échecs ; ni disponibilité continue ni RTT réseau.</string>
+    <string name="archive_verify">Vérifier le ZIP expérimental</string>
+    <string name="archive_verify_hint">Vérifiez SHA-256 sans extraction. Limite : 512 Mio décompressés. Ne vérifie ni authenticité ni structure ZIP complète.</string>
+    <string name="archive_match">Les empreintes des entrées lues concordent</string>
+    <string name="archive_mismatch">Empreintes ou fichiers non concordants</string>
+    <string name="archive_missing">ZIP sans liste d’empreintes ; non vérifiable</string>
+    <string name="archive_invalid">Archive invalide, illisible ou trop volumineuse</string>
 </resources>

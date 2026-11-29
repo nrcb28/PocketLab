@@ -380,4 +380,10 @@
     <string name="compare_health">Comparación de salud HTTPS</string>
     <string name="probe_history">Historial de respuestas HTTPS</string>
     <string name="probe_history_hint">Hasta 20 respuestas obtenidas manualmente. No incluye intentos fallidos ni representa disponibilidad continua o RTT de red.</string>
+    <string name="archive_verify">Verificar ZIP de experimento</string>
+    <string name="archive_verify_hint">Comprueba SHA-256 sin extraer archivos. Límite: 512 MiB descomprimidos. No verifica la autenticidad ni la estructura completa del ZIP.</string>
+    <string name="archive_match">Las huellas de las entradas leídas coinciden</string>
+    <string name="archive_mismatch">Las huellas o los archivos no coinciden</string>
+    <string name="archive_missing">ZIP sin lista de huellas; no verificable</string>
+    <string name="archive_invalid">Archivo no válido, ilegible o superior al límite</string>
 </resources>

@@ -380,4 +380,10 @@
     <string name="compare_health">Сравнение HTTPS</string>
     <string name="probe_history">История ответов HTTPS</string>
     <string name="probe_history_hint">До 20 ручных ответов. Без неудачных попыток; не непрерывная доступность и не RTT сети.</string>
+    <string name="archive_verify">Проверить ZIP эксперимента</string>
+    <string name="archive_verify_hint">Проверка SHA-256 без извлечения. До 512 МиБ распакованных данных. Не проверяет подлинность и полную структуру ZIP.</string>
+    <string name="archive_match">Хеши прочитанных записей совпадают</string>
+    <string name="archive_mismatch">Хеши или файлы не совпадают</string>
+    <string name="archive_missing">ZIP без списка хешей; проверка невозможна</string>
+    <string name="archive_invalid">Некорректный, нечитаемый или слишком большой архив</string>
 </resources>

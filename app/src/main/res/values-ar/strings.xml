@@ -380,4 +380,10 @@
     <string name="compare_health">مقارنة صحة HTTPS</string>
     <string name="probe_history">سجل استجابات HTTPS</string>
     <string name="probe_history_hint">حتى 20 استجابة يدوية. لا تشمل المحاولات الفاشلة ولا تمثل التوافر المستمر أو زمن RTT للشبكة.</string>
+    <string name="archive_verify">تحقق من ZIP التجربة</string>
+    <string name="archive_verify_hint">تحقق من SHA-256 دون استخراج الملفات. الحد 512 MiB بعد فك الضغط. لا يتحقق من الأصالة أو بنية ZIP الكاملة.</string>
+    <string name="archive_match">تطابق بصمات المدخلات المقروءة</string>
+    <string name="archive_mismatch">البصمات أو الملفات غير متطابقة</string>
+    <string name="archive_missing">ZIP بلا قائمة بصمات؛ لا يمكن التحقق</string>
+    <string name="archive_invalid">أرشيف غير صالح أو غير قابل للقراءة أو يتجاوز الحد</string>
 </resources>

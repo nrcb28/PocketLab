@@ -380,4 +380,10 @@
     <string name="compare_health">HTTPS health comparison</string>
     <string name="probe_history">HTTPS response history</string>
     <string name="probe_history_hint">Up to 20 manually obtained responses. Excludes failed attempts; not continuous availability or network RTT.</string>
+    <string name="archive_verify">Verify experiment ZIP</string>
+    <string name="archive_verify_hint">Check SHA-256 without extracting files. Limit: 512 MiB uncompressed. Does not verify authenticity or the complete ZIP structure.</string>
+    <string name="archive_match">Checksums of read entries match</string>
+    <string name="archive_mismatch">Checksums or files do not match</string>
+    <string name="archive_missing">ZIP without checksum list; unverifiable</string>
+    <string name="archive_invalid">Invalid, unreadable or oversized archive</string>
 </resources>

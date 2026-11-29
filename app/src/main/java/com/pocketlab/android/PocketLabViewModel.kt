@@ -343,7 +343,8 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
         viewModelScope.launch{
             try{withContext(Dispatchers.IO){
                 val out=getApplication<Application>().contentResolver.openOutputStream(uri,"w")?:error("E007 Cannot open destination")
-                out.use{store.export(id,it)}
+                val ctx=currentCoroutineContext()
+                out.use{store.export(id,it){ctx.ensureActive()}}
             }}
             catch(e:CancellationException){throw e}
             catch(e:Exception){_ui.update{it.copy(error="E007 "+e.message)}}

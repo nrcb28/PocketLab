@@ -380,4 +380,10 @@
     <string name="compare_health">HTTPS 健康比较</string>
     <string name="probe_history">HTTPS 响应历史</string>
     <string name="probe_history_hint">最多20次手动获取的响应。不含失败尝试，不代表持续可用性或网络RTT。</string>
+    <string name="archive_verify">验证实验 ZIP</string>
+    <string name="archive_verify_hint">无需解压文件即可验证 SHA-256。解压数据上限 512 MiB。不验证真实性或完整 ZIP 结构。</string>
+    <string name="archive_match">已读取条目的校验值匹配</string>
+    <string name="archive_mismatch">校验值或文件不匹配</string>
+    <string name="archive_missing">ZIP 无校验清单，无法验证</string>
+    <string name="archive_invalid">无效、不可读或超限的归档</string>
 </resources>

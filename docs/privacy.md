@@ -28,3 +28,6 @@ Two explicit system camera previews can be compared locally. No image upload, pe
 
 ## Beta04
 Local video selection and optical analysis do not upload content; decoded frame buffers and QR strings are transient. QR text is never opened or executed. CameraX preview requires explicit permission and is unbound on exit. Optical PDF exports are user initiated and exclude images and QR contents. HTTPS comparison uses manual existing probes; no background requests. Virtual fault simulations remain offline.
+
+## Beta06
+Archive integrity verification opens a user-selected ZIP locally and checks hashes without extracting entries, persisting content or uploading data.

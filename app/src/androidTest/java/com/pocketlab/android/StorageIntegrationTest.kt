@@ -47,6 +47,7 @@ class StorageIntegrationTest{
             assertTrue(names.containsAll(listOf("manifest.json","accelerometer.plb","accelerometer.csv","SHA256SUMS")))
             assertEquals(digests.size,checksumText.lineSequence().count{it.isNotBlank()})
             digests.forEach{(name,hash)->assertTrue(checksumText.lineSequence().any{it==hash+"  "+name})}
+            assertEquals(ArchiveIntegrity.Status.MATCH,ArchiveIntegrity.verify(bytes.toByteArray().inputStream()).status)
             val pdf=ByteArrayOutputStream()
             ScientificReport.write(detail,pdf,ctx)
             assertEquals("%PDF",pdf.toByteArray().take(4).toByteArray().toString(Charsets.US_ASCII))
