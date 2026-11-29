@@ -9,6 +9,12 @@ enum class ExperimentPreset(val instruments:Set<Instrument>,val durationSeconds:
     LIGHT_COMPARISON(setOf(Instrument.LIGHT),60),
     BAROMETRIC_HEIGHT(setOf(Instrument.PRESSURE,Instrument.ALTITUDE),60),
     WIFI_COVERAGE(setOf(Instrument.WIFI),60),
-    COLOR_COMPARISON(setOf(Instrument.COLOR),30);
+    COLOR_COMPARISON(setOf(Instrument.COLOR),30),
+    PROXIMITY_TEST(setOf(Instrument.PROXIMITY),30),
+    TILT_TEST(setOf(Instrument.INCLINATION),30),
+    ROTATION_TEST(setOf(Instrument.GYROSCOPE),30),
+    GNSS_ACCURACY(setOf(Instrument.GPS),90),
+    MAGNETIC_FIELD(setOf(Instrument.MAGNETOMETER),30),
+    VIBRATION_TEST(setOf(Instrument.VIBRATION),30);
     fun availableIn(available:Set<Instrument>):Set<Instrument> = instruments.intersect(available)
 }

@@ -58,6 +58,12 @@ internal fun ExperimentPreset.labelId():Int=when(this){
     ExperimentPreset.BAROMETRIC_HEIGHT->R.string.preset_height
     ExperimentPreset.WIFI_COVERAGE->R.string.preset_wifi
     ExperimentPreset.COLOR_COMPARISON->R.string.preset_color
+    ExperimentPreset.PROXIMITY_TEST->R.string.ux_preset_proximity
+    ExperimentPreset.TILT_TEST->R.string.ux_preset_tilt
+    ExperimentPreset.ROTATION_TEST->R.string.ux_preset_rotation
+    ExperimentPreset.GNSS_ACCURACY->R.string.ux_preset_gnss
+    ExperimentPreset.MAGNETIC_FIELD->R.string.ux_preset_magfield
+    ExperimentPreset.VIBRATION_TEST->R.string.ux_preset_vibration
 }
 @Composable internal fun PresetPanel(available:Set<Instrument>,enabled:Boolean,apply:(ExperimentPreset,Set<Instrument>)->Unit){
     Card(Modifier.fillMaxWidth()){
@@ -67,11 +73,28 @@ internal fun ExperimentPreset.labelId():Int=when(this){
             Text(stringResource(R.string.guided_experiment),style=MaterialTheme.typography.titleSmall)
             ExperimentPreset.entries.forEach{preset->
                 val usable=preset.availableIn(available)
-                Text(stringResource(when(preset){ExperimentPreset.MOTION->R.string.guided_motion;ExperimentPreset.SOUND->R.string.guided_sound;ExperimentPreset.ENVIRONMENT->R.string.guided_environment;ExperimentPreset.ORIENTATION->R.string.guided_orientation;ExperimentPreset.LIGHT_COMPARISON->R.string.guided_light;ExperimentPreset.BAROMETRIC_HEIGHT->R.string.guided_height;ExperimentPreset.WIFI_COVERAGE->R.string.guided_wifi;ExperimentPreset.COLOR_COMPARISON->R.string.guided_color}),style=MaterialTheme.typography.bodySmall)
+                Text(stringResource(preset.instructionsId()),style=MaterialTheme.typography.bodySmall)
                 OutlinedButton(enabled=enabled&&usable.isNotEmpty(),onClick={apply(preset,usable)},modifier=Modifier.fillMaxWidth()){
                     Text(stringResource(preset.labelId())+" · "+usable.size+"/"+preset.instruments.size+" · "+preset.durationSeconds+" s")
                 }
             }
         }
     }
+}
+
+internal fun ExperimentPreset.instructionsId():Int=when(this){
+    ExperimentPreset.MOTION->R.string.guided_motion
+    ExperimentPreset.SOUND->R.string.guided_sound
+    ExperimentPreset.ENVIRONMENT->R.string.guided_environment
+    ExperimentPreset.ORIENTATION->R.string.guided_orientation
+    ExperimentPreset.LIGHT_COMPARISON->R.string.guided_light
+    ExperimentPreset.BAROMETRIC_HEIGHT->R.string.guided_height
+    ExperimentPreset.WIFI_COVERAGE->R.string.guided_wifi
+    ExperimentPreset.COLOR_COMPARISON->R.string.guided_color
+    ExperimentPreset.PROXIMITY_TEST->R.string.ux_guided_proximity
+    ExperimentPreset.TILT_TEST->R.string.ux_guided_tilt
+    ExperimentPreset.ROTATION_TEST->R.string.ux_guided_rotation
+    ExperimentPreset.GNSS_ACCURACY->R.string.ux_guided_gnss
+    ExperimentPreset.MAGNETIC_FIELD->R.string.ux_guided_magfield
+    ExperimentPreset.VIBRATION_TEST->R.string.ux_guided_vibration
 }

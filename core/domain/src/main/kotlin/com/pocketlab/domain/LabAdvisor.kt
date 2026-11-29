@@ -22,8 +22,8 @@ object LabAdvisor {
 
     enum class Difficulty { BASIC, INTERMEDIATE, ADVANCED }
     fun difficulty(preset:ExperimentPreset):Difficulty=when(preset){
-        ExperimentPreset.LIGHT_COMPARISON,ExperimentPreset.COLOR_COMPARISON,ExperimentPreset.WIFI_COVERAGE->Difficulty.BASIC
-        ExperimentPreset.MOTION,ExperimentPreset.ORIENTATION,ExperimentPreset.ENVIRONMENT->Difficulty.INTERMEDIATE
+        ExperimentPreset.LIGHT_COMPARISON,ExperimentPreset.COLOR_COMPARISON,ExperimentPreset.WIFI_COVERAGE,ExperimentPreset.PROXIMITY_TEST,ExperimentPreset.TILT_TEST->Difficulty.BASIC
+        ExperimentPreset.MOTION,ExperimentPreset.ORIENTATION,ExperimentPreset.ENVIRONMENT,ExperimentPreset.ROTATION_TEST,ExperimentPreset.GNSS_ACCURACY,ExperimentPreset.MAGNETIC_FIELD,ExperimentPreset.VIBRATION_TEST->Difficulty.INTERMEDIATE
         ExperimentPreset.SOUND,ExperimentPreset.BAROMETRIC_HEIGHT->Difficulty.ADVANCED
     }
     data class Recommendation(val preset:ExperimentPreset,val usable:Set<Instrument>,val missing:Set<Instrument>){

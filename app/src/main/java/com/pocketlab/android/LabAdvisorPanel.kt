@@ -60,6 +60,7 @@ private fun LabAdvisor.Finding.labelId():Int=when(this){
                 Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
                     Text(stringResource(r.preset.labelId()),style=MaterialTheme.typography.titleMedium)
                     Text(stringResource(LabAdvisor.difficulty(r.preset).labelId())+" · "+r.preset.durationSeconds+" s · "+r.usable.size+"/"+r.preset.instruments.size)
+                    Text(stringResource(r.preset.instructionsId()),style=MaterialTheme.typography.bodyMedium)
                     if(r.complete)Text(stringResource(R.string.ux_preset_complete),style=MaterialTheme.typography.bodySmall)
                     else Text(stringResource(R.string.ux_missing_instruments)+": "+r.missing.map{stringResource(it.labelId())}.joinToString(", "),color=MaterialTheme.colorScheme.onSurfaceVariant)
                     Button(enabled=enabled,onClick={apply(r.preset,r.usable)}){Text(stringResource(R.string.ux_prepare_preset))}

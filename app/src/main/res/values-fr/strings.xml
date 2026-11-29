@@ -629,4 +629,16 @@
     <string name="ux_overlay_shared">Shared scale</string>
     <string name="ux_overlay_separate">Separate plots</string>
     <string name="ux_overlay_warning">Compare only series with compatible units, settings and conditions. Events are not synchronized and original samples are not reconstructed.</string>
+    <string name="ux_preset_proximity">Proximity detection</string>
+    <string name="ux_guided_proximity">Move a card near the front sensor without touching it, move it away and repeat. Compare near/far states; not all sensors measure continuous distance.</string>
+    <string name="ux_preset_tilt">Surface tilt</string>
+    <string name="ux_guided_tilt">Place the phone on a firm surface and then on a stable ramp. Compare angles while maintaining device orientation.</string>
+    <string name="ux_preset_rotation">Rotation speed</string>
+    <string name="ux_guided_rotation">Turn the phone gently without releasing it. Alternate rest and rotation around one axis and observe angular velocity.</string>
+    <string name="ux_preset_gnss">Estimated GPS accuracy</string>
+    <string name="ux_guided_gnss">Record outdoors, stay still and compare with another safe location. Do not confuse estimated accuracy with actual error or take measurements while driving.</string>
+    <string name="ux_preset_magfield">Local magnetic field</string>
+    <string name="ux_guided_magfield">Compare readings on a clear table and near a metal object. Avoid strong magnets and maintain a constant orientation.</string>
+    <string name="ux_preset_vibration">Surface vibration</string>
+    <string name="ux_guided_vibration">Place the phone securely on a still surface, then on one that vibrates gently. Do not place it on machinery or unstable surfaces.</string>
 </resources>

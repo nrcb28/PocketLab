@@ -218,7 +218,7 @@ class MainActivity:ComponentActivity(){
         LaunchedEffect(page,focusedName){listState.scrollToItem(0);if(page!=7)vm.cancelAutoCalibration()}
         fun preparePreset(preset:ExperimentPreset,usable:Set<Instrument>){
             if(!canStart||usable.isEmpty())return
-            selectedNames=ArrayList(usable.map{it.name});durationInput=preset.durationSeconds.toString();name=getString(preset.labelId());focusedName=null;page=2
+            selectedNames=ArrayList(usable.map{it.name});durationInput=preset.durationSeconds.toString();name=getString(preset.labelId());descriptionInput=getString(preset.instructionsId()).take(1000);focusedName=null;page=2
         }
         fun openModule(destination:Int){focusedName=null;if(destination==5)scienceTab=0;page=destination}
         val allModules=listOf(

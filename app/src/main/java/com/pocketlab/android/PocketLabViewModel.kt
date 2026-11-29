@@ -129,8 +129,8 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
         if(!foreground||busy()||!current.ready||current.transitioning||_fileBusy.value||_bleScanning.value||
             instrument !in AutoCalibration.supported||inventory.none{it.instrument==instrument&&it.available})return
         refreshHealth()
-        if((_ui.value.thermalStatus?:0)>=PowerManager.THERMAL_STATUS_SEVERE)return
-        _ui.update{it.copy(transitioning=true)}
+        if((_ui.value.thermalStatus?:0)>=PowerManager.THERMAL_STATUS_SEVERE){_ui.update{it.copy(error="E011")};return}
+        _ui.update{it.copy(transitioning=true,error=null)}
         _autoCalibration.value=AutoCalibrationUi(true,instrument,baseline=current.settings)
         calibrationJob=viewModelScope.launch{
             val rows=ArrayList<SensorSample>()

@@ -628,4 +628,16 @@
     <string name="ux_overlay_shared">Escala compartida</string>
     <string name="ux_overlay_separate">Gráficas separadas</string>
     <string name="ux_overlay_warning">Compara solo series con unidades, configuración y condiciones compatibles. No se sincronizan eventos ni se reconstruyen muestras originales.</string>
+    <string name="ux_preset_proximity">Detección de proximidad</string>
+    <string name="ux_guided_proximity">Acerca una tarjeta al sensor frontal sin tocarlo, aléjala y repite. Compara los estados cerca/lejos; no todos los sensores miden distancias continuas.</string>
+    <string name="ux_preset_tilt">Inclinación de superficies</string>
+    <string name="ux_guided_tilt">Coloca el móvil sobre una superficie firme y después sobre una rampa estable. Compara los ángulos manteniendo la orientación del dispositivo.</string>
+    <string name="ux_preset_rotation">Velocidad de rotación</string>
+    <string name="ux_guided_rotation">Gira el móvil suavemente, sin soltarlo. Alterna reposo y rotación alrededor de un eje y observa la velocidad angular.</string>
+    <string name="ux_preset_gnss">Precisión estimada del GPS</string>
+    <string name="ux_guided_gnss">Registra lecturas al aire libre, permanece quieto y compara con otro lugar seguro. No confundas precisión estimada con error real ni hagas mediciones mientras conduces.</string>
+    <string name="ux_preset_magfield">Campo magnético local</string>
+    <string name="ux_guided_magfield">Compara lecturas en una mesa despejada y cerca de un objeto metálico. Evita imanes potentes y mantén una orientación constante.</string>
+    <string name="ux_preset_vibration">Vibraciones de una superficie</string>
+    <string name="ux_guided_vibration">Coloca el teléfono de forma segura sobre una superficie inmóvil y después sobre una que vibre suavemente. No lo sitúes en maquinaria ni superficies inestables.</string>
 </resources>
