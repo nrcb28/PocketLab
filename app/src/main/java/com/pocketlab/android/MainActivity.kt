@@ -101,6 +101,7 @@ class MainActivity:ComponentActivity(){
         var name by rememberSaveable{mutableStateOf(defaultName)}
         var focusedName by rememberSaveable{mutableStateOf<String?>(null)}
         val focused=focusedName?.let{Instrument.valueOf(it)}
+        val availableInstruments=vm.inventory.filter{it.available}.map{it.instrument}.toSet()
         var pendingNames by rememberSaveable{mutableStateOf(arrayListOf<String>())}
         var pendingRecord by rememberSaveable{mutableStateOf(false)}
         var pendingTitle by rememberSaveable{mutableStateOf("")}
@@ -242,21 +243,23 @@ class MainActivity:ComponentActivity(){
                         if(focused!=null){
                             item{OutlinedButton(onClick={focusedName=null}){Text(stringResource(R.string.back_catalog))}}
                             item{FilterChip(selected=focused.name in favorites,onClick={toggleFavorite(focused)},label={Text(stringResource(if(focused.name in favorites)R.string.remove_favorite else R.string.add_favorite))})}
+                            item{InstrumentGuide(focused,vm.inventory.firstOrNull{it.instrument==focused},ui.settings)}
                             item{ReadingCard(focused,ui.readings[focused],ui.settings)}
                             item{Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                                Button(enabled=canStart,onClick={start(setOf(focused),false,getString(focused.labelId()))}){Text(stringResource(R.string.measure))}
-                                OutlinedButton(enabled=canStart,onClick={start(setOf(focused),true,getString(focused.labelId()))}){Text(stringResource(R.string.record))}
+                                Button(enabled=canStart&&focused in availableInstruments,onClick={start(setOf(focused),false,getString(focused.labelId()))}){Text(stringResource(R.string.measure))}
+                                OutlinedButton(enabled=canStart&&focused in availableInstruments,onClick={start(setOf(focused),true,getString(focused.labelId()))}){Text(stringResource(R.string.record))}
                             }}
                         }else {
                             item{OutlinedTextField(instrumentQuery,{instrumentQuery=it},label={Text(stringResource(R.string.search_instruments))},singleLine=true,modifier=Modifier.fillMaxWidth())}
                             item{FilterChip(selected=availableOnly,onClick={availableOnly=!availableOnly},label={Text(stringResource(R.string.available_only))})}
-                            val filtered=vm.inventory.filter{d->(!availableOnly||d.available)&&(instrumentQuery.isBlank()||getString(d.instrument.labelId()).contains(instrumentQuery,true)||d.instrument.name.contains(instrumentQuery,true))}
+                            val filtered=vm.inventory.filter{d->(!availableOnly||d.available)&&(instrumentQuery.isBlank()||getString(d.instrument.labelId()).contains(instrumentQuery,true)||d.instrument.name.contains(instrumentQuery,true)||getString(d.instrument.guideId()).contains(instrumentQuery,true))}
                             if(filtered.isEmpty())item{Text(stringResource(R.string.no_results))}
                             items(filtered,key={it.instrument.name}){d->
-                            Card(onClick={focusedName=d.instrument.name},enabled=d.available,colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surface)){
+                            Card(onClick={focusedName=d.instrument.name},colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surface)){
                                 Column(Modifier.fillMaxWidth().padding(16.dp)){
                                     Text(stringResource(d.instrument.labelId()),style=MaterialTheme.typography.titleMedium)
                                     Text(d.instrument.unit+" · "+stringResource(if(d.available)R.string.available else R.string.unavailable),color=if(d.available)MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary)
+                                    Text(stringResource(d.instrument.guideId()),style=MaterialTheme.typography.bodySmall,maxLines=2)
                                     if(d.name.isNotBlank())Text(d.name+" "+d.vendor,style=MaterialTheme.typography.bodySmall)
                                 }
                             }
@@ -266,6 +269,9 @@ class MainActivity:ComponentActivity(){
                     2->{
                         item{OutlinedTextField(value=name,onValueChange={name=it},label={Text(stringResource(R.string.experiment_name))},enabled=!busy,modifier=Modifier.fillMaxWidth(),singleLine=true)}
                         item{Text(stringResource(R.string.studio_hint))}
+                        item{PresetPanel(availableInstruments,canStart){preset,usable->
+                            selectedNames=ArrayList(usable.map{it.name});durationInput=preset.durationSeconds.toString()
+                        }}
                         item{OutlinedTextField(durationInput,{durationInput=it.take(5)},label={Text(stringResource(R.string.planned_duration))},isError=studioPlan==null,enabled=!busy,singleLine=true,modifier=Modifier.fillMaxWidth())}
                         item{OutlinedTextField(descriptionInput,{descriptionInput=it.take(1000)},label={Text(stringResource(R.string.experiment_description))},enabled=!busy,modifier=Modifier.fillMaxWidth())}
                         item{OutlinedTextField(tagsInput,{tagsInput=it.take(409)},label={Text(stringResource(R.string.experiment_tags))},enabled=!busy,singleLine=true,modifier=Modifier.fillMaxWidth())}

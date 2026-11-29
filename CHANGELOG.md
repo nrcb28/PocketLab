@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.0-alpha16
+- Guías educativas localizadas para los 18 instrumentos: medida, usos y limitaciones, unidad, dimensiones y frecuencia solicitada.
+- Catálogo consultable incluso para hardware ausente; adquisición deshabilitada si no disponible.
+- Búsqueda por descripción y cuatro plantillas de experimentos con selección de hardware disponible y duración editable.
+- 33 recursos nuevos por idioma y pruebas de selección de plantillas. Validación Android pendiente.
+
+
 ## 1.0.0-alpha15
 - Expanded offline resilience simulator: virtual outage/degradation/data corruption, stop fault with recovery, local integrity results.
 - Separate opt-in low-volume HTTPS health check against an owner-operated private LAN service; no generated load.
