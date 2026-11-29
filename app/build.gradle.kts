@@ -19,10 +19,13 @@ android {
     sourceSets.getByName("main").java.srcDir(if (pocketlabLocalAi.get()) "src/localAi/kotlin" else "src/noLocalAi/kotlin")
     buildFeatures { compose = true }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
-    kotlinOptions { jvmTarget = "17" }
 }
+kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
 dependencies {
-    if (pocketlabLocalAi.get()) implementation("com.google.mlkit:genai-prompt:1.0.0-beta4")
+    if (pocketlabLocalAi.get()) {
+        implementation("com.google.mlkit:genai-prompt:1.0.0-beta4")
+        implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
+    }
     implementation(libs.camera.core)
     implementation(libs.camera.camera2)
     implementation(libs.camera.lifecycle)

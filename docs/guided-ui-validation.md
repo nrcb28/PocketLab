@@ -37,3 +37,6 @@ Cambios sobre validation/alpha11: navegación compacta, contraste de barras del 
 - Gemini Nano via Google ML Kit prompt beta4; default full build includes it, use -PpocketlabLocalAi=false for core-only build. Device compatibility is conditional; check status, explicit download, offline generation after assets, cancellation/background, no coordinate/audio/image identifiers in optional summary, and deterministic help fallback. Never label generated output as measured data. Official SDK: https://developers.google.com/ml-kit/genai/prompt/android/get-started
 - Verify both build configurations, dependency resolution, merged manifest, physical AICore devices and unavailable devices; measure actual energy use on hardware before claiming savings.
 - Energy mode reduces rendering/publishing frequency only; test recording counts against normal mode, thermal response and persisted preference. Validate science category search and radio section headers at large font sizes.
+
+## Full-build compatibility fix
+- At b343cd4, Core compiled, passed domain tests and lint, and APK signature verification passed. Full failed at Kotlin metadata (ML Kit beta4 uses Kotlin 2.3); upgrade to Kotlin 2.3.21, AGP 8.13.2, Gradle 8.13. Pin coroutines Android 1.11.0 for the documented ML Kit download/cancel issue. Validate both variants before publishing; do not skip Kotlin metadata checks.
