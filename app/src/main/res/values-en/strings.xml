@@ -447,4 +447,14 @@
     <string name="ux_steps_humidity">If an ambient sensor exists, wait for stabilization and compare two dry spaces. The percentage represents relative humidity, not absolute water content.</string>
     <string name="ux_steps_color">Grant camera access, use uniform light and point at the object. RGB describes captured color; exposure and white balance affect it.</string>
     <string name="ux_steps_ble">From Home scan for a compatible PocketLab BLE sensor and select it. Check the external device unit and calibration before interpreting values.</string>
+    <string name="ux_welcome_title">What is PocketLab?</string>
+    <string name="ux_tour_open">Start guide</string>
+    <string name="ux_tour_next">Next</string>
+    <string name="ux_tour_back">Back</string>
+    <string name="ux_tour_step_measure">Measure: open an available instrument, read its guide and press Measure. No external sensor is needed if your phone has the required sensor.</string>
+    <string name="ux_tour_step_create">Create: combine sensors or choose a preset. Name the experiment and record measurements.</string>
+    <string name="ux_tour_step_history">History: open saved sessions, compare two experiments and export a ZIP or PDF report.</string>
+    <string name="ux_tour_step_tools">Tools and Networks: explore calculations, camera, video and connection diagnostics. Read each tool\'s limitations before measuring.</string>
+    <string name="ux_search_modules">Find a section</string>
+    <string name="ux_create_experiment">Create experiment</string>
 </resources>

@@ -447,4 +447,14 @@
     <string name="ux_steps_humidity">Si hay sensor ambiental, espera a que se estabilice y compara dos espacios secos. El porcentaje expresa humedad relativa, no cantidad absoluta de agua.</string>
     <string name="ux_steps_color">Concede cámara, usa luz uniforme y apunta al objeto. RGB describe el color captado; la exposición y el balance de blancos influyen.</string>
     <string name="ux_steps_ble">Desde Inicio busca un sensor PocketLab BLE compatible y selecciónalo. Consulta la unidad y calibración del dispositivo externo antes de interpretar valores.</string>
+    <string name="ux_welcome_title">¿Qué es PocketLab?</string>
+    <string name="ux_tour_open">Comenzar guía</string>
+    <string name="ux_tour_next">Siguiente</string>
+    <string name="ux_tour_back">Anterior</string>
+    <string name="ux_tour_step_measure">Medir: abre un instrumento disponible, lee su guía y pulsa Medir. No necesitas un sensor externo si el móvil ya tiene el necesario.</string>
+    <string name="ux_tour_step_create">Crear: combina sensores o elige una plantilla. Pon nombre al experimento y registra las medidas.</string>
+    <string name="ux_tour_step_history">Historial: abre sesiones guardadas, compara dos experimentos y exporta un ZIP o un informe PDF.</string>
+    <string name="ux_tour_step_tools">Herramientas y Redes: explora cálculos, cámara, vídeo y diagnósticos de tu conexión. Consulta las limitaciones de cada herramienta antes de medir.</string>
+    <string name="ux_search_modules">Buscar una sección</string>
+    <string name="ux_create_experiment">Crear experimento</string>
 </resources>

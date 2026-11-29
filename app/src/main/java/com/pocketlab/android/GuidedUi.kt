@@ -1,6 +1,13 @@
 package com.pocketlab.android
 
 import androidx.annotation.StringRes
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -21,13 +28,72 @@ import androidx.compose.ui.unit.dp
     }
 }
 
-@Composable internal fun HomeAction(@StringRes title:Int,@StringRes description:Int,onClick:()->Unit){
-    Card(onClick=onClick,modifier=Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surface)){
-        Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
-            Text(stringResource(title),style=MaterialTheme.typography.titleMedium,color=MaterialTheme.colorScheme.primary)
-            Text(stringResource(description),style=MaterialTheme.typography.bodyMedium)
+internal data class HomeModule(@StringRes val title:Int,@StringRes val description:Int,@DrawableRes val icon:Int,val page:Int,val accent:Int=0)
+
+@Composable internal fun LabIcon(@DrawableRes icon:Int,description:String?=null,modifier:Modifier=Modifier,tint:Color=MaterialTheme.colorScheme.primary){
+    Icon(painterResource(icon),contentDescription=description,modifier=modifier,tint=tint)
+}
+
+@Composable internal fun IconTile(@DrawableRes icon:Int,accent:Int=0){
+    val scheme=MaterialTheme.colorScheme
+    val background=when(accent){1->scheme.secondaryContainer;2->scheme.tertiaryContainer;else->scheme.primaryContainer}
+    Box(Modifier.size(42.dp).background(background,RoundedCornerShape(13.dp)),contentAlignment=Alignment.Center){
+        LabIcon(icon,modifier=Modifier.size(24.dp),tint=when(accent){1->scheme.onSecondaryContainer;2->scheme.onTertiaryContainer;else->scheme.onPrimaryContainer})
+    }
+}
+
+@Composable internal fun HomeAction(module:HomeModule,modifier:Modifier=Modifier,onClick:()->Unit){
+    OutlinedCard(onClick=onClick,modifier=modifier.fillMaxWidth(),shape=RoundedCornerShape(20.dp),colors=CardDefaults.outlinedCardColors(containerColor=MaterialTheme.colorScheme.surface)){
+        Column(Modifier.fillMaxWidth().padding(13.dp),verticalArrangement=Arrangement.spacedBy(7.dp)){
+            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
+                IconTile(module.icon,module.accent)
+                Spacer(Modifier.weight(1f))
+                LabIcon(R.drawable.ic_ux_chevron,modifier=Modifier.size(18.dp),tint=MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Text(stringResource(module.title),style=MaterialTheme.typography.titleMedium)
+            Text(stringResource(module.description),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
+}
+
+@Composable internal fun HomeModules(modules:List<HomeModule>,open:(Int)->Unit){
+    BoxWithConstraints(Modifier.fillMaxWidth()){
+        val columns=if(maxWidth>=320.dp&&LocalDensity.current.fontScale<=1.15f)2 else 1
+        Column(verticalArrangement=Arrangement.spacedBy(10.dp)){
+            modules.chunked(columns).forEach{row->
+                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp)){
+                    row.forEach{module->HomeAction(module,Modifier.weight(1f)){open(module.page)}}
+                    repeat(columns-row.size){Spacer(Modifier.weight(1f))}
+                }
+            }
+        }
+    }
+}
+
+@Composable internal fun WelcomeCard(open:()->Unit){
+    Card(Modifier.fillMaxWidth(),shape=RoundedCornerShape(22.dp),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.primaryContainer)){
+        Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+            Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)){
+                LabIcon(R.drawable.ic_ux_help,modifier=Modifier.size(32.dp),tint=MaterialTheme.colorScheme.onPrimaryContainer)
+                Text(stringResource(R.string.ux_welcome_title),style=MaterialTheme.typography.titleLarge,color=MaterialTheme.colorScheme.onPrimaryContainer)
+            }
+            Text(stringResource(R.string.ux_home_intro),color=MaterialTheme.colorScheme.onPrimaryContainer)
+            Button(onClick=open){Text(stringResource(R.string.ux_tour_open))}
+        }
+    }
+}
+
+@Composable internal fun WelcomeTour(close:()->Unit,measure:()->Unit){
+    var step by rememberSaveable{mutableIntStateOf(0)}
+    val steps=listOf(R.string.ux_tour_step_measure,R.string.ux_tour_step_create,R.string.ux_tour_step_history,R.string.ux_tour_step_tools)
+    AlertDialog(onDismissRequest=close,title={Text(stringResource(R.string.ux_welcome_title))},text={
+        Column(verticalArrangement=Arrangement.spacedBy(12.dp)){
+            LinearProgressIndicator(progress={(step+1f)/steps.size},modifier=Modifier.fillMaxWidth())
+            Text("${step+1} / ${steps.size}",style=MaterialTheme.typography.labelMedium)
+            Text(stringResource(steps[step]),style=MaterialTheme.typography.bodyLarge)
+        }
+    },confirmButton={TextButton(onClick={if(step<steps.lastIndex)step++ else measure()}){Text(stringResource(if(step<steps.lastIndex)R.string.ux_tour_next else R.string.explore))}},
+    dismissButton={TextButton(onClick={if(step>0)step-- else close()}){Text(stringResource(if(step>0)R.string.ux_tour_back else R.string.cancel))}})
 }
 
 internal fun com.pocketlab.domain.Instrument.stepsId():Int=when(this){
