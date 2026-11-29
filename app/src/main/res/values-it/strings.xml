@@ -203,7 +203,7 @@
     <string name="disconnected_samples">Campioni disconnessi</string>
     <string name="link_rate">Velocità negoziata (non throughput reale)</string>
     <string name="resilience_title">Simulatore di resilienza</string>
-    <string name="resilience_notice">Simulazione virtuale senza traffico. Stato iniziale di 5 s e recupero simulato di 5 s.</string>
+    <string name="resilience_notice">Simulazione virtuale senza traffico. Stato iniziale 5 s e recupero configurabile.</string>
     <string name="resilience_duration">Durata congestione simulata (1–300 s)</string>
     <string name="resilience_start">Avvia simulazione locale</string>
     <string name="resilience_baseline">Stato iniziale simulato</string>
@@ -355,4 +355,27 @@
     <string name="difference_hint">Confronta pixel nella stessa posizione. Luce, messa a fuoco e inquadratura influiscono. Nessun allineamento automatico.</string>
     <string name="difference_size">Le immagini analizzate devono avere dimensioni uguali.</string>
     <string name="image_area">Area del triangolo ABC</string>
+    <string name="video_lab">Analisi video</string>
+    <string name="video_import">Seleziona video</string>
+    <string name="video_lab_hint">Primi 120 fotogrammi. Tempo stimato da durata e numero di fotogrammi. Camera fissa, oggetto contrastato; velocità approssimata.</string>
+    <string name="flicker_hint">Sfarfallio apparente; esposizione automatica e aliasing limitano la frequenza. Non affidabile per la rete elettrica.</string>
+    <string name="optical_extra">Ottica avanzata</string>
+    <string name="polygon_hint">Tocca 3–12 vertici senza incroci. Area in pixel ridotti; calibra mm/px nello stesso piano.</string>
+    <string name="image_filters">Filtri scientifici</string>
+    <string name="filter_gray">Scala di grigi</string>
+    <string name="filter_invert">Negativo</string>
+    <string name="filter_threshold">Soglia</string>
+    <string name="filter_blur">Media locale 3×3</string>
+    <string name="qr_hint">Lettura QR locale: solo testo. Non apre link né esegue contenuti.</string>
+    <string name="spectrum_optical">Spettroscopio calibrabile</string>
+    <string name="spectrum_optical_hint">Reticolo di diffrazione e due righe note richiesti. Spettro orizzontale, posizioni in immagine ridotta. Interpolazione approssimata tra riferimenti. Non puntare il sole.</string>
+    <string name="camera_controls">Controlli fotocamera</string>
+    <string name="camera_controls_hint">Anteprima live. Controlli secondo Camera2. Valori richiesti eventualmente limitati.</string>
+    <string name="manual_exposure">Esposizione manuale</string>
+    <string name="manual_focus">Messa a fuoco manuale</string>
+    <string name="manual_unavailable">Controlli manuali non disponibili</string>
+    <string name="apply_camera">Applica impostazioni</string>
+    <string name="focus_center">Metti a fuoco al centro</string>
+    <string name="save_baseline">Salva riferimento</string>
+    <string name="compare_health">Confronto HTTPS</string>
 </resources>

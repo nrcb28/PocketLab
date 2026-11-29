@@ -25,3 +25,6 @@ Explicit system camera preview capture; image held in transient UI memory and an
 
 ## Beta03 inspection
 Two explicit system camera previews can be compared locally. No image upload, persistence by PocketLab, face identification or background camera capture. Results measure pixel patterns only.
+
+## Beta04
+Local video selection and optical analysis do not upload content; decoded frame buffers and QR strings are transient. QR text is never opened or executed. CameraX preview requires explicit permission and is unbound on exit. Optical PDF exports are user initiated and exclude images and QR contents. HTTPS comparison uses manual existing probes; no background requests. Virtual fault simulations remain offline.

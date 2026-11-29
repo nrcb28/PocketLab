@@ -203,7 +203,7 @@
     <string name="disconnected_samples">Échantillons déconnectés</string>
     <string name="link_rate">Débit négocié (pas débit réel)</string>
     <string name="resilience_title">Simulateur de résilience</string>
-    <string name="resilience_notice">Simulation virtuelle sans trafic réseau. État initial de 5 s et récupération simulée de 5 s.</string>
+    <string name="resilience_notice">Simulation virtuelle sans trafic. État initial 5 s, récupération réglable.</string>
     <string name="resilience_duration">Durée de congestion simulée (1–300 s)</string>
     <string name="resilience_start">Démarrer la simulation locale</string>
     <string name="resilience_baseline">État initial simulé</string>
@@ -355,4 +355,27 @@
     <string name="difference_hint">Comparez les pixels à la même position. Éclairage, mise au point et cadrage influencent le résultat. Pas d’alignement automatique.</string>
     <string name="difference_size">Les images analysées doivent avoir les mêmes dimensions.</string>
     <string name="image_area">Aire du triangle ABC</string>
+    <string name="video_lab">Analyse vidéo</string>
+    <string name="video_import">Sélectionner vidéo</string>
+    <string name="video_lab_hint">120 premières images. Temps estimé par durée et nombre d’images. Caméra fixe, objet contrasté ; vitesse approximative.</string>
+    <string name="flicker_hint">Scintillement apparent ; exposition automatique et aliasing limitent la fréquence. Non fiable pour le secteur.</string>
+    <string name="optical_extra">Optique avancée</string>
+    <string name="polygon_hint">Touchez 3 à 12 sommets sans croisements. Aire en pixels réduits ; étalonnez mm/px dans le même plan.</string>
+    <string name="image_filters">Filtres scientifiques</string>
+    <string name="filter_gray">Niveaux de gris</string>
+    <string name="filter_invert">Négatif</string>
+    <string name="filter_threshold">Seuillage</string>
+    <string name="filter_blur">Moyenne locale 3×3</string>
+    <string name="qr_hint">Lecture QR locale : texte uniquement. Aucun lien ouvert ni contenu exécuté.</string>
+    <string name="spectrum_optical">Spectroscope étalonnable</string>
+    <string name="spectrum_optical_hint">Réseau de diffraction et deux raies connues requis. Spectre horizontal, positions dans image réduite. Interpolation approximative entre références. Ne visez pas le soleil.</string>
+    <string name="camera_controls">Commandes caméra</string>
+    <string name="camera_controls_hint">Aperçu en direct. Commandes selon Camera2. Valeurs demandées éventuellement limitées.</string>
+    <string name="manual_exposure">Exposition manuelle</string>
+    <string name="manual_focus">Mise au point manuelle</string>
+    <string name="manual_unavailable">Commandes manuelles indisponibles</string>
+    <string name="apply_camera">Appliquer réglages</string>
+    <string name="focus_center">Mise au point centrale</string>
+    <string name="save_baseline">Enregistrer la référence</string>
+    <string name="compare_health">Comparaison HTTPS</string>
 </resources>

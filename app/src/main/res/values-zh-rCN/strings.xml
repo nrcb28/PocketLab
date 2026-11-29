@@ -203,7 +203,7 @@
     <string name="disconnected_samples">断开连接样本</string>
     <string name="link_rate">协商链路速率（非实际吞吐）</string>
     <string name="resilience_title">韧性模拟器</string>
-    <string name="resilience_notice">虚拟模拟，不产生网络流量。含5秒基线和5秒模拟恢复。</string>
+    <string name="resilience_notice">虚拟模拟，无网络流量。5秒基线及可配置恢复。</string>
     <string name="resilience_duration">模拟拥塞时长（1–300秒）</string>
     <string name="resilience_start">启动本地模拟</string>
     <string name="resilience_baseline">模拟初始状态</string>
@@ -355,4 +355,27 @@
     <string name="difference_hint">比较相同位置的像素。光照、焦点和构图变化影响结果。无自动对齐。</string>
     <string name="difference_size">分析图像必须具有相同尺寸。</string>
     <string name="image_area">三角形 ABC 面积</string>
+    <string name="video_lab">视频分析</string>
+    <string name="video_import">选择视频</string>
+    <string name="video_lab_hint">前120帧。根据时长和帧数估计时间。固定相机，单个高对比物体；速度近似。</string>
+    <string name="flicker_hint">数字强度表观闪烁；自动曝光和混叠限制频率。不能可靠测量电网闪烁。</string>
+    <string name="optical_extra">高级光学</string>
+    <string name="polygon_hint">点击3至12个不交叉顶点。面积为缩小图像像素；在同一平面校准mm/px。</string>
+    <string name="image_filters">科学滤镜</string>
+    <string name="filter_gray">灰度</string>
+    <string name="filter_invert">反相</string>
+    <string name="filter_threshold">二值化</string>
+    <string name="filter_blur">局部3×3均值</string>
+    <string name="qr_hint">本地二维码识别，仅显示文本，不打开链接或执行内容。</string>
+    <string name="spectrum_optical">可校准光谱仪</string>
+    <string name="spectrum_optical_hint">需要衍射光栅及两条已知谱线。水平光谱，缩小图像位置。仅在参考间近似插值。勿对准太阳。</string>
+    <string name="camera_controls">相机控制</string>
+    <string name="camera_controls_hint">实时预览。控制取决于Camera2能力。设备可能限制请求值。</string>
+    <string name="manual_exposure">手动曝光</string>
+    <string name="manual_focus">手动对焦</string>
+    <string name="manual_unavailable">手动控制不可用</string>
+    <string name="apply_camera">应用设置</string>
+    <string name="focus_center">中心对焦</string>
+    <string name="save_baseline">保存基线</string>
+    <string name="compare_health">HTTPS 健康比较</string>
 </resources>

@@ -89,11 +89,11 @@ class SessionStore(context: Context) {
     }
     /** Startup only, before allowing a new recording. Preserve legacy CSV sessions. */
     fun recover(){
-        root.listFiles().orEmpty().filter{it.isDirectory}.forEach{dir->
+        root.listFiles().orEmpty().filter{it.isDirectory&&runCatching{it.canonicalFile.parentFile==root.canonicalFile&&it.canonicalFile==it.absoluteFile&&UUID.fromString(it.name).toString()==it.name}.getOrDefault(false)}.forEach{dir->
             val m=meta(dir)?:JSONObject().put("sessionId",dir.name).put("name",dir.name)
             if(m.optBoolean("complete")||m.optBoolean("recovered"))return@forEach
-            val bins=dir.listFiles().orEmpty().filter{it.extension=="plb"}
-            if(bins.isEmpty())return@forEach
+            val bins=dir.listFiles().orEmpty().filter{it.isFile&&it.extension=="plb"&&runCatching{it.canonicalFile.parentFile==dir.canonicalFile&&it.canonicalFile==it.absoluteFile}.getOrDefault(false)}
+            if(bins.isEmpty()&&dir.listFiles().orEmpty().any{it.extension=="csv"})return@forEach
             var total=0L;var duration=0L
             val recovered=org.json.JSONArray()
             bins.forEach{file->

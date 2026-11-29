@@ -13,7 +13,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import kotlinx.coroutines.*
 
-@Composable internal fun NetworkPdfExport(lines:List<String>,enabled:Boolean){
+@Composable internal fun NetworkPdfExport(lines:List<String>,enabled:Boolean,filename:String="pocketlab-wifi-report.pdf"){
     val context=LocalContext.current
     val scope=rememberCoroutineScope()
     var pending by rememberSaveable{mutableStateOf<String?>(null)}
@@ -42,6 +42,6 @@ import kotlinx.coroutines.*
             }
         }
     }
-    OutlinedButton(enabled=enabled&&!writing&&pending==null,onClick={pending=lines.joinToString("\n\n");status=null;launcher.launch("pocketlab-wifi-report.pdf")}){Text(stringResource(R.string.export_pdf))}
+    OutlinedButton(enabled=enabled&&!writing&&pending==null,onClick={pending=lines.joinToString("\n\n");status=null;launcher.launch(filename)}){Text(stringResource(R.string.export_pdf))}
     status?.let{Text(stringResource(it))}
 }

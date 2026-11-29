@@ -203,7 +203,7 @@
     <string name="disconnected_samples">Отсчёты без подключения</string>
     <string name="link_rate">Согласованная скорость (не реальная пропускная способность)</string>
     <string name="resilience_title">Симулятор устойчивости</string>
-    <string name="resilience_notice">Виртуальная симуляция без сетевого трафика. 5 с исходного состояния и 5 с восстановления.</string>
+    <string name="resilience_notice">Виртуальная симуляция без трафика. 5 с исходного состояния и настраиваемое восстановление.</string>
     <string name="resilience_duration">Длительность условной перегрузки (1–300 с)</string>
     <string name="resilience_start">Запустить локальную симуляцию</string>
     <string name="resilience_baseline">Исходное состояние модели</string>
@@ -355,4 +355,27 @@
     <string name="difference_hint">Сравнивайте пиксели в одинаковых позициях. Свет, фокус и кадрирование влияют на результат. Нет автоматического выравнивания.</string>
     <string name="difference_size">Размеры анализируемых изображений должны совпадать.</string>
     <string name="image_area">Площадь треугольника ABC</string>
+    <string name="video_lab">Анализ видео</string>
+    <string name="video_import">Выбрать видео</string>
+    <string name="video_lab_hint">Первые 120 кадров. Время оценено по длительности и числу кадров. Неподвижная камера, контрастный объект; скорость приблизительна.</string>
+    <string name="flicker_hint">Видимое мерцание; автоэкспозиция и алиасинг ограничивают частоту. Не подходит для мерцания электросети.</string>
+    <string name="optical_extra">Расширенная оптика</string>
+    <string name="polygon_hint">Отметьте 3–12 вершин без пересечений. Площадь в уменьшенных пикселях; калибруйте мм/пиксель в той же плоскости.</string>
+    <string name="image_filters">Научные фильтры</string>
+    <string name="filter_gray">Оттенки серого</string>
+    <string name="filter_invert">Негатив</string>
+    <string name="filter_threshold">Бинаризация</string>
+    <string name="filter_blur">Локальное среднее 3×3</string>
+    <string name="qr_hint">Локальное чтение QR: только текст, без открытия ссылок или выполнения.</string>
+    <string name="spectrum_optical">Калибруемый спектроскоп</string>
+    <string name="spectrum_optical_hint">Нужна дифракционная решётка и две известные линии. Горизонтальный спектр, позиции уменьшенного изображения. Приближённая интерполяция между эталонами. Не направляйте на солнце.</string>
+    <string name="camera_controls">Управление камерой</string>
+    <string name="camera_controls_hint">Живое превью. Настройки зависят от Camera2. Устройство может ограничить значения.</string>
+    <string name="manual_exposure">Ручная экспозиция</string>
+    <string name="manual_focus">Ручная фокусировка</string>
+    <string name="manual_unavailable">Ручные настройки недоступны</string>
+    <string name="apply_camera">Применить настройки</string>
+    <string name="focus_center">Фокус по центру</string>
+    <string name="save_baseline">Сохранить эталон</string>
+    <string name="compare_health">Сравнение HTTPS</string>
 </resources>

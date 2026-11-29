@@ -203,7 +203,7 @@
     <string name="disconnected_samples">Disconnected samples</string>
     <string name="link_rate">Negotiated link rate (not actual throughput)</string>
     <string name="resilience_title">Resilience simulator</string>
-    <string name="resilience_notice">Virtual simulation with no network traffic. Includes a 5 s baseline and 5 s simulated recovery.</string>
+    <string name="resilience_notice">Virtual simulation with no network traffic. 5 s baseline and configurable recovery.</string>
     <string name="resilience_duration">Simulated congestion duration (1–300 s)</string>
     <string name="resilience_start">Start local simulation</string>
     <string name="resilience_baseline">Simulated baseline</string>
@@ -355,4 +355,27 @@
     <string name="difference_hint">Compare pixels at the same position. Lighting, focus or framing changes affect results. No automatic alignment.</string>
     <string name="difference_size">Analyzed images must have identical dimensions.</string>
     <string name="image_area">Triangle ABC area</string>
+    <string name="video_lab">Video analysis</string>
+    <string name="video_import">Select video</string>
+    <string name="video_lab_hint">First 120 frames. Time estimated from duration and frame count. Use a fixed camera and one contrasting object; approximate speed.</string>
+    <string name="flicker_hint">Apparent digital intensity flicker; auto exposure and aliasing limit frequency. Not reliable for mains flicker.</string>
+    <string name="optical_extra">Advanced optics</string>
+    <string name="polygon_hint">Tap 3–12 vertices without crossings. Area in resized pixels; calibrate mm/px in the same plane.</string>
+    <string name="image_filters">Scientific filters</string>
+    <string name="filter_gray">Grayscale</string>
+    <string name="filter_invert">Negative</string>
+    <string name="filter_threshold">Threshold</string>
+    <string name="filter_blur">Local 3×3 mean</string>
+    <string name="qr_hint">Local QR reading: text only. Never opens links or executes content.</string>
+    <string name="spectrum_optical">Calibratable spectroscope</string>
+    <string name="spectrum_optical_hint">Requires diffraction grating and two known lines. Horizontal spectrum, resized-image positions. Approximate interpolation only between references. Do not aim at the sun.</string>
+    <string name="camera_controls">Camera controls</string>
+    <string name="camera_controls_hint">Live preview. Controls depend on Camera2 capabilities. Requested values may be limited by the device.</string>
+    <string name="manual_exposure">Manual exposure</string>
+    <string name="manual_focus">Manual focus</string>
+    <string name="manual_unavailable">Manual controls unavailable</string>
+    <string name="apply_camera">Apply settings</string>
+    <string name="focus_center">Focus center</string>
+    <string name="save_baseline">Save as baseline</string>
+    <string name="compare_health">HTTPS health comparison</string>
 </resources>

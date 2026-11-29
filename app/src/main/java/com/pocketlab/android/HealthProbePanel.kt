@@ -23,6 +23,7 @@ import kotlinx.coroutines.*
     var job by remember{mutableStateOf<Job?>(null)}
     var result by remember{mutableStateOf<HealthProbe.Result?>(null)}
     var failed by remember{mutableStateOf(false)}
+    var baseline by remember{mutableStateOf<HealthProbe.Result?>(null)}
     DisposableEffect(owner){
         val observer=LifecycleEventObserver{_,event->if(event==Lifecycle.Event.ON_STOP)job?.cancel()}
         owner.lifecycle.addObserver(observer)
@@ -33,7 +34,7 @@ import kotlinx.coroutines.*
         Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
             Text(stringResource(R.string.health_probe),style=MaterialTheme.typography.titleLarge)
             Text(stringResource(R.string.health_probe_notice),style=MaterialTheme.typography.bodySmall)
-            OutlinedTextField(ip,{ip=it.take(15);confirmed=false;result=null;failed=false},enabled=enabled&&!running,
+            OutlinedTextField(ip,{ip=it.take(15);confirmed=false;result=null;failed=false;baseline=null},enabled=enabled&&!running,
                 singleLine=true,label={Text(stringResource(R.string.private_ip))},modifier=Modifier.fillMaxWidth())
             Row{
                 Checkbox(checked=confirmed,onCheckedChange={confirmed=it},enabled=enabled&&!running)
@@ -59,6 +60,17 @@ import kotlinx.coroutines.*
                     Text(stringResource(R.string.tls_issuer)+": "+c.issuer)
                     Text(fmt.format(java.util.Date(c.notBefore))+" — "+fmt.format(java.util.Date(c.notAfter)))
                     Text(c.cipher);Text("SHA-256: "+c.sha256)
+                }
+            }
+            result?.let{current->
+                OutlinedButton(enabled=!running,onClick={baseline=current}){Text(stringResource(R.string.save_baseline))}
+                baseline?.let{before->
+                    val delta=current.elapsedMs-before.elapsedMs
+                    val certMatch=if(before.certificate!=null&&current.certificate!=null)(before.certificate.sha256==current.certificate.sha256).toString()else "—"
+                    val lines=listOf(stringResource(R.string.compare_health),stringResource(R.string.health_probe_notice),"HTTP: "+before.status+" → "+current.status,"Δ: "+delta+" ms","SHA-256 match: "+certMatch)
+                    lines.drop(2).forEach{Text(it)}
+                    NetworkPdfExport(lines,enabled&&!running,"pocketlab-health-comparison.pdf")
+                    OutlinedButton(onClick={baseline=null}){Text(stringResource(R.string.tool_reset))}
                 }
             }
             if(failed)Text(stringResource(R.string.health_probe_error),color=MaterialTheme.colorScheme.error)

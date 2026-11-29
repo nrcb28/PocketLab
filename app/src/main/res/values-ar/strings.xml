@@ -203,7 +203,7 @@
     <string name="disconnected_samples">عينات غير متصلة</string>
     <string name="link_rate">سرعة الرابط المتفاوض عليها (ليست الإنتاجية الفعلية)</string>
     <string name="resilience_title">محاكي المرونة</string>
-    <string name="resilience_notice">محاكاة افتراضية دون حركة مرور شبكية. تشمل 5 ثوانٍ للحالة الأولية و5 ثوانٍ للتعافي المحاكى.</string>
+    <string name="resilience_notice">محاكاة افتراضية دون حركة مرور. 5 ثوانٍ للحالة الأولية وتعافٍ قابل للتعديل.</string>
     <string name="resilience_duration">مدة الازدحام المحاكى (1–300 ثانية)</string>
     <string name="resilience_start">بدء المحاكاة المحلية</string>
     <string name="resilience_baseline">الحالة الأولية المحاكاة</string>
@@ -355,4 +355,27 @@
     <string name="difference_hint">قارن البكسلات في الموضع نفسه. تؤثر الإضاءة والتركيز والتأطير على النتيجة. لا محاذاة تلقائية.</string>
     <string name="difference_size">يجب أن تتطابق أبعاد الصور المحللة.</string>
     <string name="image_area">مساحة المثلث ABC</string>
+    <string name="video_lab">تحليل الفيديو</string>
+    <string name="video_import">اختيار فيديو</string>
+    <string name="video_lab_hint">أول 120 إطاراً. الزمن مقدر من المدة وعدد الإطارات. كاميرا ثابتة وجسم متباين؛ السرعة تقريبية.</string>
+    <string name="flicker_hint">وميض ظاهري؛ التعريض التلقائي والتراكب يحدان التردد. غير موثوق لوميض الشبكة الكهربائية.</string>
+    <string name="optical_extra">البصريات المتقدمة</string>
+    <string name="polygon_hint">حدد 3 إلى 12 رأساً دون تقاطع. المساحة ببكسلات الصورة المصغرة؛ عاير مم/بكسل في المستوى نفسه.</string>
+    <string name="image_filters">مرشحات علمية</string>
+    <string name="filter_gray">تدرج رمادي</string>
+    <string name="filter_invert">سالب</string>
+    <string name="filter_threshold">تحويل ثنائي</string>
+    <string name="filter_blur">متوسط محلي 3×3</string>
+    <string name="qr_hint">قراءة QR محلياً: نص فقط دون فتح روابط أو تنفيذ محتوى.</string>
+    <string name="spectrum_optical">مطياف قابل للمعايرة</string>
+    <string name="spectrum_optical_hint">يتطلب محزوز حيود وخطين معلومين. طيف أفقي ومواضع في صورة مصغرة. استيفاء تقريبي بين المرجعين. لا توجهه نحو الشمس.</string>
+    <string name="camera_controls">عناصر تحكم الكاميرا</string>
+    <string name="camera_controls_hint">معاينة مباشرة. التحكم حسب قدرات Camera2. قد يقيد الجهاز القيم المطلوبة.</string>
+    <string name="manual_exposure">تعريض يدوي</string>
+    <string name="manual_focus">تركيز يدوي</string>
+    <string name="manual_unavailable">التحكم اليدوي غير متاح</string>
+    <string name="apply_camera">تطبيق الإعدادات</string>
+    <string name="focus_center">تركيز في المركز</string>
+    <string name="save_baseline">حفظ كمرجع</string>
+    <string name="compare_health">مقارنة صحة HTTPS</string>
 </resources>

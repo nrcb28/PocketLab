@@ -203,7 +203,7 @@
     <string name="disconnected_samples">Muestras sin asociación</string>
     <string name="link_rate">Velocidad de enlace negociada (no rendimiento real)</string>
     <string name="resilience_title">Simulador de resiliencia</string>
-    <string name="resilience_notice">Simulación virtual sin tráfico de red. Incluye 5 s de estado inicial y 5 s de recuperación simulada.</string>
+    <string name="resilience_notice">Simulación virtual sin tráfico de red. Estado inicial de 5 s y recuperación configurable.</string>
     <string name="resilience_duration">Duración de congestión simulada (1–300 s)</string>
     <string name="resilience_start">Iniciar simulación local</string>
     <string name="resilience_baseline">Estado inicial simulado</string>
@@ -355,4 +355,27 @@
     <string name="difference_hint">Compara píxeles en la misma posición. Cambios de iluminación, enfoque o encuadre afectan al resultado. No hay alineación automática.</string>
     <string name="difference_size">Las imágenes analizadas deben tener las mismas dimensiones.</string>
     <string name="image_area">Área del triángulo ABC</string>
+    <string name="video_lab">Análisis de vídeo</string>
+    <string name="video_import">Seleccionar vídeo</string>
+    <string name="video_lab_hint">Primeros 120 fotogramas. Tiempo estimado por duración y número de cuadros. Usa cámara fija y un objeto contrastado; velocidad aproximada.</string>
+    <string name="flicker_hint">Parpadeo aparente de intensidad digital; la exposición automática y el aliasing limitan la frecuencia. No mide de forma fiable parpadeos de red eléctrica.</string>
+    <string name="optical_extra">Óptica avanzada</string>
+    <string name="polygon_hint">Toca de 3 a 12 vértices sin cruces. Área en píxeles de la imagen reducida; calibra mm/px en ese mismo plano.</string>
+    <string name="image_filters">Filtros científicos</string>
+    <string name="filter_gray">Escala de grises</string>
+    <string name="filter_invert">Negativo</string>
+    <string name="filter_threshold">Binarización</string>
+    <string name="filter_blur">Media local 3×3</string>
+    <string name="qr_hint">Lectura QR local: solo texto. No abre enlaces ni ejecuta contenido.</string>
+    <string name="spectrum_optical">Espectroscopio calibrable</string>
+    <string name="spectrum_optical_hint">Requiere rejilla de difracción y dos líneas conocidas. Espectro horizontal, posiciones en imagen reducida. Interpolación aproximada solo entre referencias. No apuntes al sol.</string>
+    <string name="camera_controls">Controles de cámara</string>
+    <string name="camera_controls_hint">Vista previa en directo. Controles según capacidades Camera2. Los valores solicitados pueden ser limitados por el dispositivo.</string>
+    <string name="manual_exposure">Exposición manual</string>
+    <string name="manual_focus">Enfoque manual</string>
+    <string name="manual_unavailable">Controles manuales no disponibles</string>
+    <string name="apply_camera">Aplicar ajustes</string>
+    <string name="focus_center">Enfocar centro</string>
+    <string name="save_baseline">Guardar como referencia</string>
+    <string name="compare_health">Comparación de salud HTTPS</string>
 </resources>

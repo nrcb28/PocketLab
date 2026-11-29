@@ -203,7 +203,7 @@
     <string name="disconnected_samples">未接続サンプル</string>
     <string name="link_rate">リンク速度（実効速度ではない）</string>
     <string name="resilience_title">回復力シミュレーター</string>
-    <string name="resilience_notice">通信を発生させない仮想シミュレーション。初期状態と模擬復旧は各5秒。</string>
+    <string name="resilience_notice">通信なしの仮想シミュレーション。初期5秒、復旧時間設定可能。</string>
     <string name="resilience_duration">模擬混雑時間（1–300秒）</string>
     <string name="resilience_start">ローカルシミュレーション開始</string>
     <string name="resilience_baseline">模擬初期状態</string>
@@ -355,4 +355,27 @@
     <string name="difference_hint">同位置の画素を比較。照明、焦点、画角の変化に影響されます。自動位置合わせはありません。</string>
     <string name="difference_size">解析画像は同じ寸法である必要があります。</string>
     <string name="image_area">三角形ABCの面積</string>
+    <string name="video_lab">動画解析</string>
+    <string name="video_import">動画を選択</string>
+    <string name="video_lab_hint">最初の120フレーム。時間は長さとフレーム数から推定。固定カメラと高コントラスト対象を使用。速度は近似。</string>
+    <string name="flicker_hint">見かけのちらつき。自動露出と折り返しの制約があり、電源のちらつきは正確に測れません。</string>
+    <string name="optical_extra">高度な光学</string>
+    <string name="polygon_hint">交差なく3〜12頂点を指定。縮小画素での面積。同一平面でmm/pxを校正。</string>
+    <string name="image_filters">科学フィルター</string>
+    <string name="filter_gray">グレースケール</string>
+    <string name="filter_invert">ネガ</string>
+    <string name="filter_threshold">二値化</string>
+    <string name="filter_blur">局所3×3平均</string>
+    <string name="qr_hint">QRを端末内で読み取り。文字表示のみ。リンクを開かず内容も実行しません。</string>
+    <string name="spectrum_optical">校正可能な分光器</string>
+    <string name="spectrum_optical_hint">回折格子と既知の波長2本が必要。水平スペクトル、縮小画像の位置。基準間のみ近似補間。太陽に向けないでください。</string>
+    <string name="camera_controls">カメラ制御</string>
+    <string name="camera_controls_hint">ライブプレビュー。Camera2の能力に依存し、端末が要求値を制限する場合があります。</string>
+    <string name="manual_exposure">手動露出</string>
+    <string name="manual_focus">手動フォーカス</string>
+    <string name="manual_unavailable">手動制御不可</string>
+    <string name="apply_camera">設定を適用</string>
+    <string name="focus_center">中央にフォーカス</string>
+    <string name="save_baseline">基準として保存</string>
+    <string name="compare_health">HTTPS状態比較</string>
 </resources>

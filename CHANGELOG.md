@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.0-beta04 (candidate)
+- Local video import, first 120 frames, contrast centroid tracking, estimated speed, apparent low-frequency flicker, manual frame navigation.
+- Polygon area, grayscale/negative/threshold/mean filters, offline QR text (ZXing), two-line externally calibrated spectral profile.
+- CameraX preview with capability-gated Camera2 manual exposure/ISO/focus and PDF optical reports.
+- Manual HTTPS baseline comparison and virtual resilience configurable recovery, degraded duration and PDF export; no attack traffic.
+- Session recovery canonical-path/UUID guards and recovery of empty interrupted recordings. CI and physical validation pending.
+
+
 ## 1.0.0-beta03 (candidate)
 - Camera inspection: 1–8× digital crop magnification, Sobel edge map, Laplacian variance relative sharpness, connected threshold region counts, same-size image differences and calibrated triangle area.
 - Processing on bounded 512-pixel previews; threshold changes debounced, no semantic recognition or automatic image alignment. Geometry is planar and approximate.

@@ -15,6 +15,7 @@ import kotlinx.coroutines.*
 
 @Composable internal fun ResiliencePanel(enabled:Boolean){
     var input by remember{mutableStateOf("60")}
+    var recovery by remember{mutableIntStateOf(5)}
     var snapshot by remember{mutableStateOf<ResilienceSimulation.Snapshot?>(null)}
     var running by remember{mutableStateOf(false)}
     var scenario by remember{mutableStateOf(ResilienceSimulation.Scenario.OUTAGE)}
@@ -38,11 +39,13 @@ import kotlinx.coroutines.*
             OutlinedTextField(input,{input=it.filter{c->c in '0'..'9'}.take(3);snapshot=null;cancelled=false},
                 enabled=enabled&&!running,singleLine=true,isError=seconds==null,
                 label={Text(stringResource(R.string.resilience_duration))},modifier=Modifier.fillMaxWidth())
+            Text(stringResource(R.string.resilience_recovery)+": "+recovery+" s")
+            Slider(recovery.toFloat(),{recovery=it.toInt();snapshot=null;cancelled=false},valueRange=1f..30f,enabled=enabled&&!running)
             ResilienceSimulation.Scenario.entries.forEach{mode->
                 FilterChip(selected=scenario==mode,enabled=enabled&&!running,onClick={scenario=mode;snapshot=null;cancelled=false},label={Text(stringResource(when(mode){ResilienceSimulation.Scenario.OUTAGE->R.string.scenario_outage;ResilienceSimulation.Scenario.DEGRADED->R.string.scenario_degraded;ResilienceSimulation.Scenario.DATA_FAULT->R.string.scenario_data}))})
             }
             Button(enabled=enabled&&!running&&seconds!=null,onClick={
-                val simulation=ResilienceSimulation(requireNotNull(seconds),scenario)
+                val simulation=ResilienceSimulation(requireNotNull(seconds),scenario,recovery)
                 activeModel=simulation;startMs=SystemClock.elapsedRealtime()
                 running=true;cancelled=false;snapshot=simulation.snapshot(0)
                 job=scope.launch{
@@ -69,9 +72,11 @@ import kotlinx.coroutines.*
                 Text("${s.elapsedSeconds} / ${s.totalSeconds} s")
                 Text(stringResource(if(s.degraded)R.string.scenario_degraded else if(s.serviceAvailable)R.string.resilience_available else R.string.resilience_unavailable))
                 Text(stringResource(R.string.virtual_unavailable_time)+": "+s.unavailableSeconds+" s")
+                Text(stringResource(R.string.scenario_degraded)+": "+s.degradedSeconds+" s")
                 s.fixtureIntact?.let{intact->
                     Text(stringResource(if(intact)R.string.resilience_integrity_ok else R.string.resilience_integrity_fail))
                     Text(stringResource(R.string.resilience_limit),style=MaterialTheme.typography.bodySmall)
+                    if(!running&&!cancelled)NetworkPdfExport(listOf(stringResource(R.string.resilience_title),stringResource(R.string.resilience_limit),"Scenario: "+scenario.name,"Elapsed: "+s.elapsedSeconds+" s","Virtual downtime: "+s.unavailableSeconds+" s","Virtual degraded: "+s.degradedSeconds+" s","Stopped early: "+s.stoppedEarly,"Local SHA-256 intact: "+intact),enabled,"pocketlab-virtual-resilience.pdf")
                 }
             }
             if(running){
