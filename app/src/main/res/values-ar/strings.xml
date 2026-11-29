@@ -215,4 +215,15 @@
     <string name="resilience_integrity_fail">SHA-256: تغيرت البيانات المحلية</string>
     <string name="resilience_limit">لا يقيس مقاومة شبكة حقيقية ولا يشهد بسلامتها.</string>
     <string name="resilience_cancelled">أُلغيت المحاكاة دون نتيجة نهائية.</string>
+    <string name="scenario_outage">انقطاع افتراضي</string>
+    <string name="scenario_degraded">تدهور افتراضي</string>
+    <string name="scenario_data">تلف بيانات الاختبار</string>
+    <string name="virtual_unavailable_time">مدة الانقطاع الافتراضي</string>
+    <string name="stop_fault">إيقاف العطل ومراقبة التعافي</string>
+    <string name="health_probe">فحص صحة HTTPS حقيقي</string>
+    <string name="health_probe_notice">طلب HEAD واحد إلى /health على خادمك المحلي مع TLS صالح. لا يولد حملاً. طلب يدوي واحد كل 30 ثانية كحد أقصى. قد يكتمل الطلب الجاري بعد الإلغاء.</string>
+    <string name="private_ip">عنوان IPv4 الخاص بخادمك</string>
+    <string name="own_service">أؤكد أنني أتحكم في هذه الخدمة</string>
+    <string name="health_probe_run">فحص مرة واحدة</string>
+    <string name="health_probe_error">لا نتيجة. تحقق من Wi-Fi وTLS والخدمة وانتظر 30 ثانية.</string>
 </resources>

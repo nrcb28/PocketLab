@@ -215,4 +215,15 @@
     <string name="resilience_integrity_fail">SHA-256 : données locales modifiées</string>
     <string name="resilience_limit">Ne mesure pas la résistance ni ne certifie l’intégrité d’un réseau réel.</string>
     <string name="resilience_cancelled">Simulation annulée ; aucun résultat final.</string>
+    <string name="scenario_outage">Indisponibilité virtuelle</string>
+    <string name="scenario_degraded">Dégradation virtuelle</string>
+    <string name="scenario_data">Altération des données de test</string>
+    <string name="virtual_unavailable_time">Durée virtuelle indisponible</string>
+    <string name="stop_fault">Arrêter la panne et observer la récupération</string>
+    <string name="health_probe">Contrôle HTTPS réel</string>
+    <string name="health_probe_notice">Une requête HEAD vers /health sur votre serveur LAN avec TLS valide. Sans charge générée. Au plus une requête manuelle par 30 s. Une requête en cours peut se terminer après annulation.</string>
+    <string name="private_ip">IPv4 privée de votre serveur</string>
+    <string name="own_service">Je confirme contrôler ce service</string>
+    <string name="health_probe_run">Vérifier une fois</string>
+    <string name="health_probe_error">Aucun résultat. Vérifiez Wi-Fi, TLS, service et attendez 30 s.</string>
 </resources>

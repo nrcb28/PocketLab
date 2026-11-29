@@ -37,3 +37,6 @@ Select a scanned BSSID, connect manually using Android settings, run 30/60/120 s
 
 ## Alpha14 offline simulation
 The simulator is independent of selected access points. It models scripted virtual service availability for a user-selected 1–300 s scenario, plus 5 s each for baseline and recovery. A local immutable test fixture is hashed before/after; this is a demonstration of data integrity, not a check of router configuration or actual network integrity. No sockets, traffic generation or network interference. Test phase boundaries, duration limits, cancellation/background and resource parity. Real network observations remain in the separate passive stability panel.
+
+## Alpha15
+Virtual outage/degradation/data-fault scenarios, early stop with five-second virtual recovery, local fixture integrity and virtual downtime. Separate real HTTPS health check: manual single HEAD, fixed /health and default 443, canonical RFC1918 literal, no redirects, no public target, one in flight, global 30-second cooldown, 3-second connect/read timeout, platform TLS trust, Wi-Fi route. No load or attack traffic, no real target interference. Cancellation prevents UI result but an in-flight request may complete within transport timeout. INTERNET is now intentional for this feature only. Added domain tests; on-device TLS, cancellation, permissions and CI pending.

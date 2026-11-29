@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.0-alpha15
+- Expanded offline resilience simulator: virtual outage/degradation/data corruption, stop fault with recovery, local integrity results.
+- Separate opt-in low-volume HTTPS health check against an owner-operated private LAN service; no generated load.
+- Explicit INTERNET permission for health check only, updated privacy and validation tests. Android CI pending.
+
+
 ## 1.0.0-alpha14
 - Offline resilience simulator: configurable 1–300 s synthetic congestion, initial and recovery phases, cancel control and local SHA-256 fixture check.
 - Eight-language UI. No traffic generation, real network targeting or resilience certification. Android CI pending.

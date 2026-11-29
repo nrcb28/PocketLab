@@ -10,3 +10,6 @@ La cámara se usa para promediar el color central; no se guardan fotografías ni
 
 ## Alpha13
 On-demand network diagnostics expose local link properties and Wi-Fi scan results, including SSID/BSSID, channel, signal and advertised security. BLE diagnostics list visible advertisements and service UUIDs, and on explicit request list paired classic/LE devices; no hidden services. Results are transient UI state, not session files; no packet capture, remote probing, server transfer or external connection is made. Android may restrict/throttle scans. Location permission for Wi-Fi and older BLE APIs is contextual; INTERNET remains absent.
+
+## Alpha15 (current)
+The INTERNET permission is now declared solely for an explicit user-initiated HTTPS HEAD health check on an owner-controlled private IPv4 LAN service. No background requests, telemetry, redirects, public addresses or generated load. TLS verification remains enabled; no request body. One request in flight and a 30-second global cooldown. The simulation remains entirely offline; the health check is separate. The older no-INTERNET statements describe earlier versions. Request IP and result remain transient UI state.

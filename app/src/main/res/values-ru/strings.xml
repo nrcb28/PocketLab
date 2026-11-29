@@ -215,4 +215,15 @@
     <string name="resilience_integrity_fail">SHA-256: локальные данные изменены</string>
     <string name="resilience_limit">Не измеряет устойчивость и не подтверждает целостность реальной сети.</string>
     <string name="resilience_cancelled">Симуляция отменена; итог отсутствует.</string>
+    <string name="scenario_outage">Виртуальный отказ</string>
+    <string name="scenario_degraded">Виртуальная деградация</string>
+    <string name="scenario_data">Повреждение тестовых данных</string>
+    <string name="virtual_unavailable_time">Виртуальное время отказа</string>
+    <string name="stop_fault">Остановить сбой и наблюдать восстановление</string>
+    <string name="health_probe">Реальная проверка HTTPS</string>
+    <string name="health_probe_notice">Один HEAD к /health на вашем LAN-сервере с действительным TLS. Без создания нагрузки. Не чаще одного ручного запроса за 30 с. Текущий запрос может завершиться после отмены.</string>
+    <string name="private_ip">Частный IPv4 своего сервера</string>
+    <string name="own_service">Подтверждаю контроль над сервисом</string>
+    <string name="health_probe_run">Проверить один раз</string>
+    <string name="health_probe_error">Нет результата. Проверьте Wi-Fi, TLS, сервис и подождите 30 с.</string>
 </resources>

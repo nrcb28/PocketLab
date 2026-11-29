@@ -170,6 +170,7 @@ import kotlinx.coroutines.flow.collect
         }
         HorizontalDivider()
         ResiliencePanel(enabled&&!running)
+        HealthProbePanel(enabled&&!running)
         HorizontalDivider()
         Button(enabled=enabled&&!running,onClick={request("paired")},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.paired_devices))}
         if(pairedLoaded){

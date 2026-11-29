@@ -5,7 +5,8 @@ root=Path(__file__).resolve().parents[1]
 ns="{http://schemas.android.com/apk/res/android}"
 manifest=ET.parse(root/"app/src/main/AndroidManifest.xml").getroot()
 perms={p.get(ns+"name") for p in manifest.findall("uses-permission")}
-assert not perms.intersection({"android.permission.INTERNET","android.permission.ACCESS_BACKGROUND_LOCATION","android.permission.MANAGE_EXTERNAL_STORAGE"}), perms
+assert not perms.intersection({"android.permission.ACCESS_BACKGROUND_LOCATION","android.permission.MANAGE_EXTERNAL_STORAGE"}), perms
+assert "android.permission.INTERNET" in perms # Explicit opt-in LAN health probe only
 app=manifest.find("application")
 assert app.get(ns+"allowBackup")=="false"
 assert app.get(ns+"usesCleartextTraffic")=="false"

@@ -215,4 +215,15 @@
     <string name="resilience_integrity_fail">SHA-256：ローカルデータ変更あり</string>
     <string name="resilience_limit">実ネットワークの耐性測定や完全性の認証ではありません。</string>
     <string name="resilience_cancelled">シミュレーション中止。最終結果なし。</string>
+    <string name="scenario_outage">仮想停止</string>
+    <string name="scenario_degraded">仮想劣化</string>
+    <string name="scenario_data">テストデータ破損</string>
+    <string name="virtual_unavailable_time">仮想停止時間</string>
+    <string name="stop_fault">障害を停止して復旧を確認</string>
+    <string name="health_probe">実際の HTTPS ヘルスチェック</string>
+    <string name="health_probe_notice">有効な TLS を持つ自分の LAN サーバーの /health に HEAD を1回送信。負荷生成なし。手動で30秒に1回まで。取消後も送信済み要求が完了する場合があります。</string>
+    <string name="private_ip">自分のサーバーのプライベート IPv4</string>
+    <string name="own_service">このサービスを管理していることを確認</string>
+    <string name="health_probe_run">1回確認</string>
+    <string name="health_probe_error">結果なし。Wi-Fi、TLS、サービスを確認し30秒待ってください。</string>
 </resources>

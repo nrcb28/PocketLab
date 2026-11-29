@@ -1,11 +1,12 @@
-# PocketLab — 1.0.0-alpha12
+# PocketLab — 1.0.0-alpha15
 
 Laboratorio científico portátil offline, Android nativo. Kotlin, Jetpack Compose, Material 3, StateFlow, Room y DataStore.
 
 ## Compatibilidad
-Android 10 (API 29) y superiores. compileSdk/targetSdk 35, sin maxSdkVersion. Los sensores y el micrófono son opcionales: se detectan en ejecución. No requiere Google Play Services ni INTERNET. La compatibilidad con dispositivos, ROM de fabricantes y futuras versiones no está certificada hasta ejecutar las pruebas. [Matriz de compatibilidad](docs/testing/compatibility.md).
+Android 10 (API 29) y superiores. compileSdk/targetSdk 35, sin maxSdkVersion. Los sensores y el micrófono son opcionales: se detectan en ejecución. No requiere Google Play Services. Las funciones científicas funcionan offline; INTERNET se utiliza únicamente en la comprobación HTTPS voluntaria de un servicio LAN propio. La compatibilidad con dispositivos, ROM de fabricantes y futuras versiones no está certificada hasta ejecutar las pruebas. [Matriz de compatibilidad](docs/testing/compatibility.md).
 
 ## Funciones
+- Analizadores Wi-Fi/BLE, escenarios de resiliencia offline con parada anticipada y comprobación HTTPS de salud manual y limitada.
 - 18 instrumentos (12 MVP + GPS, Wi-Fi RSSI, temperatura, humedad, colorímetro y BLE) con hardware real, gráficas, estadísticas y Lab Studio multisensor.
 - FFT configurable 1024/2048/4096/8192, tres ventanas, 50% de solapamiento, espectrograma acotado y sonómetro simultáneo.
 - Calibración manual de offsets persistente, referencia barométrica editable y SPL estimado solo con referencia externa.

@@ -215,4 +215,15 @@
     <string name="resilience_integrity_fail">SHA-256：本地数据已改变</string>
     <string name="resilience_limit">不测量真实网络抗压能力或认证其完整性。</string>
     <string name="resilience_cancelled">模拟已取消，无最终结果。</string>
+    <string name="scenario_outage">虚拟中断</string>
+    <string name="scenario_degraded">虚拟降级</string>
+    <string name="scenario_data">测试数据损坏</string>
+    <string name="virtual_unavailable_time">虚拟不可用时间</string>
+    <string name="stop_fault">停止故障并观察恢复</string>
+    <string name="health_probe">真实 HTTPS 健康检查</string>
+    <string name="health_probe_notice">向自有 LAN 服务器的 /health 发送一次有效 TLS HEAD 请求。不生成负载。每 30 秒最多手动请求一次。取消后在途请求可能完成。</string>
+    <string name="private_ip">自有服务器私有 IPv4</string>
+    <string name="own_service">确认我控制此服务</string>
+    <string name="health_probe_run">检查一次</string>
+    <string name="health_probe_error">无结果。检查 Wi-Fi、TLS、服务并等待30秒。</string>
 </resources>

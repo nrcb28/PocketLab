@@ -1,0 +1,57 @@
+package com.pocketlab.android
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.pocketlab.android.engine.HealthProbe
+import com.pocketlab.domain.PrivateProbeAddress
+import kotlinx.coroutines.*
+
+@Composable internal fun HealthProbePanel(enabled:Boolean){
+    val context=LocalContext.current
+    val owner=LocalLifecycleOwner.current
+    val scope=rememberCoroutineScope()
+    var ip by remember{mutableStateOf("")}
+    var confirmed by remember{mutableStateOf(false)}
+    var running by remember{mutableStateOf(false)}
+    var job by remember{mutableStateOf<Job?>(null)}
+    var result by remember{mutableStateOf<HealthProbe.Result?>(null)}
+    var failed by remember{mutableStateOf(false)}
+    DisposableEffect(owner){
+        val observer=LifecycleEventObserver{_,event->if(event==Lifecycle.Event.ON_STOP)job?.cancel()}
+        owner.lifecycle.addObserver(observer)
+        onDispose{owner.lifecycle.removeObserver(observer);job?.cancel()}
+    }
+    LaunchedEffect(enabled){if(!enabled)job?.cancel()}
+    Card(Modifier.fillMaxWidth()){
+        Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+            Text(stringResource(R.string.health_probe),style=MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.health_probe_notice),style=MaterialTheme.typography.bodySmall)
+            OutlinedTextField(ip,{ip=it.take(15);confirmed=false;result=null;failed=false},enabled=enabled&&!running,
+                singleLine=true,label={Text(stringResource(R.string.private_ip))},modifier=Modifier.fillMaxWidth())
+            Row{
+                Checkbox(checked=confirmed,onCheckedChange={confirmed=it},enabled=enabled&&!running)
+                Text(stringResource(R.string.own_service))
+            }
+            Button(enabled=enabled&&!running&&confirmed&&PrivateProbeAddress.valid(ip),onClick={
+                running=true;failed=false;result=null
+                val target=ip
+                job=scope.launch{
+                    try{result=HealthProbe.check(context,target)}
+                    catch(e:CancellationException){throw e}
+                    catch(e:Exception){failed=true}
+                    finally{running=false;confirmed=false}
+                }
+            }){Text(stringResource(R.string.health_probe_run))}
+            if(running)OutlinedButton(onClick={job?.cancel()}){Text(stringResource(R.string.cancel))}
+            result?.let{Text("HTTP "+it.status+" · "+it.elapsedMs+" ms")}
+            if(failed)Text(stringResource(R.string.health_probe_error),color=MaterialTheme.colorScheme.error)
+        }
+    }
+}
