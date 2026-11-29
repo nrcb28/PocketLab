@@ -26,3 +26,7 @@ Registrar dispositivo, Android, versión de app, sensores, tasas observadas, dur
 ## Regresión alpha02
 
 Pruebas JVM añadidas: huecos iniciales e intermedios, reinicio de segmento sin pérdidas ficticias, tasa efectiva, frecuencia dominante y rechazo de PCM inválido. Validar en dispositivo: pausa/reanudación rápida, audio simultáneo, permiso tras rotación, saturación, exportación tras interrupción y precisión BOOTTIME. Los resultados Android siguen pendientes.
+
+## Alpha03 additions
+
+PLB round trip, CRC corruption and truncation tests; manual calibration validation; Android instrumentation smoke tests across API 29–36 configured. All execution results remain pending. Test persistent settings, simultaneous audio, spectra of all sizes, restored incomplete files, storage exhaustion, thermal and memory profiling, and physical measurements before acceptance.

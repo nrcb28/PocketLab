@@ -31,8 +31,9 @@ class AndroidSensorEngine(private val context: Context) : SensorEngine {
         if (type(i)==null) SensorDescriptor(i,context.packageManager.hasSystemFeature(PackageManager.FEATURE_MICROPHONE),"","Micrófono")
         else SensorDescriptor(i,s!=null,s?.vendor.orEmpty(),s?.name.orEmpty(),s?.resolution)
     }
-    override fun observe(instrument: Instrument): Flow<SensorSample> {
-        if (type(instrument)==null) return AudioEngine.observe(setOf(instrument))
+    override fun observe(instrument: Instrument): Flow<SensorSample> = observe(instrument, AcquisitionSettings())
+    fun observe(instrument: Instrument, settings: AcquisitionSettings): Flow<SensorSample> {
+        if (type(instrument)==null) return AudioEngine.observe(setOf(instrument),settings)
         return callbackFlow {
             val sensor = type(instrument)?.let(manager::getDefaultSensor)
                 ?: run { close(IllegalStateException("E001 Sensor ausente")); return@callbackFlow }
@@ -57,7 +58,7 @@ class AndroidSensorEngine(private val context: Context) : SensorEngine {
                             val deg=orientation.map { Math.toDegrees(it.toDouble()).toFloat() }
                             if(instrument==Instrument.COMPASS) listOf((deg[0]+360f)%360f) else listOf(deg[1],deg[2])
                         }
-                        Instrument.ALTITUDE -> if(e.values[0]>0) listOf(Dsp.altitude(e.values[0].toDouble()).toFloat()) else return
+                        Instrument.ALTITUDE -> if(e.values[0]>0) listOf(Dsp.altitude(e.values[0].toDouble(),settings.pressureReference).toFloat()) else return
                         else -> e.values.take(instrument.dimensions)
                     }
                     if(v.size==instrument.dimensions && v.all { it.isFinite() }) trySend(SensorSample(instrument,e.timestamp,v,q,sequence))

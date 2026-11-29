@@ -5,74 +5,161 @@ import android.os.SystemClock
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.pocketlab.android.data.SessionStore
+import com.pocketlab.android.data.SettingsStore
 import com.pocketlab.android.engine.AndroidSensorEngine
 import com.pocketlab.android.engine.AudioEngine
 import com.pocketlab.domain.*
 import kotlinx.coroutines.*
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.*
 import java.io.OutputStream
 
-data class Reading(val values: List<Float>, val graph: List<Float>, val count: Long, val rate: Double?, val quality: SampleQuality, val dropped: Long, val statistics: SignalStatistics?, val audioRate: Int?, val clipped: Boolean, val estimated: Boolean)
-data class LabUi(val state: SessionState = SessionState.IDLE, val readings: Map<Instrument,Reading> = emptyMap(), val error: String? = null, val startNs: Long = 0, val transitioning: Boolean = false)
-class PocketLabViewModel(app: Application): AndroidViewModel(app) {
-    private val engine = AndroidSensorEngine(app)
-    private val store = SessionStore(app)
-    val inventory = engine.discover()
-    private val _ui = MutableStateFlow(LabUi())
-    val ui = _ui.asStateFlow()
-    private val _history = MutableStateFlow(store.list())
-    val history = _history.asStateFlow()
-    private var jobs = listOf<Job>()
-    private var transition: Job? = null
-    private var writer: SessionStore.Writer? = null
-    private var active = setOf<Instrument>()
-    private var sessionStart = 0L
-    private var generation = 0L
-    private val metrics = mutableMapOf<Instrument,StreamMetrics>()
-    private val graphs = mutableMapOf<Instrument,ArrayDeque<Float>>()
-    private val audio = setOf(Instrument.AUDIO_LEVEL,Instrument.AUDIO_SPECTRUM)
-    fun start(instruments: Set<Instrument>, record: Boolean, title: String) {
-        if (_ui.value.state in setOf(SessionState.RECORDING,SessionState.PAUSED,SessionState.PREPARING,SessionState.STOPPING,SessionState.SAVING)) return
-        if (instruments.isEmpty()) return
-        if (instruments.any { i -> inventory.none { it.instrument == i && it.available } }) { _ui.value=LabUi(error="E001 Sensor ausente"); return }
-        active=instruments.toSet(); metrics.clear(); graphs.clear()
-        sessionStart=SystemClock.elapsedRealtimeNanos()
-        _ui.value=LabUi(SessionState.PREPARING,startNs=sessionStart)
-        transition=viewModelScope.launch {
-            try {
-                if(record) writer=withContext(Dispatchers.IO){store.open(title.ifBlank{"Experimento"},sessionStart)}
-                if (_ui.value.state != SessionState.PREPARING) return@launch
-                _ui.value=LabUi(SessionState.RECORDING,startNs=sessionStart); subscribe()
-            } catch(e: CancellationException){throw e}
-            catch(e: Exception){_ui.value=LabUi(SessionState.ERROR,error=e.message)}
+data class Reading(
+    val values:List<Float>,val graph:List<Float>,val count:Long,val rate:Double?,
+    val quality:SampleQuality,val dropped:Long,val statistics:SignalStatistics?,
+    val audioRate:Int?,val clipped:Boolean,val estimated:Boolean,
+    val spectrogram:List<List<Float>> = emptyList()
+)
+data class LabUi(
+    val state:SessionState=SessionState.IDLE,val readings:Map<Instrument,Reading> = emptyMap(),
+    val error:String?=null,val startNs:Long=0,val transitioning:Boolean=false,
+    val ready:Boolean=false,val settings:AcquisitionSettings=AcquisitionSettings()
+)
+private sealed interface WriteCommand {
+    data class Sample(val value:SensorSample):WriteCommand
+    data object Segment:WriteCommand
+    data class Finish(val elapsed:Long,val complete:Boolean):WriteCommand
+}
+class PocketLabViewModel(app:Application):AndroidViewModel(app){
+    private val engine=AndroidSensorEngine(app)
+    private val store=SessionStore(app)
+    private val settingsStore=SettingsStore(app)
+    val inventory=engine.discover()
+    private val _ui=MutableStateFlow(LabUi())
+    val ui=_ui.asStateFlow()
+    private val _history=MutableStateFlow(emptyList<SessionStore.Saved>())
+    val history=_history.asStateFlow()
+    private var jobs=listOf<Job>()
+    private var transition:Job?=null
+    private var queue:Channel<WriteCommand>?=null
+    private var actor:Job?=null
+    private var actorResult:CompletableDeferred<Throwable?>?=null
+    private var active=setOf<Instrument>()
+    private var sessionStart=0L
+    private var generation=0L
+    private var foreground=true
+    private var sessionSettings=AcquisitionSettings()
+    private val metrics=mutableMapOf<Instrument,StreamMetrics>()
+    private val graphs=mutableMapOf<Instrument,ArrayDeque<Float>>()
+    private val heat=ArrayDeque<List<Float>>()
+    private val audio=setOf(Instrument.AUDIO_LEVEL,Instrument.AUDIO_SPECTRUM)
+    init {
+        viewModelScope.launch {
+            val result=withContext(Dispatchers.IO){
+                runCatching { store.recover(); store.list() }
+            }
+            result.onSuccess{_history.value=it}
+            val cfg=try{settingsStore.load()}catch(e:CancellationException){throw e}catch(e:Exception){_ui.update{it.copy(error="E008 "+e.message)};AcquisitionSettings()}
+            _ui.update{it.copy(ready=true,settings=cfg,error=result.exceptionOrNull()?.let{e->"E009 "+e.message}?:it.error)}
         }
     }
-    private fun subscribe() {
+    fun onForeground(){foreground=true}
+    fun onBackground(){foreground=false;pause()}
+    private fun busy()=_ui.value.state in setOf(SessionState.RECORDING,SessionState.PAUSED,SessionState.PREPARING,SessionState.STOPPING,SessionState.SAVING)
+    fun updateSettings(value:AcquisitionSettings){
+        if(busy()||!_ui.value.ready||_ui.value.transitioning)return
+        _ui.update{it.copy(transitioning=true,error=null)}
+        viewModelScope.launch{
+            try{settingsStore.save(value);_ui.update{it.copy(settings=value)}}
+            catch(e:CancellationException){throw e}
+            catch(e:Exception){_ui.update{it.copy(error="E008 "+e.message)}}
+            finally{_ui.update{it.copy(transitioning=false)}}
+        }
+    }
+    fun start(instruments:Set<Instrument>,record:Boolean,title:String){
+        if(busy()||!foreground||!_ui.value.ready||_ui.value.transitioning||instruments.isEmpty())return
+        if(instruments.any{i->inventory.none{it.instrument==i&&it.available}}){_ui.update{it.copy(error="E001 Sensor ausente")};return}
+        active=instruments.toSet();metrics.clear();graphs.clear();heat.clear()
+        sessionSettings=_ui.value.settings
+        sessionStart=SystemClock.elapsedRealtimeNanos()
+        _ui.update{it.copy(state=SessionState.PREPARING,readings=emptyMap(),error=null,startNs=sessionStart)}
+        transition=viewModelScope.launch{
+            try{
+                if(record){
+                    // The writer is owned by one IO coroutine; samples no longer dispatch per record.
+                    val commands=Channel<WriteCommand>(512)
+                    val completion=CompletableDeferred<Throwable?>()
+                    queue=commands;actorResult=completion
+                    val opened=CompletableDeferred<Unit>()
+                    actor=viewModelScope.launch(Dispatchers.IO){
+                        var writer:SessionStore.Writer?=null
+                        var failure:Throwable?=null
+                        var finished=false
+                        try{
+                            val w=store.open(title.ifBlank{"Experimento"},sessionStart,sessionSettings)
+                            writer=w;opened.complete(Unit)
+                            for(cmd in commands){
+                                when(cmd){
+                                    is WriteCommand.Sample->w.write(cmd.value)
+                                    WriteCommand.Segment->w.newSegment()
+                                    is WriteCommand.Finish->{w.finish(cmd.elapsed,cmd.complete);finished=true;break}
+                                }
+                            }
+                        }catch(e:CancellationException){failure=e;throw e}
+                        catch(e:Exception){failure=e;opened.completeExceptionally(e)}
+                        finally{
+                            if(!finished)runCatching{writer?.close()}.onFailure{if(failure==null)failure=it}
+                            if(!opened.isCompleted)opened.cancel()
+                            commands.cancel();completion.complete(failure)
+                            val err=failure
+                            if(err!=null&&err !is CancellationException)viewModelScope.launch{
+                                if(_ui.value.state in setOf(SessionState.RECORDING,SessionState.PAUSED)){
+                                    _ui.update{it.copy(error="E005 "+err.message)};stop(false)
+                                }
+                            }
+                        }
+                    }
+                    opened.await()
+                }
+                if(foreground){_ui.update{it.copy(state=SessionState.RECORDING)};subscribe()}
+                else _ui.update{it.copy(state=SessionState.PAUSED)}
+            }catch(e:CancellationException){throw e}
+            catch(e:Exception){queue?.cancel();queue=null;_ui.update{it.copy(state=SessionState.ERROR,error=e.message)}}
+        }
+    }
+    private fun subscribe(){
         val token=++generation
-        val groups=active.filterNot{it in audio}.map { setOf(it) }.toMutableList()
+        val groups=active.filterNot{it in audio}.map{setOf(it)}.toMutableList()
         val selectedAudio=active.intersect(audio)
-        if(selectedAudio.isNotEmpty()) groups.add(selectedAudio)
-        jobs=groups.map { group ->
-            viewModelScope.launch(start=CoroutineStart.LAZY) {
+        if(selectedAudio.isNotEmpty())groups.add(selectedAudio)
+        jobs=groups.map{group->
+            viewModelScope.launch(start=CoroutineStart.LAZY){
                 val lastUi=mutableMapOf<Instrument,Long>()
-                try {
-                    val source=if(group.any{it in audio}) AudioEngine.observe(group) else engine.observe(group.first())
-                    source.collect { s ->
-                        if(token!=generation || _ui.value.state!=SessionState.RECORDING || s.timestampNs<sessionStart)return@collect
-                        val w=writer
-                        if(w!=null)withContext(Dispatchers.IO){w.write(s)}
+                try{
+                    val source=if(group.any{it in audio})AudioEngine.observe(group,sessionSettings)else engine.observe(group.first(),sessionSettings)
+                    source.collect{raw->
+                        if(token!=generation||_ui.value.state!=SessionState.RECORDING||raw.timestampNs<sessionStart)return@collect
+                        val s=sessionSettings.calibrate(raw)
+                        // Bounded queue applies backpressure. Hardware buffer sequence gaps remain observable.
+                        queue?.send(WriteCommand.Sample(s))
                         if(token!=generation)return@collect
                         val i=s.instrument
                         val m=metrics.getOrPut(i){StreamMetrics()}
                         val graph=graphs.getOrPut(i){ArrayDeque()}
                         val y=if(s.values.size==3)Dsp.magnitude(s.values)else s.values.first()
                         m.accept(s.sequence,s.timestampNs,if(i==Instrument.AUDIO_SPECTRUM)null else y.toDouble())
-                        if(i==Instrument.AUDIO_SPECTRUM){graph.clear();graph.addAll(s.values)}
-                        else {graph.addLast(y);if(graph.size>180)graph.removeFirst()}
+                        if(i!=Instrument.AUDIO_SPECTRUM){graph.addLast(y);if(graph.size>180)graph.removeFirst()}
                         val previous=lastUi[i]
-                        if(previous==null || s.timestampNs-previous>=66_000_000L){
+                        if(previous==null||s.timestampNs-previous>=66_000_000L){
                             lastUi[i]=s.timestampNs
-                            _ui.update{it.copy(readings=it.readings+(i to Reading(s.values,graph.toList(),m.count,m.rate(),s.quality,m.dropped,m.statistics(),s.audioSampleRateHz,s.clipped,s.timestampEstimated)))}
+                            if(i==Instrument.AUDIO_SPECTRUM){
+                                graph.clear()
+                                // Limit rendered points; retain full-resolution values in binary storage and peak analysis.
+                                graph.addAll(compressSpectrum(s.values,256))
+                                heat.addLast(compressSpectrum(s.values,64))
+                                if(heat.size>48)heat.removeFirst()
+                            }
+                            _ui.update{it.copy(readings=it.readings+(i to Reading(s.values,graph.toList(),m.count,m.rate(),s.quality,m.dropped,m.statistics(),s.audioSampleRateHz,s.clipped,s.timestampEstimated,if(i==Instrument.AUDIO_SPECTRUM)heat.toList()else emptyList())))}
                         }
                     }
                 }catch(e:CancellationException){throw e}
@@ -81,45 +168,62 @@ class PocketLabViewModel(app: Application): AndroidViewModel(app) {
         }
         jobs.forEach{it.start()}
     }
+    private fun compressSpectrum(values:List<Float>,limit:Int):List<Float>{
+        if(values.size<=limit)return values.toList()
+        return List(limit){i->
+            val first=i*values.size/limit;val end=(i+1)*values.size/limit
+            var max=Float.NEGATIVE_INFINITY
+            for(k in first until end)max=maxOf(max,values[k])
+            max
+        }
+    }
     fun pause(){
         if(_ui.value.state!=SessionState.RECORDING)return
         generation++;val pending=jobs;jobs=emptyList()
         _ui.update{it.copy(state=SessionState.PAUSED,transitioning=true)}
         pending.forEach{it.cancel()}
-        transition=viewModelScope.launch{
-            pending.joinAll()
-            _ui.update{it.copy(transitioning=false)}
-        }
+        transition=viewModelScope.launch{pending.joinAll();_ui.update{it.copy(transitioning=false)}}
     }
     fun resume(){
-        if(_ui.value.state!=SessionState.PAUSED || _ui.value.transitioning)return
-        metrics.values.forEach{it.newSegment()};graphs.clear()
+        if(!foreground||_ui.value.state!=SessionState.PAUSED||_ui.value.transitioning)return
+        metrics.values.forEach{it.newSegment()};graphs.clear();heat.clear()
         _ui.update{it.copy(transitioning=true)}
         transition=viewModelScope.launch{
-            try {
-                withContext(Dispatchers.IO){writer?.newSegment()}
+            try{
+                queue?.send(WriteCommand.Segment)
                 if(_ui.value.state==SessionState.PAUSED){
-                    _ui.update{it.copy(state=SessionState.RECORDING,transitioning=false)};subscribe()
+                    _ui.update{it.copy(state=if(foreground)SessionState.RECORDING else SessionState.PAUSED,transitioning=false)}
+                    if(foreground)subscribe()
                 }
             }catch(e:CancellationException){throw e}
             catch(e:Exception){_ui.update{it.copy(error=e.message,transitioning=false)};stop(false)}
         }
     }
     fun stop(success:Boolean=true){
-        if(_ui.value.state !in setOf(SessionState.RECORDING,SessionState.PAUSED,SessionState.PREPARING))return
-        if(_ui.value.state==SessionState.PREPARING)return
+        if(_ui.value.state !in setOf(SessionState.RECORDING,SessionState.PAUSED))return
         generation++;val pending=jobs;jobs=emptyList();pending.forEach{it.cancel()}
         val prior=transition
+        val elapsed=SystemClock.elapsedRealtimeNanos()-sessionStart
         _ui.update{it.copy(state=SessionState.STOPPING,transitioning=false)}
         transition=viewModelScope.launch{
             prior?.join();pending.joinAll()
-            val w=writer;writer=null
             _ui.update{it.copy(state=SessionState.SAVING)}
-            val result=withContext(Dispatchers.IO){runCatching{w?.finish(SystemClock.elapsedRealtimeNanos()-sessionStart,success)}}
-            _history.value=withContext(Dispatchers.IO){store.list()}
-            _ui.update{it.copy(state=if(success && result.isSuccess)SessionState.COMPLETED else SessionState.ERROR,error=result.exceptionOrNull()?.message?:it.error)}
+            val q=queue;val a=actor;val result=actorResult
+            val sendError=try{q?.send(WriteCommand.Finish(elapsed,success));null}catch(e:CancellationException){if(!currentCoroutineContext().isActive)throw e;e}catch(e:Exception){e}
+            q?.close();a?.join()
+            val failure=result?.await()?:sendError
+            queue=null;actor=null;actorResult=null
+            val listResult=withContext(Dispatchers.IO){runCatching{store.list()}}
+            listResult.onSuccess{_history.value=it}
+            _ui.update{it.copy(state=if(success&&failure==null)SessionState.COMPLETED else SessionState.ERROR,error=failure?.message?:listResult.exceptionOrNull()?.message?:it.error)}
         }
     }
-    fun export(id:String,out:OutputStream){viewModelScope.launch{withContext(Dispatchers.IO){runCatching{out.use{store.export(id,it)}}}.onFailure{e->_ui.update{it.copy(error="E007 "+e.message)}}}}
-    override fun onCleared(){jobs.forEach{it.cancel()};runCatching{writer?.close()};super.onCleared()}
+    fun export(id:String,out:OutputStream){
+        viewModelScope.launch{
+            try{withContext(Dispatchers.IO){out.use{store.export(id,it)}}}
+            catch(e:CancellationException){throw e}
+            catch(e:Exception){_ui.update{it.copy(error="E007 "+e.message)}}
+        }
+    }
+    override fun onCleared(){jobs.forEach{it.cancel()};queue?.cancel();super.onCleared()}
 }

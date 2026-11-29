@@ -1,18 +1,7 @@
-# Arquitectura alpha
+# Alpha03 architecture
 
-La especificación PocketLab PRD/SRS 1.0 es la fuente de alcance. La primera implementación se divide en core:domain (Kotlin JVM, contratos y DSP) y app (adaptadores Android, persistencia, ViewModel y Compose). Los adaptadores dependen del dominio, no al revés.
+Kotlin JVM domain + Android app. SensorManager and AudioRecord adapters feed StateFlow and a single bounded writer channel. Writer runs on IO and receives ordered samples, segment boundaries and finalization. Backpressure can cause hardware queue loss; observed source sequence gaps are counted, but unobserved terminal drops cannot be guaranteed. FFT plans precompute coefficients, reuse work buffers and display a bounded reduction; source spectrum is stored at configured resolution.
 
-SensorManager → callbackFlow con buffer de 1024 → ViewModel → grabación CSV en IO + StateFlow limitado a ~15 Hz → Compose Canvas.
-AudioRecord → bloques PCM16 mono → DSP → Flow → mismo pipeline.
+Room indexes session manifests and stores per-instrument manual offsets; DataStore holds FFT size/window, pressure and SPL reference. A session snapshots its configuration. Room index is rebuilt from source files. PLB v1 header: ASCII PLAB, uint16 LE version, uint16 LE dimensions, int32 LE metadata length and UTF-8 metadata. Blocks: int32 LE payload length, int32 LE record count, payload, uint32 LE CRC32 over payload. Records: int64 LE relative ns, int64 LE sequence, uint8 quality ordinal, float32 LE values. Recovery stops at first damaged block and truncates its tail for incomplete sessions. Invalid headers are reported and preserved. CSV derived from verified blocks at export. Older CSV sessions stay unchanged. A manifest records session settings, aggregate audio flags and counts.
 
-El reloj monotónico de SensorEvent y elapsedRealtimeNanos establece el inicio de sesión. El audio alpha02 correlaciona el centro de ventana con AudioTimestamp BOOTTIME cuando es plausible, y marca fallback estimado. No se certifica precisión temporal sin prueba física. Los datos no se interpolan. La escritura periódica reduce la pérdida ante interrupciones, pero no garantiza recuperación íntegra.
-
-## Formato transitorio
-Carpeta privada sessions/UUID, CSV por instrumento con timestamp_ns relativo, sensor_id, sequence, quality y v0...vN. manifest.json contiene schemaVersion 2, sessionId, nombre, duración, estado completo, estadísticas y descripción de streams actualizadas aproximadamente cada cinco segundos cuando llegan muestras. ZIP preserva archivos tal como se guardaron. La secuencia exportada es continua por instrumento; source_sequence se reinicia por segmento. Se contabilizan huecos observados, no pérdidas terminales ni muestras nunca entregadas por el sistema. La versión PLB de la PRD sigue pendiente.
-
-## Decisiones
-- Dos módulos iniciales para reducir complejidad, no la modularización final.
-- SDK 35 y Gradle 8.9 fijados para una primera compilación; verificar requisitos vigentes de Play.
-- Sin permisos de red ni captura de audio PCM persistente.
-- Sin foreground service en esta etapa; adquisición pausada al salir de la actividad.
-- No agregar dependencias ni funciones de la versión Pro hasta validación.
+Sensor timestamps use elapsedRealtimeNanos; audio uses BOOTTIME when plausible and labels estimated fallback. Foreground-only acquisition; orientation recreation is retained, leaving foreground pauses acquisition. Calibration offsets are user-supplied, not certified. Android 10+ minSdk 29, optional hardware and no network permissions.

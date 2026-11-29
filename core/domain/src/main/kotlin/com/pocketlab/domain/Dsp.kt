@@ -29,32 +29,42 @@ object Dsp {
         return peak.toDouble() * sampleRate / (2 * (spectrum.size - 1))
     }
     enum class Window { HANN, HAMMING, RECTANGULAR }
-    fun spectrum(samples: DoubleArray, window: Window = Window.HANN): DoubleArray {
-        val n = samples.size
-        require(n >= 4 && (n and (n - 1)) == 0 && samples.all { it.isFinite() })
-        val re = DoubleArray(n); val im = DoubleArray(n)
-        var j = 0; var gain = 0.0
-        for (i in 0 until n) {
-            val a = 2 * PI * i / (n - 1)
-            val w = when(window) { Window.HANN -> 0.5 - 0.5*cos(a); Window.HAMMING -> 0.54 - 0.46*cos(a); Window.RECTANGULAR -> 1.0 }
-            gain += w; re[j] = samples[i] * w
-            var bit = n shr 1
-            while (bit > 0 && (j and bit) != 0) { j = j xor bit; bit = bit shr 1 }
-            j = j xor bit
+    fun spectrum(samples: DoubleArray, window: Window = Window.HANN): DoubleArray =
+        FftPlan(samples.size, window).spectrum(samples)
+
+    /** One plan per audio stream; reusable buffers and precomputed window/twiddle coefficients. */
+    class FftPlan(private val n:Int, window:Window=Window.HANN) {
+        init { require(n >= 4 && n <= 8192 && (n and (n-1)) == 0) }
+        private val weights=DoubleArray(n){i->
+            val a=2*PI*i/(n-1)
+            when(window){Window.HANN->0.5-0.5*cos(a);Window.HAMMING->0.54-0.46*cos(a);Window.RECTANGULAR->1.0}
         }
-        var len = 2
-        while (len <= n) {
-            for (base in 0 until n step len) for (k in 0 until len/2) {
-                val angle = -2 * PI * k / len; val c = cos(angle); val s = sin(angle)
-                val u = base+k; val v = u+len/2
-                val tr = re[v]*c-im[v]*s; val ti = re[v]*s+im[v]*c
-                re[v]=re[u]-tr; im[v]=im[u]-ti; re[u]+=tr; im[u]+=ti
+        private val gain=weights.sum()
+        private val bits=Integer.numberOfTrailingZeros(n)
+        private val reverse=IntArray(n){Integer.reverse(it) ushr (32-bits)}
+        private val cosines=DoubleArray(n/2){cos(-2*PI*it/n)}
+        private val sines=DoubleArray(n/2){sin(-2*PI*it/n)}
+        private val re=DoubleArray(n)
+        private val im=DoubleArray(n)
+        fun spectrum(samples:DoubleArray):DoubleArray {
+            require(samples.size==n && samples.all{it.isFinite()})
+            im.fill(0.0)
+            for(i in 0 until n)re[reverse[i]]=samples[i]*weights[i]
+            var len=2
+            while(len<=n){
+                val stride=n/len
+                for(base in 0 until n step len)for(k in 0 until len/2){
+                    val c=cosines[k*stride];val s=sines[k*stride]
+                    val u=base+k;val v=u+len/2
+                    val tr=re[v]*c-im[v]*s;val ti=re[v]*s+im[v]*c
+                    re[v]=re[u]-tr;im[v]=im[u]-ti;re[u]+=tr;im[u]+=ti
+                }
+                len*=2
             }
-            len *= 2
-        }
-        return DoubleArray(n/2+1) { k ->
-            val amplitude = hypot(re[k], im[k]) * (if(k==0 || k==n/2) 1 else 2) / gain.coerceAtLeast(1e-12)
-            20 * log10(amplitude.coerceAtLeast(1e-12))
+            return DoubleArray(n/2+1){k->
+                val amplitude=hypot(re[k],im[k])*(if(k==0||k==n/2)1 else 2)/gain.coerceAtLeast(1e-12)
+                20*log10(amplitude.coerceAtLeast(1e-12))
+            }
         }
     }
 }

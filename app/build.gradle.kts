@@ -1,4 +1,5 @@
 plugins {
+    alias(libs.plugins.kotlin.kapt)
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
@@ -8,16 +9,22 @@ android {
     compileSdk = 35
     defaultConfig {
         applicationId = "com.pocketlab.android"
-        minSdk = 26
+        minSdk = 29
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.0.0-alpha02"
+        versionCode = 3
+        versionName = "1.0.0-alpha03"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildFeatures { compose = true }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
 }
 dependencies {
+    implementation(libs.room.runtime)
+    kapt(libs.room.compiler)
+    implementation(libs.datastore)
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
     implementation(project(":core:domain"))
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.material)

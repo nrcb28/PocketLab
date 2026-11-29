@@ -19,6 +19,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.font.FontFamily
@@ -45,14 +46,16 @@ class MainActivity:ComponentActivity(){
         model=ViewModelProvider(this)[PocketLabViewModel::class.java]
         setContent {MaterialTheme(colorScheme=scheme){PocketLab(model)}}
     }
+    override fun onStart(){super.onStart();if(::model.isInitialized)model.onForeground()}
     override fun onStop(){
         super.onStop()
-        if(!isChangingConfigurations && ::model.isInitialized) model.pause()
+        if(!isChangingConfigurations && ::model.isInitialized) model.onBackground()
     }
     @Composable private fun PocketLab(vm:PocketLabViewModel){
         val ui by vm.ui.collectAsStateWithLifecycle()
         val history by vm.history.collectAsStateWithLifecycle()
         var page by rememberSaveable{mutableIntStateOf(0)}
+        var showSettings by rememberSaveable{mutableStateOf(false)}
         var selectedNames by rememberSaveable{mutableStateOf(arrayListOf<String>())}
         val selected=selectedNames.map{Instrument.valueOf(it)}.toSet()
         var name by rememberSaveable{mutableStateOf("Mi experimento")}
@@ -83,6 +86,7 @@ class MainActivity:ComponentActivity(){
             }else vm.start(set,record,title)
         }
         val busy=ui.state in setOf(SessionState.PREPARING,SessionState.RECORDING,SessionState.PAUSED,SessionState.STOPPING,SessionState.SAVING)
+        val canStart=ui.ready&&!busy&&!ui.transitioning
         Scaffold(containerColor=Bg,bottomBar={
             NavigationBar(containerColor=SurfaceColor){
                 listOf("Inicio","Instrumentos","Studio","Sesiones").forEachIndexed{i,label->
@@ -107,16 +111,18 @@ class MainActivity:ComponentActivity(){
                             Text("${vm.inventory.count{it.available}} / ${vm.inventory.size} instrumentos disponibles",color=Primary)
                             Text("Las mediciones proceden de los sensores físicos. La disponibilidad depende del dispositivo.")
                         }}}
-                        if(ui.readings.isNotEmpty())items(ui.readings.keys.toList()){i->ReadingCard(i,ui.readings[i])}
+                        item{OutlinedButton(onClick={showSettings=!showSettings}){Text(if(showSettings)"Cerrar ajustes" else "Ajustes y calibración")}}
+                        if(showSettings)item{SettingsPanel(ui.settings,canStart,vm.inventory,vm::updateSettings)}
+                        if(ui.readings.isNotEmpty())items(ui.readings.keys.toList()){i->ReadingCard(i,ui.readings[i],ui.settings)}
                         item{Button(onClick={page=1}){Text("Explorar instrumentos")}}
                     }
                     1->{
                         if(focused!=null){
                             item{OutlinedButton(onClick={focusedName=null}){Text("Volver al catálogo")}}
-                            item{ReadingCard(focused,ui.readings[focused])}
+                            item{ReadingCard(focused,ui.readings[focused],ui.settings)}
                             item{Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                                Button(enabled=!busy,onClick={start(setOf(focused),false,focused.label)}){Text("Medir")}
-                                OutlinedButton(enabled=!busy,onClick={start(setOf(focused),true,focused.label)}){Text("Grabar")}
+                                Button(enabled=canStart,onClick={start(setOf(focused),false,focused.label)}){Text("Medir")}
+                                OutlinedButton(enabled=canStart,onClick={start(setOf(focused),true,focused.label)}){Text("Grabar")}
                             }}
                         }else items(vm.inventory){d->
                             Card(onClick={focusedName=d.instrument.name},enabled=d.available,colors=CardDefaults.cardColors(containerColor=SurfaceColor)){
@@ -138,8 +144,8 @@ class MainActivity:ComponentActivity(){
                                 Column(Modifier.weight(1f)){Text(d.instrument.label);Text(if(d.available)d.instrument.unit else "No disponible",color=if(d.available)Secondary else Warning)}
                             }
                         }
-                        item{Button(enabled=!busy && selected.isNotEmpty(),onClick={start(selected,true,name)},modifier=Modifier.fillMaxWidth()){Text("Iniciar experimento")}}
-                        items(ui.readings.keys.toList()){i->ReadingCard(i,ui.readings[i])}
+                        item{Button(enabled=canStart && selected.isNotEmpty(),onClick={start(selected,true,name)},modifier=Modifier.fillMaxWidth()){Text("Iniciar experimento")}}
+                        items(ui.readings.keys.toList()){i->ReadingCard(i,ui.readings[i],ui.settings)}
                     }
                     3->{
                         if(history.isEmpty())item{Text("Todavía no hay sesiones guardadas. Crea una en Studio.")}
@@ -177,7 +183,7 @@ class MainActivity:ComponentActivity(){
         }
     }
 }
-@Composable private fun ReadingCard(i:Instrument,r:Reading?){
+@Composable private fun ReadingCard(i:Instrument,r:Reading?,settings:AcquisitionSettings){
     Card(colors=CardDefaults.cardColors(containerColor=SurfaceColor)){
         Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
             Text(i.label,style=MaterialTheme.typography.titleLarge)
@@ -191,14 +197,19 @@ class MainActivity:ComponentActivity(){
             r.audioRate?.let { fs -> Text("PCM: "+fs+" Hz"+if(r.estimated)" · tiempo estimado" else " · reloj de audio") }
             if(r.clipped)Text("Saturación digital detectada",color=Warning)
             Plot(r.graph)
-            if(i==Instrument.AUDIO_LEVEL)Text("dBFS digital; no equivale a dB SPL sin calibración externa.",color=Warning)
+            if(i==Instrument.AUDIO_LEVEL){
+                val offset=settings.splOffset
+                if(offset!=null)Text(String.format(Locale.ROOT,"SPL estimado: %.1f dB (referencia externa)",shown+offset),color=Warning)
+                else Text("dBFS digital; no equivale a dB SPL sin calibración externa.",color=Warning)
+            }
             if(i==Instrument.AUDIO_SPECTRUM){
                 val peak=r.audioRate?.let{Dsp.dominantFrequency(r.values,it)}
                 Text(peak?.let{String.format(Locale.ROOT,"Pico dominante: %.1f Hz",it)}?:"Sin pico identificable")
-                Text("FFT 1024 · Hann · 50 % solapamiento · 0 a "+(r.audioRate?.div(2)?:"?")+" Hz. No calibrado.")
+                Text("FFT "+(2*(r.values.size-1))+" · "+settings.window.name+" · 50 % solapamiento · 0 a "+(r.audioRate?.div(2)?:"?")+" Hz.")
+                if(r.spectrogram.isNotEmpty()){Text("Espectrograma · frecuencia horizontal · tiempo vertical",style=MaterialTheme.typography.bodySmall);Spectrogram(r.spectrogram)}
             }
             if(i==Instrument.ACCELEROMETER)Text("Incluye gravedad. Para aceleración lineal utiliza el vibrómetro.")
-            if(i==Instrument.ALTITUDE)Text("Referencia: 1013.25 hPa. Altitud aproximada; depende de la meteorología.")
+            if(i==Instrument.ALTITUDE)Text("Referencia: "+settings.pressureReference+" hPa. Altitud aproximada; depende de la meteorología.")
             if(i==Instrument.MAGNETOMETER)Text("Campo magnético local; no es un detector universal de radiación.")
         }
     }
@@ -211,5 +222,73 @@ class MainActivity:ComponentActivity(){
         val lo=points.minOrNull()!!;val hi=points.maxOrNull()!!;val range=(hi-lo).coerceAtLeast(0.001f)
         fun pos(index:Int)=Offset(index*size.width/(points.size-1),if(hi==lo) size.height/2 else size.height-(points[index]-lo)/range*(size.height-8f)-4f)
         for(index in 1 until points.size)drawLine(Primary,pos(index-1),pos(index),2f,StrokeCap.Round)
+    }
+}
+
+@Composable private fun SettingsPanel(cfg:AcquisitionSettings,enabled:Boolean,inventory:List<SensorDescriptor>,save:(AcquisitionSettings)->Unit){
+    var size by remember(cfg){mutableIntStateOf(cfg.fftSize)}
+    var window by remember(cfg){mutableStateOf(cfg.window)}
+    var pressure by remember(cfg){mutableStateOf(cfg.pressureReference.toString())}
+    var spl by remember(cfg){mutableStateOf(cfg.splOffset?.toString()?:"")}
+    var selected by remember{mutableStateOf(Instrument.ACCELEROMETER)}
+    var offsets by remember(cfg,selected){mutableStateOf(cfg.offsets[selected]?.joinToString(",")?:"")}
+    var problem by remember{mutableStateOf<String?>(null)}
+    val calibratable=inventory.filter{it.available&&it.instrument !in setOf(Instrument.AUDIO_LEVEL,Instrument.AUDIO_SPECTRUM,Instrument.COMPASS,Instrument.ALTITUDE)}.map{it.instrument}
+    Card(colors=CardDefaults.cardColors(containerColor=SurfaceColor)){
+        Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+            Text("Adquisición y calibración",style=MaterialTheme.typography.titleLarge)
+            Text("Tamaño FFT")
+            listOf(listOf(1024,2048),listOf(4096,8192)).forEach{row->
+                Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                    row.forEach{n->FilterChip(selected=size==n,onClick={size=n},enabled=enabled,label={Text(n.toString())})}
+                }
+            }
+            Text("Ventana")
+            Dsp.Window.entries.forEach{w->FilterChip(selected=window==w,onClick={window=w},enabled=enabled,label={Text(w.name)})}
+            OutlinedTextField(pressure,{pressure=it},label={Text("Presión de referencia (hPa)")},enabled=enabled,singleLine=true,modifier=Modifier.fillMaxWidth())
+            OutlinedTextField(spl,{spl=it},label={Text("Offset SPL externo (dB, opcional)")},enabled=enabled,singleLine=true,modifier=Modifier.fillMaxWidth())
+            Text("SPL requiere referencia externa conocida; no es una medición certificada.",color=Warning)
+            Button(enabled=enabled,onClick={
+                runCatching{
+                    val ref=pressure.toDoubleOrNull()?:error("Presión no válida")
+                    val offset=if(spl.isBlank())null else spl.toDoubleOrNull()?:error("Offset SPL no válido")
+                    cfg.copy(fftSize=size,window=window,pressureReference=ref,splOffset=offset)
+                }.onSuccess{problem=null;save(it)}.onFailure{problem=it.message?:"Configuración inválida"}
+            }){Text("Guardar adquisición")}
+            HorizontalDivider()
+            Text("Corrección manual de sensores")
+            Text("Introduce los offsets de referencia separados por coma; se restan a los valores físicos. Deja vacío para eliminar el perfil.")
+            calibratable.forEach{i->
+                FilterChip(selected=selected==i,onClick={selected=i},enabled=enabled,label={Text(i.label)})
+            }
+            if(selected in calibratable){
+                OutlinedTextField(offsets,{offsets=it},label={Text(selected.label+" · "+selected.dimensions+" valores")},singleLine=true,enabled=enabled,modifier=Modifier.fillMaxWidth())
+                Button(enabled=enabled,onClick={
+                    runCatching{
+                        val all=cfg.offsets.toMutableMap()
+                        if(offsets.isBlank())all.remove(selected)else all[selected]=offsets.split(",").map{it.trim().toFloat()}
+                        cfg.copy(offsets=all)
+                    }.onSuccess{problem=null;save(it)}.onFailure{problem=it.message?:"Calibración inválida"}
+                }){Text("Guardar perfil")}
+            }
+            problem?.let{Text(it,color=ErrorColor)}
+        }
+    }
+}
+
+@Composable private fun Spectrogram(rows:List<List<Float>>){
+    Canvas(Modifier.fillMaxWidth().height(150.dp)){
+        if(rows.isEmpty())return@Canvas
+        val h=size.height/48
+        rows.forEachIndexed{r,bins->
+            if(bins.isNotEmpty()){
+                val w=size.width/bins.size
+                bins.forEachIndexed{c,v->
+                    val t=((v+100f)/100f).coerceIn(0f,1f)
+                    val color=Color(red=t,green=t*t,blue=(0.2f+0.65f*t)*(1f-t),alpha=1f)
+                    drawRect(color,Offset(c*w,(48-rows.size+r)*h),Size(w+0.5f,h+0.5f))
+                }
+            }
+        }
     }
 }

@@ -11,9 +11,11 @@ import kotlin.math.abs
 object AudioEngine {
     /** One microphone for both instruments; 50% overlap, actual sample rate in each event. */
     @SuppressLint("MissingPermission")
-    fun observe(instruments: Set<Instrument>): Flow<SensorSample> = flow {
+    fun observe(instruments: Set<Instrument>, settings: AcquisitionSettings = AcquisitionSettings()): Flow<SensorSample> = flow {
         require(instruments.isNotEmpty() && instruments.all { it == Instrument.AUDIO_LEVEL || it == Instrument.AUDIO_SPECTRUM })
-        val n = 1024
+        val n = settings.fftSize
+        val fft = if (Instrument.AUDIO_SPECTRUM in instruments) Dsp.FftPlan(n,settings.window) else null
+        val pcm = DoubleArray(n)
         val hop = n / 2
         fun open(fs: Int): AudioRecord? {
             val min = AudioRecord.getMinBufferSize(fs, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
@@ -46,12 +48,12 @@ object AudioEngine {
                 val estimated = if (hasTimestamp) stamp.nanoTime + ((centerFrame - stamp.framePosition) * 1e9 / rate).toLong() else now - (n * 0.5e9 / rate).toLong()
                 val plausible = hasTimestamp && estimated in (now - 2_000_000_000L)..now
                 val time = if (plausible) estimated else now - (n * 0.5e9 / rate).toLong()
-                val pcm = DoubleArray(n) { buffer[it] / 32768.0 }
+                for (i in 0 until n) pcm[i] = buffer[i] / 32768.0
                 val clipped = buffer.any { abs(it.toInt()) >= 32767 }
                 if (Instrument.AUDIO_LEVEL in instruments)
                     emit(SensorSample(Instrument.AUDIO_LEVEL, time, listOf(Dsp.dbfs(pcm).toFloat()), SampleQuality.UNKNOWN, sequence, rate, clipped, !plausible))
                 if (Instrument.AUDIO_SPECTRUM in instruments)
-                    emit(SensorSample(Instrument.AUDIO_SPECTRUM, time, Dsp.spectrum(pcm).map { it.toFloat() }, SampleQuality.UNKNOWN, sequence, rate, clipped, !plausible))
+                    emit(SensorSample(Instrument.AUDIO_SPECTRUM, time, requireNotNull(fft).spectrum(pcm).map { it.toFloat() }, SampleQuality.UNKNOWN, sequence, rate, clipped, !plausible))
                 sequence++
                 buffer.copyInto(buffer, 0, hop, n)
                 pos = hop
