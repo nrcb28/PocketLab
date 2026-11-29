@@ -1,4 +1,4 @@
-# PocketLab — 1.0.0-alpha03
+# PocketLab — 1.0.0-alpha04
 
 Laboratorio científico portátil offline, Android nativo. Kotlin, Jetpack Compose, Material 3, StateFlow, Room y DataStore.
 
@@ -10,7 +10,8 @@ Android 10 (API 29) y superiores. compileSdk/targetSdk 35, sin maxSdkVersion. Lo
 - FFT configurable 1024/2048/4096/8192, tres ventanas, 50% de solapamiento, espectrograma acotado y sonómetro simultáneo.
 - Calibración manual de offsets persistente, referencia barométrica editable y SPL estimado solo con referencia externa.
 - Grabación PLB little-endian por bloques con CRC32; recuperación de cola truncada al iniciar; Room para índice y perfiles, DataStore para parámetros.
-- Exportación ZIP con PLB, CSV derivado y JSON. Las sesiones CSV anteriores se conservan.
+- Análisis local de sesiones con envolvente mínimo/máximo, estadísticas, búsqueda y eliminación confirmada.
+- Exportación ZIP con PLB, CSV derivado, JSON y advertencias de integridad. Las sesiones CSV anteriores se conservan.
 - Una sola cola de escritura IO con capacidad 512; FFT con coeficientes y buffers reutilizados; gráficas reducidas sin reducir la resolución de archivos.
 
 ## Compilación
@@ -22,6 +23,6 @@ gradle :app:bundleRelease
 Generar wrapper local con `gradle wrapper --gradle-version 8.9`. CI en GitHub Actions. AAB de publicación requiere firma y revisión de requisitos Play.
 
 ## Límites
-Alpha no certificada; compilación e instrumentación pendientes de resultados de CI. No se garantiza precisión metrológica, rendimiento, sesiones de 60 minutos ni compatibilidad de cada ROM. Solo adquisición en primer plano. Recuperación preserva bloques completos, no datos todavía en memoria. Las calibraciones son manuales y no certificadas. Espectrograma es una vista reducida. PLB guarda calidad, tiempo y valores; banderas de audio agregadas en el manifiesto. Pendientes: validación física, perfiles avanzados, análisis de sesiones, Hilt y modularización completa, inglés y accesibilidad integral. No incluye GPS, colorímetro, Wi-Fi, BLE o Pro.
+Alpha no certificada; compilación e instrumentación pendientes de resultados de CI. No se garantiza precisión metrológica, rendimiento, sesiones de 60 minutos ni compatibilidad de cada ROM. Solo adquisición en primer plano. Recuperación preserva bloques completos, no datos todavía en memoria. Las calibraciones son manuales y no certificadas. Espectrograma es una vista reducida. PLB guarda calidad, tiempo y valores; banderas de audio agregadas en el manifiesto. Pendientes: validación física, perfiles avanzados, reproducción interactiva de sesiones, Hilt y modularización completa, inglés y accesibilidad integral. No incluye GPS, colorímetro, Wi-Fi, BLE o Pro.
 
 [Arquitectura](docs/architecture/overview.md) · [Pruebas](docs/testing/acceptance.md) · [Cambios](CHANGELOG.md) · [Privacidad](docs/privacy.md).

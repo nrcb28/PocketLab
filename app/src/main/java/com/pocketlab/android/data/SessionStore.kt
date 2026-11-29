@@ -2,6 +2,8 @@ package com.pocketlab.android.data
 
 import android.content.Context
 import android.os.SystemClock
+import android.os.StatFs
+import android.util.AtomicFile
 import com.pocketlab.domain.*
 import java.io.*
 import java.util.UUID
@@ -13,16 +15,68 @@ class SessionStore(context: Context) {
     private val root=File(context.filesDir,"sessions").apply{mkdirs()}
     private val db=LabDatabase.get(context)
     data class Saved(val id:String,val title:String,val complete:Boolean,val sampleCount:Long=0)
-    private fun meta(dir:File)=runCatching{JSONObject(File(dir,"manifest.json").readText())}.getOrNull()
+    data class StreamSummary(val name:String,val unit:String,val count:Long,val stats:SignalStatistics?,val buckets:List<Timeline.Bucket>,val damaged:Boolean,val spectrum:Boolean)
+    data class SessionDetail(val id:String,val title:String,val complete:Boolean,val durationNs:Long,val streams:List<StreamSummary>)
+    private fun directory(id:String):File{
+        require(UUID.fromString(id).toString()==id)
+        return File(root,id).also{require(it.isDirectory)}
+    }
+    fun detail(id:String,checkCancelled:()->Unit={}):SessionDetail{
+        val dir=directory(id)
+        val m=meta(dir)
+        val files=dir.listFiles().orEmpty().filter{it.extension=="plb"||it.extension=="csv"}.sortedBy{it.name}
+        val summaries=files.map{file->
+            val instrument=runCatching{Instrument.valueOf(file.nameWithoutExtension.uppercase(java.util.Locale.ROOT))}.getOrNull()
+            val spectrum=instrument==Instrument.AUDIO_SPECTRUM
+            val timeline=Timeline()
+            val metrics=StreamMetrics()
+            var damaged=false
+            var count=0L
+            fun add(time:Long,values:FloatArray){
+                if(count%256L==0L)checkCancelled()
+                count++
+                val v=if(spectrum)values.maxOrNull() else if(values.size==3)kotlin.math.sqrt(values.sumOf{it.toDouble()*it}).toFloat() else values.firstOrNull()
+                if(v!=null&&v.isFinite()){timeline.accept(time,v);metrics.accept(count-1,time,v.toDouble())}
+            }
+            if(file.extension=="plb"){
+                try{
+                    val scan=file.inputStream().use{Plb.scan(it){r->add(r.timestampNs,r.values)}}
+                    damaged=scan.damaged
+                }catch(e:IllegalArgumentException){damaged=true}
+                catch(e:EOFException){damaged=true}
+            }else{
+                file.bufferedReader().use{reader->
+                    val names=reader.readLine()?.split(",").orEmpty()
+                    val timeIndex=names.indexOf("timestamp_ns")
+                    val valueIndices=names.indices.filter{names[it].matches(Regex("v[0-9]+"))}
+                    if(timeIndex<0||valueIndices.isEmpty())damaged=true
+                    else reader.forEachLine{line->
+                        checkCancelled()
+                        val parts=line.split(",")
+                        val time=parts.getOrNull(timeIndex)?.toLongOrNull()
+                        val values=valueIndices.map{parts.getOrNull(it)?.toFloatOrNull()}
+                        if(time==null||time<0||values.any{it==null||!it.isFinite()})damaged=true
+                        else add(time,values.map{it!!}.toFloatArray())
+                    }
+                }
+            }
+            StreamSummary(instrument?.label?:file.nameWithoutExtension,instrument?.unit?:"",count,metrics.statistics(),timeline.buckets(),damaged,spectrum)
+        }
+        val duration=maxOf(m?.optLong("durationNs")?:0,summaries.maxOfOrNull{it.buckets.lastOrNull()?.endNs?:0}?:0)
+        return SessionDetail(id,m?.optString("name")?.takeIf{it.isNotBlank()}?:id,m?.optBoolean("complete")==true,duration,summaries)
+    }
+    fun delete(id:String){check(directory(id).deleteRecursively()){"No se pudo eliminar la sesión"}}
+    private fun meta(dir:File)=runCatching{JSONObject(AtomicFile(File(dir,"manifest.json")).readFully().toString(Charsets.UTF_8))}.getOrNull()
     private fun saveMeta(dir:File,value:JSONObject){
-        val tmp=File(dir,"manifest.json.tmp")
-        tmp.writeText(value.toString(2));check(tmp.renameTo(File(dir,"manifest.json"))){"E005 No se puede escribir manifiesto"}
+        val atomic=AtomicFile(File(dir,"manifest.json"))
+        val out=atomic.startWrite()
+        try{out.write(value.toString(2).toByteArray(Charsets.UTF_8));atomic.finishWrite(out)}catch(e:Exception){atomic.failWrite(out);throw e}
     }
     /** Startup only, before allowing a new recording. Preserve legacy CSV sessions. */
     fun recover(){
         root.listFiles().orEmpty().filter{it.isDirectory}.forEach{dir->
             val m=meta(dir)?:JSONObject().put("sessionId",dir.name).put("name",dir.name)
-            if(m.optBoolean("complete"))return@forEach
+            if(m.optBoolean("complete")||m.optBoolean("recovered"))return@forEach
             val bins=dir.listFiles().orEmpty().filter{it.extension=="plb"}
             if(bins.isEmpty())return@forEach
             var total=0L;var duration=0L
@@ -35,6 +89,7 @@ class SessionStore(context: Context) {
                     recovered.put(JSONObject().put("file",file.name).put("sampleCount",scan.records).put("truncated",scan.damaged))
                 }.onFailure{recovered.put(JSONObject().put("file",file.name).put("error","Invalid or unreadable header"))}
             }
+            m.remove("streams")
             saveMeta(dir,m.put("complete",false).put("recovered",true).put("sampleCount",total).put("durationNs",maxOf(m.optLong("durationNs"),duration)).put("recoveredStreams",recovered))
         }
     }
@@ -54,23 +109,28 @@ class SessionStore(context: Context) {
         require(UUID.fromString(id).toString()==id)
         val dir=File(root,id);require(dir.isDirectory)
         ZipOutputStream(out).use{zip->
-            dir.listFiles().orEmpty().filter{it.isFile&&!it.name.endsWith(".tmp")}.sortedBy{it.name}.forEach{file->
+            val files=dir.listFiles().orEmpty().filter{it.isFile&&!it.name.endsWith(".tmp")&&!it.name.endsWith(".bak")&&!it.name.endsWith(".new")}.sortedBy{it.name}
+            val warnings=mutableListOf<String>()
+            files.forEach{file->
                 zip.putNextEntry(ZipEntry(file.name));file.inputStream().use{it.copyTo(zip)};zip.closeEntry()
-                if(file.extension=="plb"){
+                if(file.extension=="plb"&&files.none{it.name==file.nameWithoutExtension+".csv"}){
                     zip.putNextEntry(ZipEntry(file.nameWithoutExtension+".csv"))
                     val writer=OutputStreamWriter(zip,Charsets.UTF_8).buffered(64*1024)
                     var header=false
                     try{
-                        file.inputStream().use{input->Plb.scan(input){r->
+                        val scan=file.inputStream().use{input->Plb.scan(input){r->
                             if(!header){writer.write("timestamp_ns,sequence,quality,"+r.values.indices.joinToString(","){"v"+it}+"\n");header=true}
                             writer.write(r.timestampNs.toString());writer.write(",");writer.write(r.sequence.toString());writer.write(",");writer.write(r.quality.name)
                             r.values.forEach{v->writer.write(",");writer.write(v.toString())};writer.newLine()
                         }}
-                    }catch(e:IllegalArgumentException){writer.write("# invalid PLB header\n")}
-                    catch(e:EOFException){writer.write("# incomplete PLB header\n")}
+                        if(scan.damaged)warnings.add(file.name+": damaged tail omitted from CSV")
+                        if(!header)writer.write("timestamp_ns,sequence,quality,"+(0 until scan.header.dimensions).joinToString(","){"v"+it}+"\n")
+                    }catch(e:IllegalArgumentException){warnings.add(file.name+": invalid PLB header")}
+                    catch(e:EOFException){warnings.add(file.name+": incomplete PLB header")}
                     writer.flush();zip.closeEntry()
                 }
             }
+            if(warnings.isNotEmpty()){zip.putNextEntry(ZipEntry("pocketlab-export-warnings.txt"));zip.write(warnings.joinToString("\n").toByteArray(Charsets.UTF_8));zip.closeEntry()}
         }
     }
     class Writer(private val dir:File,private val title:String,private val startNs:Long,private val settings:AcquisitionSettings):Closeable{
@@ -81,12 +141,15 @@ class SessionStore(context: Context) {
         private val estimated=mutableSetOf<Instrument>()
         private var lastFlush=SystemClock.elapsedRealtimeNanos()
         private var lastMeta=lastFlush
+        private var lastSpaceCheck=lastFlush
         private var duration=0L
         private var closed=false
         init{manifest(false)}
         fun newSegment(){metrics.values.forEach{it.newSegment()}}
         fun write(s:SensorSample){
             check(!closed);if(s.timestampNs<startNs)return
+            val previousRate=rates[s.instrument]
+            check(previousRate==null||s.audioSampleRateHz==previousRate){"E006 La frecuencia PCM cambió; sesión finalizada para preservar el eje de frecuencia"}
             val m=metrics.getOrPut(s.instrument){StreamMetrics()}
             val output=outputs.getOrPut(s.instrument){
                 val json=JSONObject().put("sensorId",s.instrument.name).put("unit",s.instrument.unit).put("audioSampleRateHz",s.audioSampleRateHz?:JSONObject.NULL)
@@ -101,7 +164,8 @@ class SessionStore(context: Context) {
             duration=maxOf(duration,s.timestampNs-startNs)
             val now=SystemClock.elapsedRealtimeNanos()
             if(now-lastFlush>=1_000_000_000L){outputs.values.forEach{it.flush()};lastFlush=now}
-            if(now-lastMeta>=5_000_000_000L){manifest(false);lastMeta=now}
+            if(now-lastSpaceCheck>=2_000_000_000L){check(StatFs(dir.path).availableBytes>=16L*1024*1024){"E005 Espacio insuficiente; reserva de seguridad de 16 MiB"};lastSpaceCheck=now}
+            if(now-lastMeta>=5_000_000_000L){outputs.values.forEach{it.flush()};manifest(false);lastMeta=now}
         }
         private fun manifest(complete:Boolean){
             val streams=org.json.JSONArray()
@@ -114,7 +178,8 @@ class SessionStore(context: Context) {
             settings.offsets.forEach{(i,v)->calibration.put(i.name,org.json.JSONArray(v))}
             val config=JSONObject().put("fftSize",settings.fftSize).put("window",settings.window.name).put("pressureReference",settings.pressureReference).put("splOffset",settings.splOffset?:JSONObject.NULL).put("offsets",calibration)
             val meta=JSONObject().put("schemaVersion",3).put("sessionId",dir.name).put("name",title).put("complete",complete).put("durationNs",duration).put("sampleCount",metrics.values.sumOf{it.count}).put("streams",streams).put("settings",config)
-            val tmp=File(dir,"manifest.json.tmp");tmp.writeText(meta.toString(2));check(tmp.renameTo(File(dir,"manifest.json"))){"E005 No se puede escribir manifiesto"}
+            val atomic=AtomicFile(File(dir,"manifest.json"));val out=atomic.startWrite()
+            try{out.write(meta.toString(2).toByteArray(Charsets.UTF_8));atomic.finishWrite(out)}catch(e:Exception){atomic.failWrite(out);throw e}
         }
         fun finish(elapsed:Long,complete:Boolean=true){
             if(closed)return

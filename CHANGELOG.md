@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.0-alpha04
+- Análisis de PLB y CSV anteriores con resumen temporal acotado y preservación de extremos.
+- Búsqueda, detalle y eliminación confirmada de sesiones.
+- Manifiestos atómicos; recuperación única de sesiones incompletas y eliminación de estadísticas obsoletas.
+- Exportación con advertencias sobre archivos dañados; reserva de disco y bloqueo de cambios de tasa PCM en una sesión.
+- Protección contra exportación/análisis concurrente y etiquetas de calibración obsoletas.
+- Pruebas JVM de resumen temporal; validación Android pendiente.
+
+
 ## 1.0.0-alpha03
 - Android 10+ (API 29+), optional sensor declarations, compatibility emulator matrix.
 - PLB storage with CRC32 and incomplete-tail recovery, Room session index and calibration profiles, DataStore settings.

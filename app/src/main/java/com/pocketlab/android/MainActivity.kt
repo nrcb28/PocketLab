@@ -54,6 +54,10 @@ class MainActivity:ComponentActivity(){
     @Composable private fun PocketLab(vm:PocketLabViewModel){
         val ui by vm.ui.collectAsStateWithLifecycle()
         val history by vm.history.collectAsStateWithLifecycle()
+        val detail by vm.detail.collectAsStateWithLifecycle()
+        val fileBusy by vm.fileBusy.collectAsStateWithLifecycle()
+        var deleteId by rememberSaveable{mutableStateOf<String?>(null)}
+        var query by rememberSaveable{mutableStateOf("")}
         var page by rememberSaveable{mutableIntStateOf(0)}
         var showSettings by rememberSaveable{mutableStateOf(false)}
         var selectedNames by rememberSaveable{mutableStateOf(arrayListOf<String>())}
@@ -86,7 +90,8 @@ class MainActivity:ComponentActivity(){
             }else vm.start(set,record,title)
         }
         val busy=ui.state in setOf(SessionState.PREPARING,SessionState.RECORDING,SessionState.PAUSED,SessionState.STOPPING,SessionState.SAVING)
-        val canStart=ui.ready&&!busy&&!ui.transitioning
+        val canStart=ui.ready&&!busy&&!ui.transitioning&&!fileBusy
+        deleteId?.let{id->AlertDialog(onDismissRequest={deleteId=null},title={Text("Eliminar sesión")},text={Text("Se eliminarán los datos locales de forma permanente. Las copias exportadas no se modifican.")},confirmButton={TextButton(onClick={deleteId=null;vm.delete(id)}){Text("Eliminar")}},dismissButton={TextButton(onClick={deleteId=null}){Text("Cancelar")}})}
         Scaffold(containerColor=Bg,bottomBar={
             NavigationBar(containerColor=SurfaceColor){
                 listOf("Inicio","Instrumentos","Studio","Sesiones").forEachIndexed{i,label->
@@ -149,14 +154,19 @@ class MainActivity:ComponentActivity(){
                     }
                     3->{
                         if(history.isEmpty())item{Text("Todavía no hay sesiones guardadas. Crea una en Studio.")}
-                        items(history.filter{!busy || it.complete}){s->
+                        item{OutlinedTextField(query,{query=it},label={Text("Buscar sesiones")},singleLine=true,modifier=Modifier.fillMaxWidth())}
+                        if(fileBusy)item{LinearProgressIndicator(Modifier.fillMaxWidth())}
+                        detail?.let{data->item{SessionDetailCard(data,vm::closeDetail)}}
+                        items(history.filter{(!busy||it.complete)&&it.title.contains(query,ignoreCase=true)},key={it.id}){s->
                             Card(colors=CardDefaults.cardColors(containerColor=SurfaceColor)){
                                 Column(Modifier.fillMaxWidth().padding(16.dp)){
                                     Text(s.title,style=MaterialTheme.typography.titleMedium)
                                     Text(if(s.complete)"Guardada" else "Incompleta · datos parciales",color=if(s.complete)Primary else Warning)
                                     Text(s.id,style=MaterialTheme.typography.bodySmall)
                                     Text("Muestras persistidas: "+s.sampleCount)
-                                    OutlinedButton(onClick={exportId=s.id;export.launch("pocketlab-"+s.id+".zip")}){Text("Exportar CSV + JSON")}
+                                    OutlinedButton(enabled=!fileBusy,onClick={vm.inspect(s.id)}){Text("Analizar sesión")}
+                                    OutlinedButton(enabled=!fileBusy,onClick={exportId=s.id;export.launch("pocketlab-"+s.id+".zip")}){Text("Exportar ZIP")}
+                                    TextButton(enabled=!fileBusy&&!busy,onClick={deleteId=s.id}){Text("Eliminar",color=ErrorColor)}
                                 }
                             }
                         }
@@ -289,6 +299,39 @@ class MainActivity:ComponentActivity(){
                     drawRect(color,Offset(c*w,(48-rows.size+r)*h),Size(w+0.5f,h+0.5f))
                 }
             }
+        }
+    }
+}
+
+@Composable private fun SessionDetailCard(data:com.pocketlab.android.data.SessionStore.SessionDetail,close:()->Unit){
+    Card(colors=CardDefaults.cardColors(containerColor=SurfaceColor)){
+        Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
+            Text(data.title,style=MaterialTheme.typography.titleLarge)
+            Text(String.format(Locale.ROOT,"Duración: %.2f s",data.durationNs/1e9))
+            if(!data.complete)Text("Sesión incompleta: se analizan los datos recuperables.",color=Warning)
+            data.streams.forEach{s->
+                HorizontalDivider()
+                Text(s.name+" · "+s.unit,style=MaterialTheme.typography.titleMedium)
+                Text("Muestras: "+s.count+(if(s.spectrum)" · máximo espectral por ventana" else ""))
+                if(s.damaged)Text("Archivo con datos dañados o incompletos",color=Warning)
+                s.stats?.let{st->Text(String.format(Locale.ROOT,"Mín %.2f · Máx %.2f · Media %.2f · RMS %.2f",st.min,st.max,st.mean,st.rms))}
+                if(s.buckets.isNotEmpty())TimelinePlot(s.buckets,data.durationNs)
+            }
+            OutlinedButton(onClick=close){Text("Cerrar análisis")}
+        }
+    }
+}
+@Composable private fun TimelinePlot(buckets:List<Timeline.Bucket>,duration:Long){
+    val lo=buckets.minOf{it.min};val hi=buckets.maxOf{it.max}
+    Canvas(Modifier.fillMaxWidth().height(120.dp)){
+        val range=(hi-lo).coerceAtLeast(.0001f)
+        val time=duration.coerceAtLeast(1).toDouble()
+        fun y(v:Float)=if(hi==lo)size.height/2 else size.height-(v-lo)/range*size.height
+        buckets.forEach{b->
+            val x=((b.startNs/time)*size.width).toFloat().coerceIn(0f,size.width)
+            val end=((b.endNs/time)*size.width).toFloat().coerceIn(0f,size.width)
+            drawLine(Primary.copy(alpha=.65f),Offset(x,y(b.min)),Offset(x,y(b.max)),2f)
+            drawLine(Primary,Offset(x,y(b.mean.toFloat())),Offset(maxOf(x+1f,end).coerceAtMost(size.width),y(b.mean.toFloat())),2f)
         }
     }
 }

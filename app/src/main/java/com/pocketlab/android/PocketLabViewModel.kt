@@ -48,6 +48,11 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
     private var sessionStart=0L
     private var generation=0L
     private var foreground=true
+    private var detailJob:Job?=null
+    private val _detail=MutableStateFlow<SessionStore.SessionDetail?>(null)
+    val detail=_detail.asStateFlow()
+    private val _fileBusy=MutableStateFlow(false)
+    val fileBusy=_fileBusy.asStateFlow()
     private var sessionSettings=AcquisitionSettings()
     private val metrics=mutableMapOf<Instrument,StreamMetrics>()
     private val graphs=mutableMapOf<Instrument,ArrayDeque<Float>>()
@@ -70,14 +75,14 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
         if(busy()||!_ui.value.ready||_ui.value.transitioning)return
         _ui.update{it.copy(transitioning=true,error=null)}
         viewModelScope.launch{
-            try{settingsStore.save(value);_ui.update{it.copy(settings=value)}}
+            try{settingsStore.save(value);_ui.update{it.copy(settings=value,readings=emptyMap())}}
             catch(e:CancellationException){throw e}
             catch(e:Exception){_ui.update{it.copy(error="E008 "+e.message)}}
             finally{_ui.update{it.copy(transitioning=false)}}
         }
     }
     fun start(instruments:Set<Instrument>,record:Boolean,title:String){
-        if(busy()||!foreground||!_ui.value.ready||_ui.value.transitioning||instruments.isEmpty())return
+        if(_fileBusy.value||busy()||!foreground||!_ui.value.ready||_ui.value.transitioning||instruments.isEmpty())return
         if(instruments.any{i->inventory.none{it.instrument==i&&it.available}}){_ui.update{it.copy(error="E001 Sensor ausente")};return}
         active=instruments.toSet();metrics.clear();graphs.clear();heat.clear()
         sessionSettings=_ui.value.settings
@@ -219,10 +224,34 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
         }
     }
     fun export(id:String,out:OutputStream){
+        if(_fileBusy.value){runCatching{out.close()};return}
+        _fileBusy.value=true
         viewModelScope.launch{
             try{withContext(Dispatchers.IO){out.use{store.export(id,it)}}}
             catch(e:CancellationException){throw e}
             catch(e:Exception){_ui.update{it.copy(error="E007 "+e.message)}}
+            finally{_fileBusy.value=false}
+        }
+    }
+    fun inspect(id:String){
+        if(_fileBusy.value)return
+        _detail.value=null;_fileBusy.value=true
+        detailJob=viewModelScope.launch{
+            try{_detail.value=withContext(Dispatchers.IO){val ctx=currentCoroutineContext();store.detail(id){ctx.ensureActive()}}}
+            catch(e:CancellationException){throw e}
+            catch(e:Exception){_ui.update{it.copy(error="E009 "+e.message)}}
+            finally{_fileBusy.value=false}
+        }
+    }
+    fun closeDetail(){detailJob?.cancel();_detail.value=null}
+    fun delete(id:String){
+        if(_fileBusy.value||busy())return
+        _fileBusy.value=true
+        viewModelScope.launch{
+            try{_history.value=withContext(Dispatchers.IO){store.delete(id);store.list()};_detail.value=null}
+            catch(e:CancellationException){throw e}
+            catch(e:Exception){_ui.update{it.copy(error="E009 "+e.message)}}
+            finally{_fileBusy.value=false}
         }
     }
     override fun onCleared(){jobs.forEach{it.cancel()};queue?.cancel();super.onCleared()}
