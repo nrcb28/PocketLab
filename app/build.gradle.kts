@@ -11,8 +11,8 @@ android {
         applicationId = "com.pocketlab.android"
         minSdk = 29
         targetSdk = 35
-        versionCode = 23
-        versionName = "1.0.0-beta04"
+        versionCode = 24
+        versionName = "1.0.0-beta05"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildFeatures { compose = true }

@@ -39,10 +39,14 @@ class StorageIntegrationTest{
             val bytes=ByteArrayOutputStream()
             store.export(id,bytes)
             val names=mutableSetOf<String>()
+            val digests=mutableMapOf<String,String>()
+            var checksumText=""
             ZipInputStream(bytes.toByteArray().inputStream()).use{zip->
-                while(true){val entry=zip.nextEntry?:break;assertTrue(names.add(entry.name));zip.closeEntry()}
+                while(true){val entry=zip.nextEntry?:break;assertTrue(names.add(entry.name));val data=zip.readBytes();if(entry.name=="SHA256SUMS")checksumText=data.toString(Charsets.UTF_8)else digests[entry.name]=java.security.MessageDigest.getInstance("SHA-256").digest(data).joinToString(""){b->"%02x".format(java.util.Locale.ROOT,b.toInt() and 255)};zip.closeEntry()}
             }
-            assertTrue(names.containsAll(listOf("manifest.json","accelerometer.plb","accelerometer.csv")))
+            assertTrue(names.containsAll(listOf("manifest.json","accelerometer.plb","accelerometer.csv","SHA256SUMS")))
+            assertEquals(digests.size,checksumText.lineSequence().count{it.isNotBlank()})
+            digests.forEach{(name,hash)->assertTrue(checksumText.lineSequence().any{it==hash+"  "+name})}
             val pdf=ByteArrayOutputStream()
             ScientificReport.write(detail,pdf,ctx)
             assertEquals("%PDF",pdf.toByteArray().take(4).toByteArray().toString(Charsets.US_ASCII))

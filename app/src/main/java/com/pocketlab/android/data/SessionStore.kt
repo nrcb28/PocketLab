@@ -7,6 +7,8 @@ import android.util.AtomicFile
 import com.pocketlab.domain.*
 import java.io.*
 import java.util.UUID
+import java.security.MessageDigest
+import java.security.DigestOutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import org.json.JSONObject
@@ -124,13 +126,22 @@ class SessionStore(context: Context) {
     fun export(id:String,out:OutputStream){
         val dir=directory(id)
         ZipOutputStream(out).use{zip->
-            val files=dir.listFiles().orEmpty().filter{it.isFile&&it.canonicalFile.parentFile==dir&& (it.name=="manifest.json"||it.extension in setOf("csv","plb"))}.sortedBy{it.name}
+            val files=dir.listFiles().orEmpty().filter{it.isFile&&it.canonicalFile.parentFile==dir&&it.canonicalFile==it.absoluteFile&& (it.name=="manifest.json"||it.extension in setOf("csv","plb"))}.sortedBy{it.name}
             val warnings=mutableListOf<String>()
+            val checksums=mutableListOf<String>()
+            fun entry(name:String,write:(OutputStream)->Unit){
+                require(name.none{it.isISOControl()}&&name.isNotBlank())
+                val digest=MessageDigest.getInstance("SHA-256")
+                zip.putNextEntry(ZipEntry(name))
+                val sink=DigestOutputStream(zip,digest)
+                write(sink);sink.flush();zip.closeEntry()
+                checksums.add(digest.digest().joinToString(""){b->"%02x".format(java.util.Locale.ROOT,b.toInt() and 255)}+"  "+name)
+            }
             files.forEach{file->
-                zip.putNextEntry(ZipEntry(file.name));file.inputStream().use{it.copyTo(zip)};zip.closeEntry()
+                entry(file.name){sink->file.inputStream().use{it.copyTo(sink)}}
                 if(file.extension=="plb"&&files.none{it.name==file.nameWithoutExtension+".csv"}){
-                    zip.putNextEntry(ZipEntry(file.nameWithoutExtension+".csv"))
-                    val writer=OutputStreamWriter(zip,Charsets.UTF_8).buffered(64*1024)
+                    entry(file.nameWithoutExtension+".csv"){sink->
+                    val writer=OutputStreamWriter(sink,Charsets.UTF_8).buffered(64*1024)
                     var header=false
                     try{
                         val scan=file.inputStream().use{input->Plb.scan(input){r->
@@ -142,10 +153,12 @@ class SessionStore(context: Context) {
                         if(!header)writer.write("timestamp_ns,sequence,quality,"+(0 until scan.header.dimensions).joinToString(","){"v"+it}+"\n")
                     }catch(e:IllegalArgumentException){warnings.add(file.name+": invalid PLB header")}
                     catch(e:EOFException){warnings.add(file.name+": incomplete PLB header")}
-                    writer.flush();zip.closeEntry()
+                    writer.flush()
+                    }
                 }
             }
-            if(warnings.isNotEmpty()){zip.putNextEntry(ZipEntry("pocketlab-export-warnings.txt"));zip.write(warnings.joinToString("\n").toByteArray(Charsets.UTF_8));zip.closeEntry()}
+            if(warnings.isNotEmpty())entry("pocketlab-export-warnings.txt"){it.write(warnings.joinToString("\n").toByteArray(Charsets.UTF_8))}
+            zip.putNextEntry(ZipEntry("SHA256SUMS"));zip.write(checksums.joinToString("\n",postfix="\n").toByteArray(Charsets.UTF_8));zip.closeEntry()
         }
     }
     class Writer(private val dir:File,private val title:String,private val startNs:Long,private val settings:AcquisitionSettings,private val plan:ExperimentPlan,private val requested:Set<Instrument>):Closeable{

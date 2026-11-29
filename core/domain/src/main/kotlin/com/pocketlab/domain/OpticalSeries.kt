@@ -14,11 +14,28 @@ object OpticalSeries {
         val points=mutableListOf<Point>()
         var previous:Point?=null;var distance=0.0;var elapsed=0.0
         for(f in frames){
-            var n=0;var sx=0L;var sy=0L
-            f.gray.forEachIndexed{i,v->if(if(dark)v<=threshold else v>=threshold){n++;sx+=i%f.width;sy+=i/f.width}}
-            // Broad masks and tiny specks are not reliable isolated targets.
-            if(n<3||n>f.gray.size/2){previous=null;continue}
-            val p=Point(f.timeNs,sx.toDouble()/n,sy.toDouble()/n)
+            // Ignore tiny specks; reject ambiguous frames rather than invent a midpoint.
+            val mask=BooleanArray(f.gray.size){if(dark)f.gray[it]<=threshold else f.gray[it]>=threshold}
+            val queue=IntArray(mask.size)
+            var found:Point?=null
+            var ambiguous=false
+            for(i in mask.indices){
+                if(!mask[i])continue
+                var head=0;var tail=1;queue[0]=i;mask[i]=false
+                var sx=0L;var sy=0L
+                while(head<tail){
+                    val j=queue[head++];val x=j%f.width;val y=j/f.width
+                    sx+=x;sy+=y
+                    fun add(k:Int){if(mask[k]){mask[k]=false;queue[tail++]=k}}
+                    if(x>0)add(j-1);if(x<f.width-1)add(j+1)
+                    if(y>0)add(j-f.width);if(y<f.height-1)add(j+f.width)
+                }
+                if(tail<3)continue
+                if(tail>mask.size/2||found!=null){ambiguous=true;break}
+                found=Point(f.timeNs,sx.toDouble()/tail,sy.toDouble()/tail)
+            }
+            val p=found
+            if(ambiguous||p==null){previous=null;continue}
             previous?.let{q->distance+=hypot(p.x-q.x,p.y-q.y);elapsed+=(p.timeNs-q.timeNs)/1e9}
             points.add(p);previous=p
         }
@@ -51,7 +68,7 @@ object OpticalSeries {
     fun wavelength(position:Double,p1:Double,nm1:Double,p2:Double,nm2:Double):Double{
         require(listOf(position,p1,p2,nm1,nm2).all{it.isFinite()}&&p1!=p2&&nm1>0&&nm2>0&&nm1!=nm2)
         require(position in minOf(p1,p2)..maxOf(p1,p2))
-        return nm1+(position-p1)/(p2-p1)*(nm2-nm1)
+        return (nm1+(position-p1)/(p2-p1)*(nm2-nm1)).also{require(it.isFinite()&&it>0)}
     }
     /** Simple polygon in image coordinates; reject crossed/touching nonadjacent edges. */
     fun polygonArea(points:List<ImageMeasurements.Point>,w:Int,h:Int):Double{

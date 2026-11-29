@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.0-beta05 (candidate)
+- Optical tracking rejects multiple sizeable threshold regions and does not bridge missing frames; per-frame CSV export with estimated timestamps, brightness and calibrated image coordinates.
+- Multi-page optical/network PDF reports, bounded content and page count.
+- Session ZIP SHA256SUMS hashes exact archived entries including derived CSV and warnings; excludes symlink entries. Hashes detect accidental modification, not authenticity.
+- Added regression and Android ZIP checksum assertions; CI pending.
+
+
 ## 1.0.0-beta04 (candidate)
 - Local video import, first 120 frames, contrast centroid tracking, estimated speed, apparent low-frequency flicker, manual frame navigation.
 - Polygon area, grayscale/negative/threshold/mean filters, offline QR text (ZXing), two-line externally calibrated spectral profile.

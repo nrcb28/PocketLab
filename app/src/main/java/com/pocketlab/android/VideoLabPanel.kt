@@ -128,6 +128,22 @@ import java.util.Locale
         lines.add("f apparent ≈ "+fmt(lightResult?.frequencyHz)+" Hz")
         lines.drop(2).forEach{Text(it)}
         NetworkPdfExport(lines,enabled&&trackResult!=null&&lightResult!=null,"pocketlab-video-report.pdf")
+        if(trackResult!=null){
+            val csv=remember(frames,trackResult,mm){
+                val byTime=trackResult.points.associateBy{it.timeNs}
+                buildString{
+                    append("frame_index,estimated_timestamp_ns,mean_gray,tracked,x_px,y_px,x_mm,y_mm\n")
+                    frames.forEachIndexed{i,fr->
+                        val pt=byTime[fr.timeNs]
+                        append(i).append(',').append(fr.timeNs).append(',').append(fr.gray.average()).append(',').append(pt!=null).append(',')
+                        append(pt?.x?:"").append(',').append(pt?.y?:"").append(',')
+                        append(pt?.x?.let{x->mm?.let{x*it}?.takeIf{it.isFinite()}}?:"").append(',')
+                        append(pt?.y?.let{y->mm?.let{y*it}?.takeIf{it.isFinite()}}?:"").append('\n')
+                    }
+                }
+            }
+            TextExport("pocketlab-video-series.csv","text/csv",csv,enabled)
+        }
         OutlinedButton(onClick={frames=emptyList();index=0}){Text(stringResource(R.string.tool_reset))}
     }
     if(error)Text(stringResource(R.string.tool_invalid),color=MaterialTheme.colorScheme.error)

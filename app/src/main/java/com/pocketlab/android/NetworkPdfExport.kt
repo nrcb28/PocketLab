@@ -27,13 +27,28 @@ import kotlinx.coroutines.*
                 try{withContext(Dispatchers.IO){
                     val doc=PdfDocument()
                     try{
-                        val page=doc.startPage(PdfDocument.PageInfo.Builder(595,842,1).create())
-                        try{
-                            val paint=TextPaint(Paint.ANTI_ALIAS_FLAG).apply{textSize=12f}
-                            val layout=StaticLayout.Builder.obtain(payload,0,payload.length,paint,505).setAlignment(Layout.Alignment.ALIGN_NORMAL).build()
-                            check(layout.height<740)
-                            page.canvas.translate(45f,45f);layout.draw(page.canvas)
-                        }finally{doc.finishPage(page)}
+                        require(payload.length<=65536)
+                        val paint=TextPaint(Paint.ANTI_ALIAS_FLAG).apply{textSize=12f}
+                        val layout=StaticLayout.Builder.obtain(payload,0,payload.length,paint,505).setAlignment(Layout.Alignment.ALIGN_NORMAL).build()
+                        var first=0;var pageNumber=1
+                        while(first<layout.lineCount){
+                            val top=layout.getLineTop(first)
+                            var end=first+1
+                            while(end<layout.lineCount&&layout.getLineTop(end+1)-top<=730)end++
+                            val bottom=layout.getLineTop(end)
+                            check(bottom-top<=730&&pageNumber<=100)
+                            val page=doc.startPage(PdfDocument.PageInfo.Builder(595,842,pageNumber).create())
+                            try{
+                                val canvas=page.canvas
+                                canvas.save()
+                                canvas.clipRect(45f,45f,550f,45f+(bottom-top))
+                                canvas.translate(45f,45f-top)
+                                layout.draw(canvas)
+                                canvas.restore()
+                                canvas.drawText(pageNumber.toString(),535f,810f,paint)
+                            }finally{doc.finishPage(page)}
+                            first=end;pageNumber++
+                        }
                         val out=context.contentResolver.openOutputStream(uri,"w")?:error("destination")
                         out.use{doc.writeTo(it)}
                     }finally{doc.close()}
@@ -42,6 +57,6 @@ import kotlinx.coroutines.*
             }
         }
     }
-    OutlinedButton(enabled=enabled&&!writing&&pending==null,onClick={pending=lines.joinToString("\n\n");status=null;launcher.launch(filename)}){Text(stringResource(R.string.export_pdf))}
+    OutlinedButton(enabled=enabled&&!writing&&pending==null&&lines.sumOf{it.length+2}<=65536,onClick={pending=lines.joinToString("\n\n");status=null;launcher.launch(filename)}){Text(stringResource(R.string.export_pdf))}
     status?.let{Text(stringResource(it))}
 }
