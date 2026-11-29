@@ -17,7 +17,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 
 @Composable internal fun HelpCard(@StringRes detail:Int, expandedInitially:Boolean=false){
-    var expanded by rememberSaveable(detail){mutableStateOf(expandedInitially)}
+    val advanced=LocalAdvancedMode.current
+    var expanded by rememberSaveable(detail,advanced){mutableStateOf(expandedInitially&&!advanced)}
     Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surfaceVariant)){
         Column(Modifier.padding(12.dp)){
             TextButton(onClick={expanded=!expanded},modifier=Modifier.fillMaxWidth()){

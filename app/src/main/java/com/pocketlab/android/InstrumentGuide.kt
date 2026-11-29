@@ -34,6 +34,8 @@ internal fun Instrument.guideId():Int=when(this){
             Text(stringResource(R.string.sensor_guide),style=MaterialTheme.typography.titleLarge)
             Text(stringResource(instrument.guideId()))
             HelpCard(instrument.stepsId(),true)
+            Text(stringResource(R.string.ux_example),style=MaterialTheme.typography.titleSmall)
+            Text(stringResource(instrument.exampleId()),style=MaterialTheme.typography.bodyMedium)
             HorizontalDivider()
             Text(stringResource(R.string.sensor_unit)+": "+instrument.unit)
             val dimensions=if(instrument==Instrument.AUDIO_SPECTRUM)settings.fftSize/2+1 else instrument.dimensions

@@ -33,13 +33,13 @@ private fun display(value:Double)=String.format(Locale.ROOT,"%.10g",value)
         }
     }
 }
-@Composable internal fun ScienceToolsPanel(enabled:Boolean){
-    var tab by rememberSaveable{mutableIntStateOf(0)}
+@Composable internal fun ScienceToolsPanel(enabled:Boolean,initialTab:Int=0){
+    var tab by rememberSaveable(initialTab){mutableIntStateOf(initialTab.coerceIn(scienceToolLabels.indices))}
     Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(10.dp)){
-        val labels=listOf(R.string.tool_calculator,R.string.tool_converter,R.string.tool_formulas,R.string.tool_stopwatch,R.string.tool_metronome,R.string.wave_generator,R.string.optical_distance,R.string.advanced_statistics,R.string.camera_lab,R.string.camera_inspection,R.string.video_lab,R.string.optical_extra,R.string.camera_controls,R.string.archive_verify).map{stringResource(it)}
+        val labels=scienceToolLabels.map{stringResource(it)}
         Text(stringResource(R.string.ux_science_intro),style=MaterialTheme.typography.bodyMedium)
         Choice(tab.coerceIn(labels.indices),labels.indices.toList(),{labels[it]},{tab=it})
-        val helpIds=listOf(R.string.ux_tool_calculator,R.string.ux_tool_converter,R.string.ux_tool_formulas,R.string.ux_tool_stopwatch,R.string.ux_tool_metronome,R.string.ux_tool_wave,R.string.ux_tool_distance,R.string.ux_tool_stats,R.string.ux_tool_camera,R.string.ux_tool_inspection,R.string.ux_tool_video,R.string.ux_tool_optics,R.string.ux_tool_controls,R.string.ux_tool_archive)
+        val helpIds=scienceToolHelp
         HelpCard(helpIds[tab.coerceIn(helpIds.indices)],true)
         HorizontalDivider()
         when(tab){
