@@ -24,3 +24,6 @@ Theme modes (light/dark/system), persisted favorites and descriptive two-session
 - [ ] Physical 60-minute recordings and baseline-vs-candidate CPU, memory, battery and sample-loss comparison. Display snapshot threshold 100 ms and publication 100 ms; raw data rate unchanged. No measured battery improvement claimed.
 - [ ] PDF export, RTL, large text, lifecycle and recovery tests on physical phones.
 - [ ] Owner key configured; signed release and checksum verified. No automatic release or merge. Version label beta01 is a candidate, not certification.
+
+### Evidence available at candidate publication
+Alpha19 commit 050a744 passed Android CI run 46278731443 and all eight Android API 29–36 emulator jobs in run 46278731434. Beta01 domain source MeasurementStatistics.kt matched Git blob 5755771317cad172615e9b9ef3e6dc760f599f72 when compiled locally using Kotlin. A standalone harness passed 934 checks, including 231 linear datasets (100 points each), exact slopes/intercepts, negative/positive correlations, constant-y cases, uncertainty and rejection of invalid input. Beta01 localization audit: 330 unique matching resource keys in eight locales, no missing references in new/modified UI files. Full Android CI remains required. Camera capture target selection survives activity recreation; preview bitmaps deliberately remain transient.

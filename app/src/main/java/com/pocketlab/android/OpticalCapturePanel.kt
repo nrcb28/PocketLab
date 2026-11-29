@@ -9,6 +9,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asImageBitmap
@@ -22,7 +23,7 @@ import com.pocketlab.domain.OpticalDistance
     val context=LocalContext.current
     var ref by remember{mutableStateOf<Bitmap?>(null)}
     var target by remember{mutableStateOf<Bitmap?>(null)}
-    var mode by remember{mutableIntStateOf(0)}
+    var mode by rememberSaveable{mutableIntStateOf(0)}
     var leftA by remember{mutableFloatStateOf(.25f)}
     var rightA by remember{mutableFloatStateOf(.75f)}
     var leftB by remember{mutableFloatStateOf(.25f)}
