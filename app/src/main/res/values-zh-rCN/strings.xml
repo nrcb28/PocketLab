@@ -378,4 +378,6 @@
     <string name="focus_center">中心对焦</string>
     <string name="save_baseline">保存基线</string>
     <string name="compare_health">HTTPS 健康比较</string>
+    <string name="probe_history">HTTPS 响应历史</string>
+    <string name="probe_history_hint">最多20次手动获取的响应。不含失败尝试，不代表持续可用性或网络RTT。</string>
 </resources>

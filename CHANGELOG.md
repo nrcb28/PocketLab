@@ -1,6 +1,9 @@
 # Changelog
 
 ## 1.0.0-beta05 (candidate)
+- Correct Camera2 primitive array compile error found in beta04 CI.
+- Bounded manual HTTPS response history (20), response timing statistics and CSV export, no extra requests.
+- CI resolves and records release runtime dependency inventory.
 - Optical tracking rejects multiple sizeable threshold regions and does not bridge missing frames; per-frame CSV export with estimated timestamps, brightness and calibrated image coordinates.
 - Multi-page optical/network PDF reports, bounded content and page count.
 - Session ZIP SHA256SUMS hashes exact archived entries including derived CSV and warnings; excludes symlink entries. Hashes detect accidental modification, not authenticity.

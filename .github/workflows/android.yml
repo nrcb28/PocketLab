@@ -26,6 +26,10 @@ jobs:
         with:
           gradle-version: '8.9'
       - run: gradle :core:domain:test :app:lintDebug :app:assembleDebug :app:bundleRelease --stacktrace
+      - name: Record resolved runtime dependencies
+        run: |
+          mkdir -p app/build/reports/dependencies
+          gradle :app:dependencies --configuration releaseRuntimeClasspath --console=plain > app/build/reports/dependencies/release-runtime.txt
       - name: Verify debug APK signature
         run: |
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose app/build/outputs/apk/debug/app-debug.apk

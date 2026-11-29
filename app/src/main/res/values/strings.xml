@@ -378,4 +378,6 @@
     <string name="focus_center">Enfocar centro</string>
     <string name="save_baseline">Guardar como referencia</string>
     <string name="compare_health">Comparación de salud HTTPS</string>
+    <string name="probe_history">Historial de respuestas HTTPS</string>
+    <string name="probe_history_hint">Hasta 20 respuestas obtenidas manualmente. No incluye intentos fallidos ni representa disponibilidad continua o RTT de red.</string>
 </resources>

@@ -378,4 +378,6 @@
     <string name="focus_center">Focus center</string>
     <string name="save_baseline">Save as baseline</string>
     <string name="compare_health">HTTPS health comparison</string>
+    <string name="probe_history">HTTPS response history</string>
+    <string name="probe_history_hint">Up to 20 manually obtained responses. Excludes failed attempts; not continuous availability or network RTT.</string>
 </resources>

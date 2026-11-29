@@ -378,4 +378,6 @@
     <string name="focus_center">中央にフォーカス</string>
     <string name="save_baseline">基準として保存</string>
     <string name="compare_health">HTTPS状態比較</string>
+    <string name="probe_history">HTTPS応答履歴</string>
+    <string name="probe_history_hint">手動で取得した最大20件の応答。失敗を含まず、連続可用性やネットワークRTTではありません。</string>
 </resources>

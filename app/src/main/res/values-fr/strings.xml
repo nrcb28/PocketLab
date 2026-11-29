@@ -378,4 +378,6 @@
     <string name="focus_center">Mise au point centrale</string>
     <string name="save_baseline">Enregistrer la référence</string>
     <string name="compare_health">Comparaison HTTPS</string>
+    <string name="probe_history">Historique des réponses HTTPS</string>
+    <string name="probe_history_hint">Jusqu’à 20 réponses manuelles. Exclut les échecs ; ni disponibilité continue ni RTT réseau.</string>
 </resources>

@@ -24,6 +24,7 @@ import kotlinx.coroutines.*
     var result by remember{mutableStateOf<HealthProbe.Result?>(null)}
     var failed by remember{mutableStateOf(false)}
     var baseline by remember{mutableStateOf<HealthProbe.Result?>(null)}
+    var history by remember{mutableStateOf<List<HealthProbe.Result>>(emptyList())}
     DisposableEffect(owner){
         val observer=LifecycleEventObserver{_,event->if(event==Lifecycle.Event.ON_STOP)job?.cancel()}
         owner.lifecycle.addObserver(observer)
@@ -34,7 +35,7 @@ import kotlinx.coroutines.*
         Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
             Text(stringResource(R.string.health_probe),style=MaterialTheme.typography.titleLarge)
             Text(stringResource(R.string.health_probe_notice),style=MaterialTheme.typography.bodySmall)
-            OutlinedTextField(ip,{ip=it.take(15);confirmed=false;result=null;failed=false;baseline=null},enabled=enabled&&!running,
+            OutlinedTextField(ip,{ip=it.take(15);confirmed=false;result=null;failed=false;baseline=null;history=emptyList()},enabled=enabled&&!running,
                 singleLine=true,label={Text(stringResource(R.string.private_ip))},modifier=Modifier.fillMaxWidth())
             Row{
                 Checkbox(checked=confirmed,onCheckedChange={confirmed=it},enabled=enabled&&!running)
@@ -44,7 +45,7 @@ import kotlinx.coroutines.*
                 running=true;failed=false;result=null
                 val target=ip
                 job=scope.launch{
-                    try{result=HealthProbe.check(context,target)}
+                    try{val measured=HealthProbe.check(context,target);result=measured;history=(history+measured).takeLast(20)}
                     catch(e:CancellationException){throw e}
                     catch(e:Exception){failed=true}
                     finally{running=false;confirmed=false}
@@ -72,6 +73,16 @@ import kotlinx.coroutines.*
                     NetworkPdfExport(lines,enabled&&!running,"pocketlab-health-comparison.pdf")
                     OutlinedButton(onClick={baseline=null}){Text(stringResource(R.string.tool_reset))}
                 }
+            }
+            if(history.isNotEmpty()){
+                Text(stringResource(R.string.probe_history),style=MaterialTheme.typography.titleMedium)
+                val data=history.map{it.elapsedMs}
+                Text("n = "+data.size+" · min = "+data.minOrNull()+" ms · max = "+data.maxOrNull()+" ms")
+                Text(stringResource(R.string.mean)+": "+String.format(java.util.Locale.ROOT,"%.1f ms",data.average()))
+                history.takeLast(5).forEachIndexed{i,sample->Text("HTTP "+sample.status+" · "+sample.elapsedMs+" ms")}
+                Text(stringResource(R.string.probe_history_hint),style=MaterialTheme.typography.bodySmall)
+                TextExport("pocketlab-https-history.csv","text/csv",buildString{append("observation,http_status,elapsed_ms\n");history.forEachIndexed{i,sample->append(i+1).append(',').append(sample.status).append(',').append(sample.elapsedMs).append('\n')}},enabled&&!running)
+                OutlinedButton(enabled=!running,onClick={history=emptyList();baseline=null;result=null}){Text(stringResource(R.string.tool_reset))}
             }
             if(failed)Text(stringResource(R.string.health_probe_error),color=MaterialTheme.colorScheme.error)
         }

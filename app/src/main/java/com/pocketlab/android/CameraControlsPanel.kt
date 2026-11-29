@@ -76,7 +76,7 @@ import androidx.camera.core.FocusMeteringAction
     camera?.let{c->
         val info=remember(c){Camera2CameraInfo.from(c.cameraInfo)}
         val control=remember(c){Camera2CameraControl.from(c.cameraControl)}
-        val caps=remember(c){info.getCameraCharacteristic(CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES).orEmpty()}
+        val caps=remember(c){info.getCameraCharacteristic(CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES)?:intArrayOf()}
         val exposureRange=remember(c){info.getCameraCharacteristic(CameraCharacteristics.SENSOR_INFO_EXPOSURE_TIME_RANGE)}
         val isoRange=remember(c){info.getCameraCharacteristic(CameraCharacteristics.SENSOR_INFO_SENSITIVITY_RANGE)}
         val focusMax=remember(c){info.getCameraCharacteristic(CameraCharacteristics.LENS_INFO_MINIMUM_FOCUS_DISTANCE)?:0f}
