@@ -51,6 +51,10 @@ internal fun ExperimentPreset.labelId():Int=when(this){
     ExperimentPreset.SOUND->R.string.preset_sound
     ExperimentPreset.ENVIRONMENT->R.string.preset_environment
     ExperimentPreset.ORIENTATION->R.string.preset_orientation
+    ExperimentPreset.LIGHT_COMPARISON->R.string.preset_light
+    ExperimentPreset.BAROMETRIC_HEIGHT->R.string.preset_height
+    ExperimentPreset.WIFI_COVERAGE->R.string.preset_wifi
+    ExperimentPreset.COLOR_COMPARISON->R.string.preset_color
 }
 @Composable internal fun PresetPanel(available:Set<Instrument>,enabled:Boolean,apply:(ExperimentPreset,Set<Instrument>)->Unit){
     Card(Modifier.fillMaxWidth()){
@@ -60,7 +64,7 @@ internal fun ExperimentPreset.labelId():Int=when(this){
             Text(stringResource(R.string.guided_experiment),style=MaterialTheme.typography.titleSmall)
             ExperimentPreset.entries.forEach{preset->
                 val usable=preset.availableIn(available)
-                Text(stringResource(when(preset){ExperimentPreset.MOTION->R.string.guided_motion;ExperimentPreset.SOUND->R.string.guided_sound;ExperimentPreset.ENVIRONMENT->R.string.guided_environment;ExperimentPreset.ORIENTATION->R.string.guided_orientation}),style=MaterialTheme.typography.bodySmall)
+                Text(stringResource(when(preset){ExperimentPreset.MOTION->R.string.guided_motion;ExperimentPreset.SOUND->R.string.guided_sound;ExperimentPreset.ENVIRONMENT->R.string.guided_environment;ExperimentPreset.ORIENTATION->R.string.guided_orientation;ExperimentPreset.LIGHT_COMPARISON->R.string.guided_light;ExperimentPreset.BAROMETRIC_HEIGHT->R.string.guided_height;ExperimentPreset.WIFI_COVERAGE->R.string.guided_wifi;ExperimentPreset.COLOR_COMPARISON->R.string.guided_color}),style=MaterialTheme.typography.bodySmall)
                 OutlinedButton(enabled=enabled&&usable.isNotEmpty(),onClick={apply(preset,usable)},modifier=Modifier.fillMaxWidth()){
                     Text(stringResource(preset.labelId())+" · "+usable.size+"/"+preset.instruments.size+" · "+preset.durationSeconds+" s")
                 }

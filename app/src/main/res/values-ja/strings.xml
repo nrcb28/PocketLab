@@ -308,4 +308,25 @@
     <string name="tls_subject">サブジェクト</string>
     <string name="tls_issuer">発行者</string>
     <string name="network_export_hint">ネットワーク名やアドレスを含まない受動観測JSON。飽和容量の測定ではありません。</string>
+    <string name="advanced_statistics">統計と不確かさ</string>
+    <string name="regression">線形回帰</string>
+    <string name="paired_data_hint">1行に x y の1組、空白またはセミコロン区切り。最大1000組。</string>
+    <string name="measurement_data_hint">同じ単位の測定値を最大1000個、空白またはセミコロンで区切って入力。</string>
+    <string name="uncertainty_b">タイプB標準不確かさ</string>
+    <string name="uncertainty_hint">平均のタイプA、入力した標準タイプB、独立成分を仮定。U = k·uc。kは信頼水準を保証しません。</string>
+    <string name="regression_hint">切片あり最小二乗法。yが一定ならrとR²は未定義。相関は因果ではありません。</string>
+    <string name="camera_measure_hint">システムカメラで同じ物体を2回撮影。レンズ、ズーム、向き、画角を揃えLとRを端に合わせます。プレビューは近似でPocketLabに保存されません。</string>
+    <string name="capture_reference">基準を撮影</string>
+    <string name="capture_target">対象を撮影</string>
+    <string name="overlay_hint">AとBの時間要約を共通スケールと開始からの時間で重ねます。物理同期や生データではありません。</string>
+    <string name="preset_light">照度比較</string>
+    <string name="preset_height">気圧高度</string>
+    <string name="preset_wifi">Wi-Fiカバレッジ</string>
+    <string name="preset_color">色比較</string>
+    <string name="guided_light">センサーの向きを揃え2か所を比較。影を避け位置を記録。</string>
+    <string name="guided_height">安全な2つの高さで気圧と高度を比較。基準気圧を固定し、天候の影響に注意。</string>
+    <string name="guided_wifi">自分のネットワークで安全な2か所のRSSIを記録。同じAPで信号を比較し、速度とは区別。</string>
+    <string name="guided_color">照明、距離、カメラを固定し2色を比較。認証測色ではありません。</string>
+    <string name="statistics">統計</string>
+    <string name="median">中央値</string>
 </resources>

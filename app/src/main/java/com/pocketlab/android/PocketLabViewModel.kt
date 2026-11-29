@@ -209,7 +209,7 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
             }
         }
         renderJob?.cancel()
-        renderJob=viewModelScope.launch{while(isActive){delay(80);publishReadings()}}
+        renderJob=viewModelScope.launch{while(isActive){delay(100);publishReadings()}}
         healthJob?.cancel()
         healthJob=viewModelScope.launch(start=CoroutineStart.LAZY){
             while(isActive){
@@ -249,7 +249,7 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
                         m.accept(s.sequence,s.timestampNs,if(i==Instrument.AUDIO_SPECTRUM)null else y.toDouble())
                         if(i!=Instrument.AUDIO_SPECTRUM){graph.addLast(display);if(graph.size>180)graph.removeFirst()}
                         val previous=lastUi[i]
-                        if(previous==null||s.timestampNs-previous>=66_000_000L){
+                        if(previous==null||s.timestampNs-previous>=100_000_000L){
                             lastUi[i]=s.timestampNs
                             if(i==Instrument.AUDIO_SPECTRUM){
                                 graph.clear()

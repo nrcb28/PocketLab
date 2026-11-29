@@ -16,3 +16,6 @@ The INTERNET permission is now declared solely for an explicit user-initiated HT
 
 ## Alpha19
 Manual optical calculation does not access camera images. Hardware inventory reads nominal sensor and device properties locally, not unique serial numbers. Optional TXT and Wi-Fi JSON exports use the Android document picker. Wi-Fi reports omit network identifiers; selected service certificate metadata is displayed transiently from the existing HTTPS check. No extra network requests.
+
+## Beta01 candidate
+Optical capture now optionally invokes the system camera with explicit permission. PocketLab holds only two returned preview bitmaps in transient UI memory; no upload or persistence by PocketLab. The camera app may have its own behavior and privacy policy. Wi-Fi PDF summary omits network identifiers. Statistical inputs are processed locally; export is voluntary.

@@ -308,4 +308,25 @@
     <string name="tls_subject">主题</string>
     <string name="tls_issuer">颁发者</string>
     <string name="network_export_hint">被动观测 JSON 报告，不含网络名称或地址。非饱和容量测量。</string>
+    <string name="advanced_statistics">统计与不确定度</string>
+    <string name="regression">线性回归</string>
+    <string name="paired_data_hint">每行一对 x y，以空格或分号分隔。最多1000对。</string>
+    <string name="measurement_data_hint">输入最多1000个同单位测量值，以空格或分号分隔。</string>
+    <string name="uncertainty_b">B类标准不确定度</string>
+    <string name="uncertainty_hint">均值A类、输入B类标准不确定度，假设独立。U = k·uc；k不保证置信水平。</string>
+    <string name="regression_hint">含截距最小二乘；y恒定时r与R²未定义。相关不等于因果。</string>
+    <string name="camera_measure_hint">使用系统相机拍摄同一物体两次。保持镜头、变焦、方向与取景一致。对齐L和R至物体边缘。预览为近似且PocketLab不保存。</string>
+    <string name="capture_reference">拍摄参考图</string>
+    <string name="capture_target">拍摄目标图</string>
+    <string name="overlay_hint">A与B时间摘要叠加，共用刻度及起始时间轴；不是物理同步或原始数据。</string>
+    <string name="preset_light">照度比较</string>
+    <string name="preset_height">气压高度</string>
+    <string name="preset_wifi">Wi-Fi覆盖</string>
+    <string name="preset_color">颜色比较</string>
+    <string name="guided_light">以相同传感器方向比较两处，避免阴影并记录位置。</string>
+    <string name="guided_height">比较两个安全可达高度的气压和高度，保持参考气压不变，天气会影响结果。</string>
+    <string name="guided_wifi">在自有网络的两处安全位置记录RSSI，保持同一接入点，比较读数而非速度。</string>
+    <string name="guided_color">固定光照、距离和相机比较两个颜色样本，非认证色度测量。</string>
+    <string name="statistics">统计</string>
+    <string name="median">中位数</string>
 </resources>

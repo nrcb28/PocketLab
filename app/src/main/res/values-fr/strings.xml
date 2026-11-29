@@ -308,4 +308,25 @@
     <string name="tls_subject">Sujet</string>
     <string name="tls_issuer">Émetteur</string>
     <string name="network_export_hint">Rapport JSON passif, sans noms ni adresses réseau. Ne mesure pas la capacité de saturation.</string>
+    <string name="advanced_statistics">Statistiques et incertitude</string>
+    <string name="regression">Régression linéaire</string>
+    <string name="paired_data_hint">Une paire x y par ligne, séparée par espace ou point-virgule. 1000 paires maximum.</string>
+    <string name="measurement_data_hint">Saisissez jusqu’à 1000 mesures de même unité, séparées par espaces ou points-virgules.</string>
+    <string name="uncertainty_b">Incertitude type B standard</string>
+    <string name="uncertainty_hint">Type A de la moyenne, type B standard fournie, composantes indépendantes. U = k·uc ; k ne garantit pas la confiance.</string>
+    <string name="regression_hint">Moindres carrés avec intercept ; r et R² indéfinis pour y constant. Corrélation non causale.</string>
+    <string name="camera_measure_hint">Prenez deux photos du même objet avec la caméra système. Gardez objectif, zoom, orientation et cadrage équivalents. Alignez L et R sur les bords. Aperçus approximatifs non enregistrés par PocketLab.</string>
+    <string name="capture_reference">Capturer la référence</string>
+    <string name="capture_target">Capturer la cible</string>
+    <string name="overlay_hint">Superposition des résumés A et B, échelle commune et temps depuis le début ; ni synchronisation physique ni données brutes.</string>
+    <string name="preset_light">Comparaison lumineuse</string>
+    <string name="preset_height">Altitude barométrique</string>
+    <string name="preset_wifi">Couverture Wi-Fi</string>
+    <string name="preset_color">Comparaison des couleurs</string>
+    <string name="guided_light">Comparez deux zones avec la même orientation. Évitez les ombres et notez la position.</string>
+    <string name="guided_height">Comparez pression et altitude à deux niveaux accessibles et sûrs. Gardez la référence fixe ; la météo influe.</string>
+    <string name="guided_wifi">Sur votre réseau, relevez RSSI en deux lieux sûrs. Gardez le même point et comparez les lectures, pas le débit.</string>
+    <string name="guided_color">Comparez deux couleurs à lumière, distance et caméra constantes. Pas de colorimétrie certifiée.</string>
+    <string name="statistics">Statistiques</string>
+    <string name="median">Médiane</string>
 </resources>

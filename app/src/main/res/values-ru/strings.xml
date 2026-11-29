@@ -308,4 +308,25 @@
     <string name="tls_subject">Субъект</string>
     <string name="tls_issuer">Издатель</string>
     <string name="network_export_hint">JSON-отчёт пассивных наблюдений без имён и адресов сети. Не измеряет предел нагрузки.</string>
+    <string name="advanced_statistics">Статистика и неопределённость</string>
+    <string name="regression">Линейная регрессия</string>
+    <string name="paired_data_hint">Одна пара x y на строку через пробел или точку с запятой. До 1000 пар.</string>
+    <string name="measurement_data_hint">Введите до 1000 измерений в одной единице через пробел или точку с запятой.</string>
+    <string name="uncertainty_b">Стандартная неопределённость типа B</string>
+    <string name="uncertainty_hint">Тип A среднего, заданный стандартный тип B, независимые компоненты. U = k·uc; k не гарантирует доверительную вероятность.</string>
+    <string name="regression_hint">МНК со свободным членом; r и R² не определены при постоянном y. Корреляция не означает причинность.</string>
+    <string name="camera_measure_hint">Сделайте два снимка одного объекта системной камерой. Сохраняйте объектив, зум, ориентацию и кадрирование. Совместите L и R с краями. Приближённые превью не сохраняются PocketLab.</string>
+    <string name="capture_reference">Снять эталон</string>
+    <string name="capture_target">Снять объект</string>
+    <string name="overlay_hint">Наложение сводок A и B с общей шкалой и временем от начала; не физическая синхронизация и не исходные данные.</string>
+    <string name="preset_light">Сравнение освещённости</string>
+    <string name="preset_height">Барометрическая высота</string>
+    <string name="preset_wifi">Покрытие Wi-Fi</string>
+    <string name="preset_color">Сравнение цветов</string>
+    <string name="guided_light">Сравните две зоны при одинаковой ориентации. Избегайте теней, запишите положение.</string>
+    <string name="guided_height">Сравните давление и высоту на двух безопасных уровнях. Сохраняйте опорное давление; погода влияет.</string>
+    <string name="guided_wifi">В своей сети запишите RSSI в двух безопасных местах. Сохраните точку доступа; сравнивайте сигнал, не скорость.</string>
+    <string name="guided_color">Сравните два цвета при неизменных освещении, расстоянии и камере. Не сертифицированная колориметрия.</string>
+    <string name="statistics">Статистика</string>
+    <string name="median">Медиана</string>
 </resources>

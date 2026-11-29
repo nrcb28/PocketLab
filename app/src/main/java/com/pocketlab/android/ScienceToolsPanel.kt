@@ -36,7 +36,7 @@ private fun display(value:Double)=String.format(Locale.ROOT,"%.10g",value)
 @Composable internal fun ScienceToolsPanel(enabled:Boolean){
     var tab by rememberSaveable{mutableIntStateOf(0)}
     Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(10.dp)){
-        listOf(R.string.tool_calculator,R.string.tool_converter,R.string.tool_formulas,R.string.tool_stopwatch,R.string.tool_metronome,R.string.wave_generator,R.string.optical_distance).forEachIndexed{i,id->
+        listOf(R.string.tool_calculator,R.string.tool_converter,R.string.tool_formulas,R.string.tool_stopwatch,R.string.tool_metronome,R.string.wave_generator,R.string.optical_distance,R.string.advanced_statistics).forEachIndexed{i,id->
             FilterChip(selected=tab==i,onClick={tab=i},label={Text(stringResource(id))})
         }
         HorizontalDivider()
@@ -47,7 +47,8 @@ private fun display(value:Double)=String.format(Locale.ROOT,"%.10g",value)
             3->StopwatchPanel()
             4->MetronomePanel(enabled)
             5->WavePanel(enabled)
-            6->OpticalPanel()
+            6->OpticalPanel(enabled)
+            7->StatisticsPanel()
         }
     }
 }
@@ -148,12 +149,14 @@ private fun display(value:Double)=String.format(Locale.ROOT,"%.10g",value)
     if(error)Text(stringResource(R.string.tool_invalid),color=MaterialTheme.colorScheme.error)
 }
 
-@Composable private fun OpticalPanel(){
+@Composable private fun OpticalPanel(enabled:Boolean){
     var distance by rememberSaveable{mutableStateOf("")}
     var reference by rememberSaveable{mutableStateOf("")}
     var target by rememberSaveable{mutableStateOf("")}
     Text(stringResource(R.string.optical_hint),style=MaterialTheme.typography.bodySmall)
     NumberField(distance,{distance=it},stringResource(R.string.optical_reference_distance))
+    OpticalCapturePanel(enabled,number(distance))
+    HorizontalDivider()
     NumberField(reference,{reference=it},stringResource(R.string.optical_reference_pixels))
     NumberField(target,{target=it},stringResource(R.string.optical_target_pixels))
     val result=runCatching{OpticalDistance.estimate(requireNotNull(number(distance)),requireNotNull(number(reference)),requireNotNull(number(target)))}.getOrNull()

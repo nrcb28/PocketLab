@@ -16,3 +16,11 @@ Require passing build, lint, JVM and emulator tests, real-device measurements an
 
 ## Alpha10
 Theme modes (light/dark/system), persisted favorites and descriptive two-session comparison. Test each theme in all locales and at large font scale. Comparisons only match instrument identity and units, not equivalence of calibration or conditions; axes are independent. Shared SensorManager callback thread per active group of hardware sensor subscriptions; UI updates coalesced every 80 ms. Verify effective rates and loss during multisensor acquisition. PLB scanner validates full blocks before callbacks, without retaining record arrays for an entire block. Regression tests cover invalid records with valid CRC and invalid dimensions. Full Android build, on-device stress, independent security audit and signed release are not certified.
+
+## Beta01 candidate gate
+- [x] Feature implementation: optical preview capture, shared-axis overlay, network PDF, eight guided experiments, uncertainty and regression.
+- [ ] Latest commit build/lint/unit tests and Android 29–36 matrix pass.
+- [ ] Physical camera calibration, cancel/permission, same lens/zoom, rotation and memory tests. Camera preview is low-resolution and transient; camera app behavior varies.
+- [ ] Physical 60-minute recordings and baseline-vs-candidate CPU, memory, battery and sample-loss comparison. Display snapshot threshold 100 ms and publication 100 ms; raw data rate unchanged. No measured battery improvement claimed.
+- [ ] PDF export, RTL, large text, lifecycle and recovery tests on physical phones.
+- [ ] Owner key configured; signed release and checksum verified. No automatic release or merge. Version label beta01 is a candidate, not certification.

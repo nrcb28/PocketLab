@@ -308,4 +308,25 @@
     <string name="tls_subject">Subject</string>
     <string name="tls_issuer">Issuer</string>
     <string name="network_export_hint">JSON report of passive observations, without network names or addresses. Not a saturation capacity measurement.</string>
+    <string name="advanced_statistics">Statistics and uncertainty</string>
+    <string name="regression">Linear regression</string>
+    <string name="paired_data_hint">One x y pair per line, separated by space or semicolon. Up to 1000 pairs.</string>
+    <string name="measurement_data_hint">Enter up to 1000 measurements in the same unit, separated by spaces or semicolons.</string>
+    <string name="uncertainty_b">Type B standard uncertainty</string>
+    <string name="uncertainty_hint">Type A of the mean, supplied standard type B, independent components. U = k·uc; k does not guarantee confidence.</string>
+    <string name="regression_hint">Least squares with intercept; r and R² undefined for constant y. Correlation is not causation.</string>
+    <string name="camera_measure_hint">Capture two photos of the same object with the system camera. Keep lens, zoom, orientation and framing equivalent. Align L and R lines to its edges. Previews are approximate and not saved by PocketLab.</string>
+    <string name="capture_reference">Capture reference</string>
+    <string name="capture_target">Capture target</string>
+    <string name="overlay_hint">Overlay of A and B time summaries with shared scale and elapsed time from start; not physical synchronization or raw data.</string>
+    <string name="preset_light">Light comparison</string>
+    <string name="preset_height">Barometric height</string>
+    <string name="preset_wifi">Wi-Fi coverage</string>
+    <string name="preset_color">Color comparison</string>
+    <string name="guided_light">Compare two areas with the same sensor orientation. Avoid shadows and note position.</string>
+    <string name="guided_height">Compare pressure and height at two safe accessible levels. Keep reference pressure fixed; weather affects results.</string>
+    <string name="guided_wifi">On your own network, record RSSI in two safe places. Keep the same access point and compare readings, not speed.</string>
+    <string name="guided_color">Compare two color samples with fixed lighting, distance and camera. Not certified colorimetry.</string>
+    <string name="statistics">Statistics</string>
+    <string name="median">Median</string>
 </resources>

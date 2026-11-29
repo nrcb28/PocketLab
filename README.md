@@ -1,4 +1,4 @@
-# PocketLab — 1.0.0-alpha19
+# PocketLab — 1.0.0-beta01
 
 Laboratorio científico portátil offline, Android nativo. Kotlin, Jetpack Compose, Material 3, StateFlow, Room y DataStore.
 
@@ -6,6 +6,7 @@ Laboratorio científico portátil offline, Android nativo. Kotlin, Jetpack Compo
 Android 10 (API 29) y superiores. compileSdk/targetSdk 35, sin maxSdkVersion. Los sensores y el micrófono son opcionales: se detectan en ejecución. No requiere Google Play Services. Las funciones científicas funcionan offline; INTERNET se utiliza únicamente en la comprobación HTTPS voluntaria de un servicio LAN propio. La compatibilidad con dispositivos, ROM de fabricantes y futuras versiones no está certificada hasta ejecutar las pruebas. [Matriz de compatibilidad](docs/testing/compatibility.md).
 
 ## Funciones
+- Candidata beta01: captura óptica por cámara del sistema, ocho experimentos guiados, estadística e incertidumbre, regresión, superposición de sesiones y PDF de estabilidad Wi-Fi. Validación pendiente.
 - Inventario de hardware Android, estimación óptica por anchos de imagen introducidos manualmente, exportación TXT de cálculos y JSON de estabilidad Wi-Fi, detalles TLS de la comprobación HTTPS existente.
 - Generador educativo de señales acústicas, copia de resultados de cálculo, ventanas de gráfica configurables y marcadores de eventos persistentes en grabaciones.
 - Herramientas científicas offline: calculadora, conversor, fórmulas, cronómetro con vueltas y metrónomo; cuatro experimentos guiados.

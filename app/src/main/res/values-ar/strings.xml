@@ -308,4 +308,25 @@
     <string name="tls_subject">الموضوع</string>
     <string name="tls_issuer">الجهة المصدرة</string>
     <string name="network_export_hint">تقرير JSON للملاحظات السلبية دون أسماء الشبكات أو عناوينها. لا يقيس سعة التشبع.</string>
+    <string name="advanced_statistics">الإحصاء وعدم اليقين</string>
+    <string name="regression">الانحدار الخطي</string>
+    <string name="paired_data_hint">زوج x y في كل سطر يفصل بينهما فراغ أو فاصلة منقوطة. حتى 1000 زوج.</string>
+    <string name="measurement_data_hint">أدخل حتى 1000 قياس بالوحدة نفسها مفصولة بفراغات أو فواصل منقوطة.</string>
+    <string name="uncertainty_b">عدم اليقين المعياري من النوع B</string>
+    <string name="uncertainty_hint">النوع A للمتوسط والنوع B المعياري المدخل ومكونات مستقلة. U = k·uc ولا يضمن k مستوى ثقة.</string>
+    <string name="regression_hint">المربعات الصغرى مع ثابت؛ r وR² غير معرفين عندما يكون y ثابتاً. الارتباط لا يعني السببية.</string>
+    <string name="camera_measure_hint">التقط صورتين للجسم نفسه بكاميرا النظام. حافظ على العدسة والتكبير والاتجاه والتأطير. حاذ خطي L وR مع الحافتين. المعاينات تقريبية ولا يحفظها PocketLab.</string>
+    <string name="capture_reference">التقاط المرجع</string>
+    <string name="capture_target">التقاط الهدف</string>
+    <string name="overlay_hint">تراكب ملخصي A وB بمقياس مشترك وزمن منذ البداية؛ لا يمثل مزامنة فعلية أو بيانات خام.</string>
+    <string name="preset_light">مقارنة الإضاءة</string>
+    <string name="preset_height">الارتفاع البارومتري</string>
+    <string name="preset_wifi">تغطية Wi-Fi</string>
+    <string name="preset_color">مقارنة الألوان</string>
+    <string name="guided_light">قارن منطقتين باتجاه حساس واحد وتجنب الظلال وسجل الموضع.</string>
+    <string name="guided_height">قارن الضغط والارتفاع في مستويين آمنين ومتاحين. ثبت الضغط المرجعي؛ يؤثر الطقس.</string>
+    <string name="guided_wifi">في شبكتك سجل RSSI في مكانين آمنين. حافظ على نقطة الوصول نفسها وقارن الإشارة لا السرعة.</string>
+    <string name="guided_color">قارن عينتي لون بإضاءة ومسافة وكاميرا ثابتة. ليس قياس ألوان معتمداً.</string>
+    <string name="statistics">الإحصاء</string>
+    <string name="median">الوسيط</string>
 </resources>

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.0-beta01 (candidate)
+- System camera preview capture with adjustable optical width markers; manual calibration, no automatic ranging.
+- Shared-axis overlay of two sessions, passive network PDF summary, eight experiment presets.
+- Bounded descriptive statistics, quartiles, type A/B uncertainty and ordinary least squares with Pearson r and R²; TXT export.
+- Live display snapshot and publication reduced to nominal 10 Hz, independent of raw acquisition. Energy improvement not measured.
+- Candidate beta only: CI, physical testing, accessibility and production signing gates remain.
+
+
 ## 1.0.0-alpha19
 - Detailed device and Android sensor inventory (nominal specifications).
 - Manual calibrated optical distance estimator using known distance and pixel widths of the same object. No integrated camera capture or automatic ranging.

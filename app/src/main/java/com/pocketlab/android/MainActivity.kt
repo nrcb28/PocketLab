@@ -677,10 +677,33 @@ private fun SampleQuality.labelId():Int=when(this){
                 val meanDelta=left.stats?.let{l->right.stats?.let{r->r.mean-l.mean}}
                 meanDelta?.takeIf{it.isFinite()}?.let{Text("Δ B − A · "+stringResource(R.string.mean)+": "+String.format(Locale.ROOT,"%.4g",it)+" "+left.unit)}
                 if(left.damaged||right.damaged||!a.complete||!b.complete)Text(stringResource(R.string.recoverable),color=MaterialTheme.colorScheme.error)
-                if(left.buckets.isNotEmpty())TimelinePlot(left.buckets,a.durationNs,0f)
-                if(right.buckets.isNotEmpty())TimelinePlot(right.buckets,b.durationNs,0f)
+                if(left.buckets.isNotEmpty()&&right.buckets.isNotEmpty())OverlayPlot(left.buckets,right.buckets,maxOf(a.durationNs,b.durationNs))
+                else if(left.buckets.isNotEmpty())TimelinePlot(left.buckets,a.durationNs,0f)
+                else if(right.buckets.isNotEmpty())TimelinePlot(right.buckets,b.durationNs,0f)
             }
             OutlinedButton(onClick=close){Text(stringResource(R.string.close_analysis))}
         }
     }
+}
+
+@Composable private fun OverlayPlot(a:List<Timeline.Bucket>,b:List<Timeline.Bucket>,duration:Long){
+    val lo=minOf(a.minOf{it.min},b.minOf{it.min}).toDouble()
+    val hi=maxOf(a.maxOf{it.max},b.maxOf{it.max}).toDouble()
+    val first=MaterialTheme.colorScheme.primary;val second=MaterialTheme.colorScheme.tertiary
+    val description=stringResource(R.string.overlay_hint)
+    Text(description,style=MaterialTheme.typography.bodySmall)
+    Row(horizontalArrangement=Arrangement.spacedBy(12.dp)){Text("A",color=first);Text("B",color=second);Text(String.format(Locale.ROOT,"%.3g … %.3g",lo,hi))}
+    Canvas(Modifier.fillMaxWidth().height(160.dp).semantics{contentDescription=description}){
+        val time=duration.coerceAtLeast(1).toDouble()
+        fun y(v:Double)=if(hi==lo)size.height/2 else (size.height-(v-lo)/(hi-lo)*size.height).toFloat()
+        listOf(a to first,b to second).forEach{(rows,color)->
+            rows.forEach{bucket->
+                val x=(bucket.startNs/time*size.width).toFloat().coerceIn(0f,size.width)
+                val end=(bucket.endNs/time*size.width).toFloat().coerceIn(x,size.width)
+                drawLine(color.copy(alpha=.55f),Offset(x,y(bucket.min.toDouble())),Offset(x,y(bucket.max.toDouble())),2f)
+                drawLine(color,Offset(x,y(bucket.mean)),Offset(maxOf(x+1,end).coerceAtMost(size.width),y(bucket.mean)),2f)
+            }
+        }
+    }
+    Text(String.format(Locale.ROOT,"0 – %.2f s",duration/1e9))
 }
