@@ -16,7 +16,7 @@ class SessionStore(context: Context) {
     private val db=LabDatabase.get(context)
     data class Saved(val id:String,val title:String,val complete:Boolean,val sampleCount:Long=0)
     data class StreamSummary(val name:String,val unit:String,val count:Long,val stats:SignalStatistics?,val buckets:List<Timeline.Bucket>,val damaged:Boolean,val spectrum:Boolean,val instrument:Instrument?=null)
-    data class SessionDetail(val id:String,val title:String,val complete:Boolean,val durationNs:Long,val streams:List<StreamSummary>,val activeDurationNs:Long?=null,val description:String="",val tags:List<String> = emptyList(),val missingInstruments:List<Instrument> = emptyList(),val activeDurationFinal:Boolean=true)
+    data class SessionDetail(val id:String,val title:String,val complete:Boolean,val durationNs:Long,val streams:List<StreamSummary>,val activeDurationNs:Long?=null,val description:String="",val tags:List<String> = emptyList(),val missingInstruments:List<Instrument> = emptyList(),val activeDurationFinal:Boolean=true,val markers:List<ExperimentMarker> = emptyList())
     private fun directory(id:String):File{
         require(UUID.fromString(id).toString()==id)
         return File(root,id).canonicalFile.also{require(it.isDirectory&&it.parentFile==root.canonicalFile)}
@@ -65,7 +65,8 @@ class SessionStore(context: Context) {
         val duration=maxOf(m?.optLong("durationNs")?:0,summaries.maxOfOrNull{it.buckets.lastOrNull()?.endNs?:0}?:0)
         val requested=m?.optJSONArray("requestedInstruments")?.let{a->(0 until minOf(a.length(),Instrument.entries.size)).mapNotNull{runCatching{Instrument.valueOf(a.optString(it))}.getOrNull()}}.orEmpty()
         val missing=requested.distinct().filter{i->summaries.none{it.instrument==i&&it.count>0}}
-        return SessionDetail(id,m?.optString("name")?.takeIf{it.isNotBlank()}?:id,m?.optBoolean("complete")==true,duration,summaries,m?.takeIf{it.has("activeDurationNs")&&!it.isNull("activeDurationNs")}?.optLong("activeDurationNs"),m?.optString("description").orEmpty(),m?.optJSONArray("tags")?.let{a->(0 until minOf(a.length(),10)).map{a.optString(it)}}?:emptyList(),missing,m?.optBoolean("activeDurationFinal",m.optBoolean("complete"))==true)
+        val markers=m?.optJSONArray("markers")?.let{a->(0 until minOf(a.length(),ExperimentMarker.MAX_COUNT)).mapNotNull{index->a.optJSONObject(index)?.let{row->runCatching{ExperimentMarker(row.optLong("timestampNs",-1),row.optString("label"))}.getOrNull()}}}.orEmpty()
+        return SessionDetail(id,m?.optString("name")?.takeIf{it.isNotBlank()}?:id,m?.optBoolean("complete")==true,duration,summaries,m?.takeIf{it.has("activeDurationNs")&&!it.isNull("activeDurationNs")}?.optLong("activeDurationNs"),m?.optString("description").orEmpty(),m?.optJSONArray("tags")?.let{a->(0 until minOf(a.length(),10)).map{a.optString(it)}}?:emptyList(),missing,m?.optBoolean("activeDurationFinal",m.optBoolean("complete"))==true,markers)
     }
     fun delete(id:String){check(directory(id).deleteRecursively()){"No se pudo eliminar la sesión"}}
     private fun meta(dir:File)=runCatching{
@@ -159,8 +160,15 @@ class SessionStore(context: Context) {
         private var duration=0L
         private var activeDuration:Long?=null
         private var activeDurationFinal=false
+        private val markers=mutableListOf<ExperimentMarker>()
         private var closed=false
         init{manifest(false)}
+        fun mark(marker:ExperimentMarker){
+            check(!closed&&markers.size<ExperimentMarker.MAX_COUNT)
+            require(markers.lastOrNull()?.let{marker.timestampNs>=it.timestampNs}?:true)
+            markers.add(marker);duration=maxOf(duration,marker.timestampNs)
+            outputs.values.forEach{it.flush()};manifest(false);lastMeta=SystemClock.elapsedRealtimeNanos()
+        }
         fun newSegment(){metrics.values.forEach{it.newSegment()}}
         fun checkpoint(elapsed:Long,activeElapsed:Long){
             check(!closed)
@@ -204,7 +212,7 @@ class SessionStore(context: Context) {
             val calibration=JSONObject()
             settings.offsets.forEach{(i,v)->calibration.put(i.name,org.json.JSONArray(v))}
             val config=JSONObject().put("fftSize",settings.fftSize).put("window",settings.window.name).put("displayFilter",settings.displayFilter.name).put("pressureReference",settings.pressureReference).put("splOffset",settings.splOffset?:JSONObject.NULL).put("offsets",calibration)
-            val meta=JSONObject().put("schemaVersion",3).put("sessionId",dir.name).put("name",title).put("complete",complete).put("durationNs",duration).put("sampleCount",metrics.values.sumOf{it.count}).put("streams",streams).put("settings",config).put("description",plan.description).put("tags",org.json.JSONArray(plan.tags)).put("plannedDurationSeconds",plan.durationSeconds).put("activeDurationNs",activeDuration?:JSONObject.NULL).put("activeDurationFinal",activeDurationFinal).put("requestedInstruments",org.json.JSONArray(requested.map{it.name}.sorted()))
+            val meta=JSONObject().put("schemaVersion",3).put("sessionId",dir.name).put("name",title).put("complete",complete).put("durationNs",duration).put("sampleCount",metrics.values.sumOf{it.count}).put("streams",streams).put("settings",config).put("description",plan.description).put("tags",org.json.JSONArray(plan.tags)).put("plannedDurationSeconds",plan.durationSeconds).put("activeDurationNs",activeDuration?:JSONObject.NULL).put("activeDurationFinal",activeDurationFinal).put("requestedInstruments",org.json.JSONArray(requested.map{it.name}.sorted())).put("markers",org.json.JSONArray(markers.map{JSONObject().put("timestampNs",it.timestampNs).put("label",it.label)}))
             val atomic=AtomicFile(File(dir,"manifest.json"));val out=atomic.startWrite()
             try{out.write(meta.toString(2).toByteArray(Charsets.UTF_8));atomic.finishWrite(out)}catch(e:Exception){atomic.failWrite(out);throw e}
         }

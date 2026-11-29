@@ -278,4 +278,16 @@
     <string name="guided_sound">Запишите фон, затем тон умеренной громкости. Сравните пики БПФ и dBFS на одинаковом расстоянии. Избегайте громких звуков.</string>
     <string name="guided_environment">Сравните две зоны комнаты доступными датчиками. Держите телефон неподвижно, дождитесь стабилизации и запишите условия.</string>
     <string name="guided_orientation">Уберите телефон от металла. Медленно вращайте на устойчивой поверхности и сравните направление, наклон и магнитное поле.</string>
+    <string name="wave_generator">Генератор сигналов</string>
+    <string name="wave_sine">Синусоидальная</string>
+    <string name="wave_square">Приближённая прямоугольная</string>
+    <string name="wave_triangle">Приближённая треугольная</string>
+    <string name="wave_notice">Учебные сигналы от 100 до 2000 Гц, от 1 до 5 с. Уменьшите громкость перед запуском. Цифровая амплитуда не является калиброванным уровнем звука.</string>
+    <string name="copy_result">Копировать результат</string>
+    <string name="event_markers">Метки событий</string>
+    <string name="marker_label">Описание события</string>
+    <string name="add_marker">Поставить метку в очередь</string>
+    <string name="marker_failed">Метка не принята. Проверьте текст и повторите попытку.</string>
+    <string name="plot_recent_samples">Последние отображаемые значения (не фиксированное время)</string>
+    <string name="plot_include_zero">Включить ноль в шкалу</string>
 </resources>

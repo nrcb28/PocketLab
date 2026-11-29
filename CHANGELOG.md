@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.0-alpha18
+- Educational acoustic signal generator: sine, approximate square and triangle, 100–2000 Hz, 1–5 s, band-limited harmonics, fixed low digital amplitude and fade envelope; foreground cancellation.
+- Up to 100 labeled events per saved session, monotonic relative timestamps, writer queue and atomic manifest; history navigation and PDF listing.
+- Live scalar chart sample windows (45/90/180), zero-inclusive or auto scaling and displayed range. Calculator/converter/formula result copy to clipboard.
+- Twelve localized resource keys per language, domain regression tests and expanded Android storage integration. Compilation and physical validation pending.
+
+
 ## 1.0.0-alpha17
 - Offline scientific tools: 11 calculation operations, 32 units in nine dimensions, seven evaluable SI formulas, monotonic stopwatch with up to 100 laps and foreground metronome (40–180 BPM).
 - Four guided experiments with practical procedures and safety/measurement notes.

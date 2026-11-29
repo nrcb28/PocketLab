@@ -8,6 +8,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -34,7 +36,7 @@ private fun display(value:Double)=String.format(Locale.ROOT,"%.10g",value)
 @Composable internal fun ScienceToolsPanel(enabled:Boolean){
     var tab by rememberSaveable{mutableIntStateOf(0)}
     Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(10.dp)){
-        listOf(R.string.tool_calculator,R.string.tool_converter,R.string.tool_formulas,R.string.tool_stopwatch,R.string.tool_metronome).forEachIndexed{i,id->
+        listOf(R.string.tool_calculator,R.string.tool_converter,R.string.tool_formulas,R.string.tool_stopwatch,R.string.tool_metronome,R.string.wave_generator).forEachIndexed{i,id->
             FilterChip(selected=tab==i,onClick={tab=i},label={Text(stringResource(id))})
         }
         HorizontalDivider()
@@ -44,6 +46,7 @@ private fun display(value:Double)=String.format(Locale.ROOT,"%.10g",value)
             2->FormulaPanel()
             3->StopwatchPanel()
             4->MetronomePanel(enabled)
+            5->WavePanel(enabled)
         }
     }
 }
@@ -79,7 +82,12 @@ private fun display(value:Double)=String.format(Locale.ROOT,"%.10g",value)
     ToolResult(runCatching{formula.calculate(requireNotNull(number(a)),requireNotNull(number(b)))}.getOrNull(),a.isNotBlank()&&b.isNotBlank(),formula.output)
 }
 @Composable private fun ToolResult(result:Double?,entered:Boolean,unit:String=""){
-    if(result!=null)Text(display(result)+" "+unit,style=MaterialTheme.typography.headlineMedium,color=MaterialTheme.colorScheme.primary)
+    if(result!=null){
+        val clipboard=LocalClipboardManager.current
+        val text=(display(result)+" "+unit).trim()
+        Text(text,style=MaterialTheme.typography.headlineMedium,color=MaterialTheme.colorScheme.primary)
+        OutlinedButton(onClick={clipboard.setText(AnnotatedString(text))}){Text(stringResource(R.string.copy_result))}
+    }
     else if(entered)Text(stringResource(R.string.tool_invalid),color=MaterialTheme.colorScheme.error)
 }
 @Composable private fun StopwatchPanel(){

@@ -54,6 +54,10 @@ object ScientificReport{
             }
             if(data.description.isNotBlank())text(data.description)
             if(data.tags.isNotEmpty())text(data.tags.joinToString(" · "))
+            if(data.markers.isNotEmpty()){
+                text(tr(R.string.event_markers),14f,bold=true)
+                data.markers.forEach{marker->text(String.format(Locale.ROOT,"%.3f s",marker.timestampNs/1e9)+" · "+marker.label)}
+            }
             text(tr(R.string.report_disclaimer))
             text(tr(R.string.report_summary))
             y+=12

@@ -321,6 +321,8 @@ class MainActivity:ComponentActivity(){
 
 @Composable private fun SessionControls(ui:LabUi,vm:PocketLabViewModel){
     val seconds=ui.activeElapsedNs/1_000_000_000
+    var markerLabel by rememberSaveable(ui.startNs){mutableStateOf("")}
+    var markerFailed by remember(ui.startNs){mutableStateOf(false)}
     Card(colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surface)){
         Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
             Text(if(ui.state==SessionState.RECORDING)"● "+stringResource(R.string.acquiring) else stringResource(ui.state.labelId()),color=MaterialTheme.colorScheme.tertiary)
@@ -329,6 +331,13 @@ class MainActivity:ComponentActivity(){
             ui.limitNs?.let{limit->
                 LinearProgressIndicator(progress={(ui.activeElapsedNs.toDouble()/limit).toFloat().coerceIn(0f,1f)},modifier=Modifier.fillMaxWidth())
                 Text(stringResource(R.string.planned_duration_short)+": "+limit/1_000_000_000+" s")
+            }
+            if(ui.recordingToFile&&ui.state==SessionState.RECORDING){
+                OutlinedTextField(markerLabel,{markerLabel=it.filterNot{c->c.isISOControl()}.take(80);markerFailed=false},label={Text(stringResource(R.string.marker_label))},singleLine=true,modifier=Modifier.fillMaxWidth())
+                OutlinedButton(enabled=markerLabel.isNotBlank()&&ui.markerCount<ExperimentMarker.MAX_COUNT,onClick={
+                    markerFailed=!vm.addMarker(markerLabel);if(!markerFailed)markerLabel=""
+                }){Text(stringResource(R.string.add_marker)+" ("+ui.markerCount+"/"+ExperimentMarker.MAX_COUNT+")")}
+                if(markerFailed)Text(stringResource(R.string.marker_failed),color=MaterialTheme.colorScheme.error)
             }
             Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
                 if(ui.state==SessionState.RECORDING)OutlinedButton(onClick={vm.pause()}){Text(stringResource(R.string.pause))}
@@ -360,7 +369,14 @@ class MainActivity:ComponentActivity(){
             r.statistics?.let { st -> Text(statsLabel(st),style=MaterialTheme.typography.bodySmall) }
             r.audioRate?.let { fs -> Text("PCM: "+fs+" Hz · "+stringResource(if(r.estimated)R.string.estimated_time else R.string.audio_clock)) }
             if(r.clipped)Text(stringResource(R.string.clipping),color=MaterialTheme.colorScheme.tertiary)
-            Plot(r.graph)
+            if(i!=Instrument.AUDIO_SPECTRUM){
+                var window by rememberSaveable(i.name){mutableIntStateOf(180)}
+                var zero by rememberSaveable(i.name){mutableStateOf(false)}
+                Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){listOf(45,90,180).forEach{n->FilterChip(selected=window==n,onClick={window=n},label={Text(n.toString())})}}
+                Text(stringResource(R.string.plot_recent_samples),style=MaterialTheme.typography.bodySmall)
+                FilterChip(selected=zero,onClick={zero=!zero},label={Text(stringResource(R.string.plot_include_zero))})
+                Plot(r.graph.takeLast(window),zero)
+            }else Plot(r.graph)
             if(i.supportsDisplayFilter&&settings.displayFilter!=DisplayFilter.NONE)Text(stringResource(R.string.filter_visual),style=MaterialTheme.typography.bodySmall)
             if(i==Instrument.WIFI)Text(stringResource(R.string.wifi_hint),color=MaterialTheme.colorScheme.tertiary)
             if(i==Instrument.AUDIO_LEVEL){
@@ -380,15 +396,18 @@ class MainActivity:ComponentActivity(){
         }
     }
 }
-@Composable private fun Plot(values:List<Float>){
+@Composable private fun Plot(values:List<Float>,includeZero:Boolean=false){
     val points=values.filter{it.isFinite()}
     val trace=MaterialTheme.colorScheme.primary
+    val lo=points.minOrNull()?.let{if(includeZero)minOf(it,0f)else it}
+    val hi=points.maxOrNull()?.let{if(includeZero)maxOf(it,0f)else it}
+    if(lo!=null&&hi!=null)Text(String.format(Locale.ROOT,"%.4g … %.4g",lo,hi),style=MaterialTheme.typography.bodySmall)
     val description=stringResource(R.string.signal_graph)
     Canvas(Modifier.fillMaxWidth().height(130.dp).semantics{contentDescription=description}){
         for(k in 0..4){val y=size.height*k/4;drawLine(Color(0xFF354454),Offset(0f,y),Offset(size.width,y),1f)}
         if(points.size<2)return@Canvas
-        val lo=points.minOrNull()!!;val hi=points.maxOrNull()!!;val range=(hi-lo).coerceAtLeast(0.001f)
-        fun pos(index:Int)=Offset(index*size.width/(points.size-1),if(hi==lo) size.height/2 else size.height-(points[index]-lo)/range*(size.height-8f)-4f)
+        val low=lo?:return@Canvas;val high=hi?:return@Canvas;val range=(high.toDouble()-low).coerceAtLeast(1e-12)
+        fun pos(index:Int)=Offset(index*size.width/(points.size-1),if(high==low) size.height/2 else size.height-((points[index].toDouble()-low)/range).toFloat()*(size.height-8f)-4f)
         for(index in 1 until points.size)drawLine(trace,pos(index-1),pos(index),2f,StrokeCap.Round)
     }
 }
@@ -491,6 +510,10 @@ class MainActivity:ComponentActivity(){
             }
             if(data.description.isNotBlank())Text(data.description)
             if(data.tags.isNotEmpty())Text(data.tags.joinToString(" · "))
+            if(data.markers.isNotEmpty()){
+                Text(stringResource(R.string.event_markers),style=MaterialTheme.typography.titleMedium)
+                data.markers.forEach{marker->TextButton(onClick={playing=false;position=(marker.timestampNs.toDouble()/data.durationNs.coerceAtLeast(1)).toFloat().coerceIn(0f,1f)}){Text(String.format(Locale.ROOT,"%.3f s",marker.timestampNs/1e9)+" · "+marker.label)}}
+            }
             Text(stringResource(R.string.playback_hint),style=MaterialTheme.typography.bodySmall)
             Text(stringResource(R.string.position)+": "+String.format(Locale.ROOT,"%.2f s",position*data.durationNs/1e9))
             Slider(value=position,onValueChange={playing=false;position=it},enabled=data.durationNs>0)

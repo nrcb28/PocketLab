@@ -278,4 +278,16 @@
     <string name="guided_sound">Registra el sonido ambiental y después un tono a volumen moderado. Compara los picos de FFT y el nivel dBFS manteniendo la distancia. No uses sonidos intensos.</string>
     <string name="guided_environment">Compara dos zonas de una habitación con los sensores disponibles. Mantén el móvil quieto, espera a que se estabilicen las lecturas y anota las condiciones.</string>
     <string name="guided_orientation">Aleja el móvil de objetos metálicos. Gíralo lentamente sobre una superficie estable y compara rumbo, inclinación y campo magnético.</string>
+    <string name="wave_generator">Generador de señales</string>
+    <string name="wave_sine">Sinusoidal</string>
+    <string name="wave_square">Cuadrada aproximada</string>
+    <string name="wave_triangle">Triangular aproximada</string>
+    <string name="wave_notice">Señales educativas de 100 a 2000 Hz, de 1 a 5 s. Baja el volumen antes de empezar. La amplitud digital no representa un nivel sonoro calibrado.</string>
+    <string name="copy_result">Copiar resultado</string>
+    <string name="event_markers">Marcadores de eventos</string>
+    <string name="marker_label">Descripción del evento</string>
+    <string name="add_marker">Añadir marcador a la cola</string>
+    <string name="marker_failed">No se pudo aceptar el marcador. Comprueba el texto y vuelve a intentarlo.</string>
+    <string name="plot_recent_samples">Últimos valores mostrados (no duración fija)</string>
+    <string name="plot_include_zero">Incluir cero en la escala</string>
 </resources>

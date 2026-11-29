@@ -278,4 +278,16 @@
     <string name="guided_sound">環境音と適度な音量の音を記録し、同じ距離でFFTピークとdBFSを比較します。大音量は避けてください。</string>
     <string name="guided_environment">利用可能なセンサーで室内の2か所を比較。端末を静止させ、値が安定してから条件を記録します。</string>
     <string name="guided_orientation">金属から離し、安定した面でゆっくり回転させて方位、傾き、磁場を比較します。</string>
+    <string name="wave_generator">信号発生器</string>
+    <string name="wave_sine">正弦波</string>
+    <string name="wave_square">近似矩形波</string>
+    <string name="wave_triangle">近似三角波</string>
+    <string name="wave_notice">100〜2000 Hz、1〜5秒の教育用信号。開始前に音量を下げてください。デジタル振幅は校正済み音圧ではありません。</string>
+    <string name="copy_result">結果をコピー</string>
+    <string name="event_markers">イベントマーカー</string>
+    <string name="marker_label">イベントの説明</string>
+    <string name="add_marker">マーカーを追加</string>
+    <string name="marker_failed">マーカーを受け付けられません。入力を確認して再試行してください。</string>
+    <string name="plot_recent_samples">直近の表示値（固定時間ではない）</string>
+    <string name="plot_include_zero">スケールにゼロを含める</string>
 </resources>

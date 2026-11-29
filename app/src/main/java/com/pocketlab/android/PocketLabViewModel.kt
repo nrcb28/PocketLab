@@ -33,11 +33,12 @@ data class LabUi(
     val ready:Boolean=false,val settings:AcquisitionSettings=AcquisitionSettings(),
     val thermalStatus:Int?=null,val batteryPercent:Int?=null,
     val performance:PerformanceSnapshot?=null,
-    val activeElapsedNs:Long=0,val limitNs:Long?=null
+    val activeElapsedNs:Long=0,val limitNs:Long?=null,val recordingToFile:Boolean=false,val markerCount:Int=0
 )
 private sealed interface WriteCommand {
     data class Sample(val value:SensorSample):WriteCommand
     data object Segment:WriteCommand
+    data class Marker(val value:ExperimentMarker):WriteCommand
     data class Checkpoint(val elapsed:Long,val activeElapsed:Long):WriteCommand
     data class Finish(val elapsed:Long,val complete:Boolean,val activeElapsed:Long):WriteCommand
 }
@@ -139,7 +140,7 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
         experimentClock=ExperimentClock(plan.limitNs)
         sessionSettings=_ui.value.settings
         sessionStart=SystemClock.elapsedRealtimeNanos()
-        _ui.update{it.copy(state=SessionState.PREPARING,readings=emptyMap(),error=null,startNs=sessionStart,performance=null,activeElapsedNs=0,limitNs=plan.limitNs)}
+        _ui.update{it.copy(state=SessionState.PREPARING,readings=emptyMap(),error=null,startNs=sessionStart,performance=null,activeElapsedNs=0,limitNs=plan.limitNs,recordingToFile=record,markerCount=0)}
         transition=viewModelScope.launch{
             try{
                 if(record){
@@ -159,6 +160,7 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
                                 when(cmd){
                                     is WriteCommand.Sample->w.write(cmd.value)
                                     WriteCommand.Segment->w.newSegment()
+                                    is WriteCommand.Marker->w.mark(cmd.value)
                                     is WriteCommand.Checkpoint->w.checkpoint(cmd.elapsed,cmd.activeElapsed)
                                     is WriteCommand.Finish->{w.finish(cmd.elapsed,cmd.complete,cmd.activeElapsed);finished=true;break}
                                 }
@@ -274,6 +276,14 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
             for(k in first until end)max=maxOf(max,values[k])
             max
         }
+    }
+    fun addMarker(label:String):Boolean{
+        val ui=_ui.value
+        if(ui.state!=SessionState.RECORDING||!ui.recordingToFile||ui.markerCount>=ExperimentMarker.MAX_COUNT)return false
+        val marker=runCatching{ExperimentMarker((SystemClock.elapsedRealtimeNanos()-sessionStart).coerceAtLeast(0),label.trim())}.getOrNull()?:return false
+        val accepted=queue?.trySend(WriteCommand.Marker(marker))?.isSuccess==true
+        if(accepted)_ui.update{it.copy(markerCount=it.markerCount+1)}
+        return accepted
     }
     fun pause(){
         if(_ui.value.state!=SessionState.RECORDING)return

@@ -278,4 +278,16 @@
     <string name="guided_sound">Registra il suono ambiente e poi un tono moderato. Confronta picchi FFT e dBFS a distanza costante. Evita suoni forti.</string>
     <string name="guided_environment">Confronta due zone con i sensori disponibili. Tieni fermo il telefono, attendi la stabilizzazione e annota le condizioni.</string>
     <string name="guided_orientation">Allontana i metalli. Ruota lentamente il telefono su una superficie stabile e confronta direzione, inclinazione e campo magnetico.</string>
+    <string name="wave_generator">Generatore di segnali</string>
+    <string name="wave_sine">Sinusoidale</string>
+    <string name="wave_square">Quadra approssimata</string>
+    <string name="wave_triangle">Triangolare approssimata</string>
+    <string name="wave_notice">Segnali didattici da 100 a 2000 Hz, da 1 a 5 s. Abbassa il volume prima di iniziare. L’ampiezza digitale non è un livello sonoro calibrato.</string>
+    <string name="copy_result">Copia risultato</string>
+    <string name="event_markers">Marcatori eventi</string>
+    <string name="marker_label">Descrizione evento</string>
+    <string name="add_marker">Accoda marcatore</string>
+    <string name="marker_failed">Marcatore non accettato. Controlla il testo e riprova.</string>
+    <string name="plot_recent_samples">Ultimi valori visualizzati (non durata fissa)</string>
+    <string name="plot_include_zero">Includi zero nella scala</string>
 </resources>

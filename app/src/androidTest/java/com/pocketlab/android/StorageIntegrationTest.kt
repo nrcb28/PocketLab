@@ -25,6 +25,7 @@ class StorageIntegrationTest{
             val store=SessionStore(ctx)
             store.open("test session",100,AcquisitionSettings(),requested=setOf(Instrument.ACCELEROMETER,Instrument.LIGHT)).use{writer->
                 repeat(100){i->writer.write(SensorSample(Instrument.ACCELEROMETER,100+i*10_000_000L,listOf(0f,0f,9.81f),SampleQuality.HIGH,i.toLong()))}
+                writer.mark(ExperimentMarker(600_000_000,"Test event"))
                 writer.checkpoint(900_000_000,800_000_000)
                 writer.finish(1_000_000_000,activeElapsed=950_000_000)
             }
@@ -33,6 +34,7 @@ class StorageIntegrationTest{
             val detail=store.detail(id)
             assertTrue(detail.complete);assertEquals(100L,detail.streams.single().count)
             assertEquals(listOf(Instrument.LIGHT),detail.missingInstruments)
+            assertEquals(listOf(ExperimentMarker(600_000_000,"Test event")),detail.markers)
             assertEquals(950_000_000L,detail.activeDurationNs!!);assertTrue(detail.activeDurationFinal)
             val bytes=ByteArrayOutputStream()
             store.export(id,bytes)

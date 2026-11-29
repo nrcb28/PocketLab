@@ -278,4 +278,16 @@
     <string name="guided_sound">سجل الصوت المحيط ثم نغمة معتدلة. قارن قمم FFT ومستوى dBFS مع ثبات المسافة. تجنب الأصوات العالية.</string>
     <string name="guided_environment">قارن منطقتين في الغرفة بالحساسات المتاحة. ثبت الهاتف وانتظر استقرار القراءات وسجل الظروف.</string>
     <string name="guided_orientation">أبعد الهاتف عن المعادن. أدره ببطء على سطح ثابت وقارن الاتجاه والميل والمجال المغناطيسي.</string>
+    <string name="wave_generator">مولد الإشارات</string>
+    <string name="wave_sine">جيبية</string>
+    <string name="wave_square">مربعة تقريبية</string>
+    <string name="wave_triangle">مثلثية تقريبية</string>
+    <string name="wave_notice">إشارات تعليمية من 100 إلى 2000 هرتز لمدة 1 إلى 5 ثوانٍ. اخفض الصوت قبل البدء. السعة الرقمية ليست مستوى صوت معايراً.</string>
+    <string name="copy_result">نسخ النتيجة</string>
+    <string name="event_markers">علامات الأحداث</string>
+    <string name="marker_label">وصف الحدث</string>
+    <string name="add_marker">إضافة العلامة إلى قائمة الانتظار</string>
+    <string name="marker_failed">لم تُقبل العلامة. تحقق من النص وأعد المحاولة.</string>
+    <string name="plot_recent_samples">آخر القيم المعروضة (ليست مدة ثابتة)</string>
+    <string name="plot_include_zero">تضمين الصفر في المقياس</string>
 </resources>

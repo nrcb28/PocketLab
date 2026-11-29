@@ -278,4 +278,16 @@
     <string name="guided_sound">Enregistrez le bruit ambiant puis un son modéré. Comparez les pics FFT et le dBFS à distance constante. Évitez les sons forts.</string>
     <string name="guided_environment">Comparez deux zones avec les capteurs disponibles. Gardez le téléphone immobile, attendez la stabilisation et notez les conditions.</string>
     <string name="guided_orientation">Éloignez les métaux. Tournez lentement le téléphone sur une surface stable et comparez cap, inclinaison et champ magnétique.</string>
+    <string name="wave_generator">Générateur de signaux</string>
+    <string name="wave_sine">Sinusoïdale</string>
+    <string name="wave_square">Carrée approximative</string>
+    <string name="wave_triangle">Triangulaire approximative</string>
+    <string name="wave_notice">Signaux éducatifs de 100 à 2000 Hz, de 1 à 5 s. Baissez le volume avant de commencer. L’amplitude numérique ne représente pas un niveau sonore étalonné.</string>
+    <string name="copy_result">Copier le résultat</string>
+    <string name="event_markers">Marqueurs d’événements</string>
+    <string name="marker_label">Description de l’événement</string>
+    <string name="add_marker">Mettre le marqueur en file</string>
+    <string name="marker_failed">Marqueur non accepté. Vérifiez le texte et réessayez.</string>
+    <string name="plot_recent_samples">Dernières valeurs affichées (pas une durée fixe)</string>
+    <string name="plot_include_zero">Inclure zéro dans l’échelle</string>
 </resources>

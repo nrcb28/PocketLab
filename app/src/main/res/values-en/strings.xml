@@ -278,4 +278,16 @@
     <string name="guided_sound">Record ambient sound, then a tone at moderate volume. Compare FFT peaks and dBFS at the same distance. Avoid loud sounds.</string>
     <string name="guided_environment">Compare two areas of a room using available sensors. Keep the phone still, allow readings to stabilize and note conditions.</string>
     <string name="guided_orientation">Keep the phone away from metal. Rotate it slowly on a stable surface and compare heading, tilt and magnetic field.</string>
+    <string name="wave_generator">Signal generator</string>
+    <string name="wave_sine">Sine</string>
+    <string name="wave_square">Approximate square</string>
+    <string name="wave_triangle">Approximate triangle</string>
+    <string name="wave_notice">Educational signals from 100 to 2000 Hz, 1 to 5 s. Lower the volume before starting. Digital amplitude is not a calibrated sound level.</string>
+    <string name="copy_result">Copy result</string>
+    <string name="event_markers">Event markers</string>
+    <string name="marker_label">Event description</string>
+    <string name="add_marker">Queue marker</string>
+    <string name="marker_failed">Marker not accepted. Check the text and retry.</string>
+    <string name="plot_recent_samples">Recent displayed values (not a fixed duration)</string>
+    <string name="plot_include_zero">Include zero in scale</string>
 </resources>

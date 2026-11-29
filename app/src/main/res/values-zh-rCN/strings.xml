@@ -278,4 +278,16 @@
     <string name="guided_sound">记录环境声，再记录适中音量的音调。保持距离并比较 FFT 峰值和 dBFS。避免强声。</string>
     <string name="guided_environment">用可用传感器比较室内两个区域。保持手机静止，等待读数稳定并记录条件。</string>
     <string name="guided_orientation">远离金属物体。在稳定表面缓慢旋转手机，比较方位、倾角与磁场。</string>
+    <string name="wave_generator">信号发生器</string>
+    <string name="wave_sine">正弦波</string>
+    <string name="wave_square">近似方波</string>
+    <string name="wave_triangle">近似三角波</string>
+    <string name="wave_notice">教学信号：100 至 2000 Hz，1 至 5 秒。开始前降低音量。数字振幅不代表校准声级。</string>
+    <string name="copy_result">复制结果</string>
+    <string name="event_markers">事件标记</string>
+    <string name="marker_label">事件描述</string>
+    <string name="add_marker">将标记加入队列</string>
+    <string name="marker_failed">标记未接受。检查文字并重试。</string>
+    <string name="plot_recent_samples">最近显示值（非固定时长）</string>
+    <string name="plot_include_zero">刻度包含零</string>
 </resources>
