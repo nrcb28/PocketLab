@@ -9,26 +9,38 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - name: Validate translations
-        run: python3 scripts/check_locales.py
+        run: |
+          python3 scripts/check_locales.py
+          python3 scripts/check_manifest.py
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
-      - run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Prepare installed Android SDK
+        run: bash scripts/setup_android_ci.sh
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
       - run: gradle :core:domain:test :app:lintDebug :app:assembleDebug :app:bundleRelease --stacktrace
+      - name: Record resolved runtime dependencies
+        run: |
+          mkdir -p app/build/reports/dependencies
+          gradle :app:dependencies --configuration releaseRuntimeClasspath --console=plain > app/build/reports/dependencies/release-runtime.txt
+      - name: Verify debug APK signature
+        run: |
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose app/build/outputs/apk/debug/app-debug.apk
+          sha256sum app/build/outputs/apk/debug/app-debug.apk > app/build/outputs/apk/debug/SHA256SUMS
       - uses: actions/upload-artifact@v4
         if: success()
         with:
           name: pocketlab-builds
           path: |
             app/build/outputs/apk/debug/*.apk
+            app/build/outputs/apk/debug/SHA256SUMS
             app/build/outputs/bundle/release/*.aab
             core/domain/build/reports/tests/test/
       - name: Upload diagnostics

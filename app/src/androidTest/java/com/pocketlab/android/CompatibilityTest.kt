@@ -19,10 +19,10 @@ class CompatibilityTest {
         assertEquals(Instrument.entries.size,instruments.size)
         assertEquals(Instrument.entries.toSet(),instruments.map{it.instrument}.toSet())
     }
-    @Test fun offlineAndOptionalHardware(){
+    @Test fun diagnosticPermissionAndOptionalHardware(){
         val context=InstrumentationRegistry.getInstrumentation().targetContext
         val info=context.packageManager.getPackageInfo(context.packageName,PackageManager.GET_PERMISSIONS or PackageManager.GET_CONFIGURATIONS)
-        assertFalse(info.requestedPermissions.orEmpty().contains("android.permission.INTERNET"))
+        assertTrue(info.requestedPermissions.orEmpty().contains("android.permission.INTERNET"))
         assertTrue(info.reqFeatures.orEmpty().none{it.name?.startsWith("android.hardware.sensor.")==true && it.flags and android.content.pm.FeatureInfo.FLAG_REQUIRED != 0})
     }
 }
