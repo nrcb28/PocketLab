@@ -202,4 +202,17 @@
     <string name="associated_other">Samples on another access point</string>
     <string name="disconnected_samples">Disconnected samples</string>
     <string name="link_rate">Negotiated link rate (not actual throughput)</string>
+    <string name="resilience_title">Resilience simulator</string>
+    <string name="resilience_notice">Virtual simulation with no network traffic. Includes a 5 s baseline and 5 s simulated recovery.</string>
+    <string name="resilience_duration">Simulated congestion duration (1–300 s)</string>
+    <string name="resilience_start">Start local simulation</string>
+    <string name="resilience_baseline">Simulated baseline</string>
+    <string name="resilience_congestion">Simulated congestion</string>
+    <string name="resilience_recovery">Simulated recovery</string>
+    <string name="resilience_available">Virtual service available</string>
+    <string name="resilience_unavailable">Virtual service unavailable</string>
+    <string name="resilience_integrity_ok">SHA-256: local test data intact</string>
+    <string name="resilience_integrity_fail">SHA-256: local data changed</string>
+    <string name="resilience_limit">Does not measure resistance or certify integrity of a real network.</string>
+    <string name="resilience_cancelled">Simulation cancelled; no final result.</string>
 </resources>

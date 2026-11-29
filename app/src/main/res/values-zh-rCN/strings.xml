@@ -202,4 +202,17 @@
     <string name="associated_other">其他接入点样本</string>
     <string name="disconnected_samples">断开连接样本</string>
     <string name="link_rate">协商链路速率（非实际吞吐）</string>
+    <string name="resilience_title">韧性模拟器</string>
+    <string name="resilience_notice">虚拟模拟，不产生网络流量。含5秒基线和5秒模拟恢复。</string>
+    <string name="resilience_duration">模拟拥塞时长（1–300秒）</string>
+    <string name="resilience_start">启动本地模拟</string>
+    <string name="resilience_baseline">模拟初始状态</string>
+    <string name="resilience_congestion">模拟拥塞</string>
+    <string name="resilience_recovery">模拟恢复</string>
+    <string name="resilience_available">虚拟服务可用</string>
+    <string name="resilience_unavailable">虚拟服务不可用</string>
+    <string name="resilience_integrity_ok">SHA-256：本地测试数据完整</string>
+    <string name="resilience_integrity_fail">SHA-256：本地数据已改变</string>
+    <string name="resilience_limit">不测量真实网络抗压能力或认证其完整性。</string>
+    <string name="resilience_cancelled">模拟已取消，无最终结果。</string>
 </resources>

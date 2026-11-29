@@ -202,4 +202,17 @@
     <string name="associated_other">Échantillons sur un autre point</string>
     <string name="disconnected_samples">Échantillons déconnectés</string>
     <string name="link_rate">Débit négocié (pas débit réel)</string>
+    <string name="resilience_title">Simulateur de résilience</string>
+    <string name="resilience_notice">Simulation virtuelle sans trafic réseau. État initial de 5 s et récupération simulée de 5 s.</string>
+    <string name="resilience_duration">Durée de congestion simulée (1–300 s)</string>
+    <string name="resilience_start">Démarrer la simulation locale</string>
+    <string name="resilience_baseline">État initial simulé</string>
+    <string name="resilience_congestion">Congestion simulée</string>
+    <string name="resilience_recovery">Récupération simulée</string>
+    <string name="resilience_available">Service virtuel disponible</string>
+    <string name="resilience_unavailable">Service virtuel indisponible</string>
+    <string name="resilience_integrity_ok">SHA-256 : données de test locales intactes</string>
+    <string name="resilience_integrity_fail">SHA-256 : données locales modifiées</string>
+    <string name="resilience_limit">Ne mesure pas la résistance ni ne certifie l’intégrité d’un réseau réel.</string>
+    <string name="resilience_cancelled">Simulation annulée ; aucun résultat final.</string>
 </resources>

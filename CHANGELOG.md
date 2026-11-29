@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.0-alpha14
+- Offline resilience simulator: configurable 1–300 s synthetic congestion, initial and recovery phases, cancel control and local SHA-256 fixture check.
+- Eight-language UI. No traffic generation, real network targeting or resilience certification. Android CI pending.
+
+
 ## 1.0.0-alpha13
 - Selected access point passive stability test (30/60/120 s), association observations, RSSI and negotiated link rate, same/overlapping channel neighbor indicators. No generated network load.
 - Paired classic/LE Bluetooth device inventory and Android connection validation status.

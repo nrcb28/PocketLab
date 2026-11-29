@@ -202,4 +202,17 @@
     <string name="associated_other">Отсчёты на другой точке</string>
     <string name="disconnected_samples">Отсчёты без подключения</string>
     <string name="link_rate">Согласованная скорость (не реальная пропускная способность)</string>
+    <string name="resilience_title">Симулятор устойчивости</string>
+    <string name="resilience_notice">Виртуальная симуляция без сетевого трафика. 5 с исходного состояния и 5 с восстановления.</string>
+    <string name="resilience_duration">Длительность условной перегрузки (1–300 с)</string>
+    <string name="resilience_start">Запустить локальную симуляцию</string>
+    <string name="resilience_baseline">Исходное состояние модели</string>
+    <string name="resilience_congestion">Условная перегрузка</string>
+    <string name="resilience_recovery">Условное восстановление</string>
+    <string name="resilience_available">Виртуальный сервис доступен</string>
+    <string name="resilience_unavailable">Виртуальный сервис недоступен</string>
+    <string name="resilience_integrity_ok">SHA-256: локальные тестовые данные целы</string>
+    <string name="resilience_integrity_fail">SHA-256: локальные данные изменены</string>
+    <string name="resilience_limit">Не измеряет устойчивость и не подтверждает целостность реальной сети.</string>
+    <string name="resilience_cancelled">Симуляция отменена; итог отсутствует.</string>
 </resources>

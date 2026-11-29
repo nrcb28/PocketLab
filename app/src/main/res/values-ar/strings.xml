@@ -202,4 +202,17 @@
     <string name="associated_other">عينات على نقطة وصول أخرى</string>
     <string name="disconnected_samples">عينات غير متصلة</string>
     <string name="link_rate">سرعة الرابط المتفاوض عليها (ليست الإنتاجية الفعلية)</string>
+    <string name="resilience_title">محاكي المرونة</string>
+    <string name="resilience_notice">محاكاة افتراضية دون حركة مرور شبكية. تشمل 5 ثوانٍ للحالة الأولية و5 ثوانٍ للتعافي المحاكى.</string>
+    <string name="resilience_duration">مدة الازدحام المحاكى (1–300 ثانية)</string>
+    <string name="resilience_start">بدء المحاكاة المحلية</string>
+    <string name="resilience_baseline">الحالة الأولية المحاكاة</string>
+    <string name="resilience_congestion">ازدحام محاكى</string>
+    <string name="resilience_recovery">تعافٍ محاكى</string>
+    <string name="resilience_available">الخدمة الافتراضية متاحة</string>
+    <string name="resilience_unavailable">الخدمة الافتراضية غير متاحة</string>
+    <string name="resilience_integrity_ok">SHA-256: بيانات الاختبار المحلية سليمة</string>
+    <string name="resilience_integrity_fail">SHA-256: تغيرت البيانات المحلية</string>
+    <string name="resilience_limit">لا يقيس مقاومة شبكة حقيقية ولا يشهد بسلامتها.</string>
+    <string name="resilience_cancelled">أُلغيت المحاكاة دون نتيجة نهائية.</string>
 </resources>

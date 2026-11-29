@@ -202,4 +202,17 @@
     <string name="associated_other">別のアクセスポイントのサンプル</string>
     <string name="disconnected_samples">未接続サンプル</string>
     <string name="link_rate">リンク速度（実効速度ではない）</string>
+    <string name="resilience_title">回復力シミュレーター</string>
+    <string name="resilience_notice">通信を発生させない仮想シミュレーション。初期状態と模擬復旧は各5秒。</string>
+    <string name="resilience_duration">模擬混雑時間（1–300秒）</string>
+    <string name="resilience_start">ローカルシミュレーション開始</string>
+    <string name="resilience_baseline">模擬初期状態</string>
+    <string name="resilience_congestion">模擬混雑</string>
+    <string name="resilience_recovery">模擬復旧</string>
+    <string name="resilience_available">仮想サービス利用可能</string>
+    <string name="resilience_unavailable">仮想サービス利用不可</string>
+    <string name="resilience_integrity_ok">SHA-256：ローカルテストデータ正常</string>
+    <string name="resilience_integrity_fail">SHA-256：ローカルデータ変更あり</string>
+    <string name="resilience_limit">実ネットワークの耐性測定や完全性の認証ではありません。</string>
+    <string name="resilience_cancelled">シミュレーション中止。最終結果なし。</string>
 </resources>

@@ -34,3 +34,6 @@ RadioChannels standalone Kotlin harness passed 10 frequency/channel checks. Init
 
 ### Passive selected Wi-Fi stability
 Select a scanned BSSID, connect manually using Android settings, run 30/60/120 s foreground observation. Counts samples every ~2 s; unknown status and other BSSID are not assumed disconnected. RSSI and negotiated link rate only summarize matching BSSID. Same-channel and 2.4 GHz overlap counts are based on cached scan observations, not airtime utilization; no network traffic is generated. Test with roaming, permission denial, Wi-Fi disabled, stale scan and hidden BSSID. No load or outage testing.
+
+## Alpha14 offline simulation
+The simulator is independent of selected access points. It models scripted virtual service availability for a user-selected 1–300 s scenario, plus 5 s each for baseline and recovery. A local immutable test fixture is hashed before/after; this is a demonstration of data integrity, not a check of router configuration or actual network integrity. No sockets, traffic generation or network interference. Test phase boundaries, duration limits, cancellation/background and resource parity. Real network observations remain in the separate passive stability panel.
