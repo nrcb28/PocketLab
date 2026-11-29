@@ -70,10 +70,13 @@ class MainActivity:ComponentActivity(){
         var pendingTitle by rememberSaveable{mutableStateOf("")}
         var message by remember{mutableStateOf<String?>(null)}
         var exportId by rememberSaveable{mutableStateOf<String?>(null)}
-        val microphone=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()){granted->
+        var reportId by rememberSaveable{mutableStateOf<String?>(null)}
+        val permissions=rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()){_->
             val action=pendingNames.map{Instrument.valueOf(it)}.toSet();pendingNames=arrayListOf()
-            if(granted && action.isNotEmpty())vm.start(action,pendingRecord,pendingTitle)
-            else message="E002 Permiso de micrófono denegado. Puedes concederlo desde Ajustes."
+            val audioOk=action.none{it==Instrument.AUDIO_LEVEL||it==Instrument.AUDIO_SPECTRUM}||checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED
+            val gpsOk=Instrument.GPS !in action||checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)==PackageManager.PERMISSION_GRANTED
+            if(audioOk&&gpsOk&&action.isNotEmpty())vm.start(action,pendingRecord,pendingTitle)
+            else message="E002 Permiso denegado. GPS requiere ubicación precisa; audio requiere micrófono. Puedes usar los demás instrumentos."
         }
         val export=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")){uri->
             val id=exportId;exportId=null
@@ -83,10 +86,19 @@ class MainActivity:ComponentActivity(){
                 }.onFailure{message=it.message}
             }
         }
+        val report=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")){uri->
+            val id=reportId;reportId=null
+            if(uri!=null&&id!=null)runCatching{contentResolver.openOutputStream(uri)}.onSuccess{out->
+                if(out!=null)vm.report(id,out)else message="E007 No se pudo abrir destino"
+            }.onFailure{message=it.message}
+        }
         fun start(set:Set<Instrument>,record:Boolean,title:String){
             message=null
-            if(set.any{it==Instrument.AUDIO_LEVEL || it==Instrument.AUDIO_SPECTRUM} && checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){
-                pendingNames=ArrayList(set.map{it.name});pendingRecord=record;pendingTitle=title;microphone.launch(Manifest.permission.RECORD_AUDIO)
+            val required=mutableListOf<String>()
+            if(set.any{it==Instrument.AUDIO_LEVEL||it==Instrument.AUDIO_SPECTRUM}&&checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED)required.add(Manifest.permission.RECORD_AUDIO)
+            if(Instrument.GPS in set&&checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED){required.add(Manifest.permission.ACCESS_COARSE_LOCATION);required.add(Manifest.permission.ACCESS_FINE_LOCATION)}
+            if(required.isNotEmpty()){
+                pendingNames=ArrayList(set.map{it.name});pendingRecord=record;pendingTitle=title;permissions.launch(required.toTypedArray())
             }else vm.start(set,record,title)
         }
         val busy=ui.state in setOf(SessionState.PREPARING,SessionState.RECORDING,SessionState.PAUSED,SessionState.STOPPING,SessionState.SAVING)
@@ -105,6 +117,7 @@ class MainActivity:ComponentActivity(){
                     Text(listOf("Laboratorio portátil","Instrumentos","Lab Studio","Sesiones")[page],style=MaterialTheme.typography.headlineMedium)
                     Text("OFFLINE · ANDROID · "+ui.state.name,color=if(ui.state==SessionState.RECORDING)Warning else Secondary,style=MaterialTheme.typography.labelMedium)
                 }
+                item{Text("Batería: "+(ui.batteryPercent?.let{it.toString()+" %"}?:"—")+" · Estado térmico: "+(ui.thermalStatus?.let{listOf("Normal","Ligero","Moderado","Severo","Crítico","Emergencia","Apagado").getOrElse(it){"Desconocido"}}?:"—"),color=Secondary,style=MaterialTheme.typography.bodySmall)}
                 (message?:ui.error)?.let{err->item{Text(err,color=ErrorColor)}}
                 if(busy){
                     item{SessionControls(ui,vm)}
@@ -166,6 +179,7 @@ class MainActivity:ComponentActivity(){
                                     Text("Muestras persistidas: "+s.sampleCount)
                                     OutlinedButton(enabled=!fileBusy,onClick={vm.inspect(s.id)}){Text("Analizar sesión")}
                                     OutlinedButton(enabled=!fileBusy,onClick={exportId=s.id;export.launch("pocketlab-"+s.id+".zip")}){Text("Exportar ZIP")}
+                                    OutlinedButton(enabled=!fileBusy,onClick={reportId=s.id;report.launch("pocketlab-"+s.id+".pdf")}){Text("Informe científico PDF")}
                                     TextButton(enabled=!fileBusy&&!busy,onClick={deleteId=s.id}){Text("Eliminar",color=ErrorColor)}
                                 }
                             }
@@ -197,16 +211,19 @@ class MainActivity:ComponentActivity(){
     Card(colors=CardDefaults.cardColors(containerColor=SurfaceColor)){
         Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
             Text(i.label,style=MaterialTheme.typography.titleLarge)
-            if(r==null){Text("Sin muestras. Inicia la adquisición.");return@Column}
-            val shown=if(i==Instrument.AUDIO_SPECTRUM)r.values.maxOrNull()?:Float.NaN else if(r.values.size==3)Dsp.magnitude(r.values)else r.values.first()
+            if(r==null){Text(if(i==Instrument.WIFI)"Sin muestras. Conecta el dispositivo a Wi-Fi e inicia la adquisición." else if(i==Instrument.GPS)"Sin posición GNSS. Activa la ubicación y espera una señal válida, preferiblemente al aire libre." else "Sin muestras. Inicia la adquisición.");return@Column}
+            val shown=i.scalar(r.values)
             Text(String.format(Locale.ROOT,"%.2f",shown)+" "+i.unit,fontFamily=FontFamily.Monospace,fontSize=30.sp,color=Primary)
-            if(r.values.size in 2..3)Text(r.values.mapIndexed{index,v->"${listOf("X","Y","Z")[index]}: ${String.format(Locale.ROOT,"%.2f",v)}"}.joinToString("   "),fontFamily=FontFamily.Monospace)
+            if(i==Instrument.GPS){Text(String.format(Locale.ROOT,"Lat %.6f° · Lon %.6f°",r.values[0],r.values[1]));Text("Gráfica: precisión horizontal estimada (m). Coordenadas Float32, precisión limitada.",color=Warning)}
+            else if(r.values.size in 2..3)Text(r.values.mapIndexed{index,v->"${listOf("X","Y","Z")[index]}: ${String.format(Locale.ROOT,"%.2f",v)}"}.joinToString("   "),fontFamily=FontFamily.Monospace)
             Text("Muestras: ${r.count} · Calidad: ${r.quality.name}"+(r.rate?.let{" · %.1f Hz eventos".format(Locale.ROOT,it)}?:""))
             Text("Huecos de secuencia observados: "+r.dropped,style=MaterialTheme.typography.bodySmall)
             r.statistics?.let { st -> Text(String.format(Locale.ROOT,"Mín %.2f · Máx %.2f · Media %.2f · RMS %.2f",st.min,st.max,st.mean,st.rms),style=MaterialTheme.typography.bodySmall) }
             r.audioRate?.let { fs -> Text("PCM: "+fs+" Hz"+if(r.estimated)" · tiempo estimado" else " · reloj de audio") }
             if(r.clipped)Text("Saturación digital detectada",color=Warning)
             Plot(r.graph)
+            if(i.supportsDisplayFilter&&settings.displayFilter!=DisplayFilter.NONE)Text("Filtro visual: "+settings.displayFilter.name+" · datos guardados sin este filtro",style=MaterialTheme.typography.bodySmall)
+            if(i==Instrument.WIFI)Text("RSSI de la conexión Wi-Fi activa; no escanea redes cercanas.",color=Warning)
             if(i==Instrument.AUDIO_LEVEL){
                 val offset=settings.splOffset
                 if(offset!=null)Text(String.format(Locale.ROOT,"SPL estimado: %.1f dB (referencia externa)",shown+offset),color=Warning)
@@ -238,12 +255,13 @@ class MainActivity:ComponentActivity(){
 @Composable private fun SettingsPanel(cfg:AcquisitionSettings,enabled:Boolean,inventory:List<SensorDescriptor>,save:(AcquisitionSettings)->Unit){
     var size by remember(cfg){mutableIntStateOf(cfg.fftSize)}
     var window by remember(cfg){mutableStateOf(cfg.window)}
+    var filter by remember(cfg){mutableStateOf(cfg.displayFilter)}
     var pressure by remember(cfg){mutableStateOf(cfg.pressureReference.toString())}
     var spl by remember(cfg){mutableStateOf(cfg.splOffset?.toString()?:"")}
     var selected by remember{mutableStateOf(Instrument.ACCELEROMETER)}
     var offsets by remember(cfg,selected){mutableStateOf(cfg.offsets[selected]?.joinToString(",")?:"")}
     var problem by remember{mutableStateOf<String?>(null)}
-    val calibratable=inventory.filter{it.available&&it.instrument !in setOf(Instrument.AUDIO_LEVEL,Instrument.AUDIO_SPECTRUM,Instrument.COMPASS,Instrument.ALTITUDE)}.map{it.instrument}
+    val calibratable=inventory.filter{it.available&&it.instrument !in setOf(Instrument.AUDIO_LEVEL,Instrument.AUDIO_SPECTRUM,Instrument.COMPASS,Instrument.ALTITUDE,Instrument.GPS,Instrument.WIFI)}.map{it.instrument}
     Card(colors=CardDefaults.cardColors(containerColor=SurfaceColor)){
         Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
             Text("Adquisición y calibración",style=MaterialTheme.typography.titleLarge)
@@ -255,6 +273,8 @@ class MainActivity:ComponentActivity(){
             }
             Text("Ventana")
             Dsp.Window.entries.forEach{w->FilterChip(selected=window==w,onClick={window=w},enabled=enabled,label={Text(w.name)})}
+            Text("Filtro de visualización (movimiento)")
+            DisplayFilter.entries.forEach{kind->FilterChip(selected=filter==kind,onClick={filter=kind},enabled=enabled,label={Text(kind.name)})}
             OutlinedTextField(pressure,{pressure=it},label={Text("Presión de referencia (hPa)")},enabled=enabled,singleLine=true,modifier=Modifier.fillMaxWidth())
             OutlinedTextField(spl,{spl=it},label={Text("Offset SPL externo (dB, opcional)")},enabled=enabled,singleLine=true,modifier=Modifier.fillMaxWidth())
             Text("SPL requiere referencia externa conocida; no es una medición certificada.",color=Warning)
@@ -262,7 +282,7 @@ class MainActivity:ComponentActivity(){
                 runCatching{
                     val ref=pressure.toDoubleOrNull()?:error("Presión no válida")
                     val offset=if(spl.isBlank())null else spl.toDoubleOrNull()?:error("Offset SPL no válido")
-                    cfg.copy(fftSize=size,window=window,pressureReference=ref,splOffset=offset)
+                    cfg.copy(fftSize=size,window=window,pressureReference=ref,splOffset=offset,displayFilter=filter)
                 }.onSuccess{problem=null;save(it)}.onFailure{problem=it.message?:"Configuración inválida"}
             }){Text("Guardar adquisición")}
             HorizontalDivider()

@@ -2,6 +2,10 @@ package com.pocketlab.android
 
 import android.app.Application
 import android.os.SystemClock
+import android.os.PowerManager
+import android.os.BatteryManager
+import android.content.Context
+import com.pocketlab.android.data.ScientificReport
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.pocketlab.android.data.SessionStore
@@ -23,7 +27,8 @@ data class Reading(
 data class LabUi(
     val state:SessionState=SessionState.IDLE,val readings:Map<Instrument,Reading> = emptyMap(),
     val error:String?=null,val startNs:Long=0,val transitioning:Boolean=false,
-    val ready:Boolean=false,val settings:AcquisitionSettings=AcquisitionSettings()
+    val ready:Boolean=false,val settings:AcquisitionSettings=AcquisitionSettings(),
+    val thermalStatus:Int?=null,val batteryPercent:Int?=null
 )
 private sealed interface WriteCommand {
     data class Sample(val value:SensorSample):WriteCommand
@@ -49,6 +54,9 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
     private var generation=0L
     private var foreground=true
     private var detailJob:Job?=null
+    private var healthJob:Job?=null
+    private val power=app.getSystemService(Context.POWER_SERVICE) as PowerManager
+    private val battery=app.getSystemService(Context.BATTERY_SERVICE) as BatteryManager
     private val _detail=MutableStateFlow<SessionStore.SessionDetail?>(null)
     val detail=_detail.asStateFlow()
     private val _fileBusy=MutableStateFlow(false)
@@ -68,7 +76,12 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
             _ui.update{it.copy(ready=true,settings=cfg,error=result.exceptionOrNull()?.let{e->"E009 "+e.message}?:it.error)}
         }
     }
-    fun onForeground(){foreground=true}
+    fun onForeground(){foreground=true;refreshHealth()}
+    private fun refreshHealth(){
+        val status=runCatching{power.currentThermalStatus}.getOrNull()
+        val percent=runCatching{battery.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)}.getOrNull()?.takeIf{it in 0..100}
+        _ui.update{it.copy(thermalStatus=status,batteryPercent=percent)}
+    }
     fun onBackground(){foreground=false;pause()}
     private fun busy()=_ui.value.state in setOf(SessionState.RECORDING,SessionState.PAUSED,SessionState.PREPARING,SessionState.STOPPING,SessionState.SAVING)
     fun updateSettings(value:AcquisitionSettings){
@@ -134,12 +147,23 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
     }
     private fun subscribe(){
         val token=++generation
+        healthJob?.cancel()
+        healthJob=viewModelScope.launch{
+            while(isActive){
+                refreshHealth()
+                if((_ui.value.thermalStatus?:0)>=PowerManager.THERMAL_STATUS_SEVERE){
+                    _ui.update{it.copy(error="E011 Temperatura elevada; adquisición pausada para proteger el dispositivo")};pause();break
+                }
+                delay(5000)
+            }
+        }
         val groups=active.filterNot{it in audio}.map{setOf(it)}.toMutableList()
         val selectedAudio=active.intersect(audio)
         if(selectedAudio.isNotEmpty())groups.add(selectedAudio)
         jobs=groups.map{group->
             viewModelScope.launch(start=CoroutineStart.LAZY){
                 val lastUi=mutableMapOf<Instrument,Long>()
+                val smoothers=mutableMapOf<Instrument,DisplaySmoother>()
                 try{
                     val source=if(group.any{it in audio})AudioEngine.observe(group,sessionSettings)else engine.observe(group.first(),sessionSettings)
                     source.collect{raw->
@@ -151,9 +175,10 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
                         val i=s.instrument
                         val m=metrics.getOrPut(i){StreamMetrics()}
                         val graph=graphs.getOrPut(i){ArrayDeque()}
-                        val y=if(s.values.size==3)Dsp.magnitude(s.values)else s.values.first()
+                        val y=i.scalar(s.values)
+                        val display=if(i.supportsDisplayFilter)smoothers.getOrPut(i){DisplaySmoother(sessionSettings.displayFilter)}.accept(s.timestampNs,y)else y
                         m.accept(s.sequence,s.timestampNs,if(i==Instrument.AUDIO_SPECTRUM)null else y.toDouble())
-                        if(i!=Instrument.AUDIO_SPECTRUM){graph.addLast(y);if(graph.size>180)graph.removeFirst()}
+                        if(i!=Instrument.AUDIO_SPECTRUM){graph.addLast(display);if(graph.size>180)graph.removeFirst()}
                         val previous=lastUi[i]
                         if(previous==null||s.timestampNs-previous>=66_000_000L){
                             lastUi[i]=s.timestampNs
@@ -184,13 +209,15 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
     }
     fun pause(){
         if(_ui.value.state!=SessionState.RECORDING)return
-        generation++;val pending=jobs;jobs=emptyList()
+        healthJob?.cancel();generation++;val pending=jobs;jobs=emptyList()
         _ui.update{it.copy(state=SessionState.PAUSED,transitioning=true)}
         pending.forEach{it.cancel()}
         transition=viewModelScope.launch{pending.joinAll();_ui.update{it.copy(transitioning=false)}}
     }
     fun resume(){
         if(!foreground||_ui.value.state!=SessionState.PAUSED||_ui.value.transitioning)return
+        refreshHealth()
+        if((_ui.value.thermalStatus?:0)>=PowerManager.THERMAL_STATUS_SEVERE){_ui.update{it.copy(error="E011 Espera a que se enfríe el dispositivo")};return}
         metrics.values.forEach{it.newSegment()};graphs.clear();heat.clear()
         _ui.update{it.copy(transitioning=true)}
         transition=viewModelScope.launch{
@@ -233,6 +260,19 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
             finally{_fileBusy.value=false}
         }
     }
+    fun report(id:String,out:OutputStream){
+        if(_fileBusy.value){runCatching{out.close()};return}
+        _fileBusy.value=true
+        viewModelScope.launch{
+            try{withContext(Dispatchers.IO){
+                val ctx=currentCoroutineContext()
+                out.use{stream->ScientificReport.write(store.detail(id){ctx.ensureActive()},stream)}
+            }}
+            catch(e:CancellationException){throw e}
+            catch(e:Exception){_ui.update{it.copy(error="E007 Informe: "+e.message)}}
+            finally{_fileBusy.value=false}
+        }
+    }
     fun inspect(id:String){
         if(_fileBusy.value)return
         _detail.value=null;_fileBusy.value=true
@@ -254,5 +294,5 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
             finally{_fileBusy.value=false}
         }
     }
-    override fun onCleared(){jobs.forEach{it.cancel()};queue?.cancel();super.onCleared()}
+    override fun onCleared(){healthJob?.cancel();jobs.forEach{it.cancel()};queue?.cancel();super.onCleared()}
 }

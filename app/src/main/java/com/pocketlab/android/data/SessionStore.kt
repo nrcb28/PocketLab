@@ -35,7 +35,7 @@ class SessionStore(context: Context) {
             fun add(time:Long,values:FloatArray){
                 if(count%256L==0L)checkCancelled()
                 count++
-                val v=if(spectrum)values.maxOrNull() else if(values.size==3)kotlin.math.sqrt(values.sumOf{it.toDouble()*it}).toFloat() else values.firstOrNull()
+                val v=instrument?.scalar(values.asList())?:values.firstOrNull()
                 if(v!=null&&v.isFinite()){timeline.accept(time,v);metrics.accept(count-1,time,v.toDouble())}
             }
             if(file.extension=="plb"){
@@ -153,9 +153,10 @@ class SessionStore(context: Context) {
             val m=metrics.getOrPut(s.instrument){StreamMetrics()}
             val output=outputs.getOrPut(s.instrument){
                 val json=JSONObject().put("sensorId",s.instrument.name).put("unit",s.instrument.unit).put("audioSampleRateHz",s.audioSampleRateHz?:JSONObject.NULL)
+                if(s.instrument==Instrument.GPS)json.put("dimensions",org.json.JSONArray(listOf("latitude_deg","longitude_deg","accuracy_m")))
                 Plb.Writer(File(dir,s.instrument.name.lowercase()+".plb").outputStream(),s.values.size,json.toString())
             }
-            val value=if(s.instrument==Instrument.AUDIO_SPECTRUM)null else if(s.values.size==3)Dsp.magnitude(s.values).toDouble() else s.values.firstOrNull()?.toDouble()
+            val value=if(s.instrument==Instrument.AUDIO_SPECTRUM)null else s.instrument.scalar(s.values).toDouble()
             output.append(Plb.Record(s.timestampNs-startNs,m.count,s.quality,s.values.toFloatArray()))
             m.accept(s.sequence,s.timestampNs,value)
             s.audioSampleRateHz?.let{rates[s.instrument]=it}
@@ -176,7 +177,7 @@ class SessionStore(context: Context) {
             }
             val calibration=JSONObject()
             settings.offsets.forEach{(i,v)->calibration.put(i.name,org.json.JSONArray(v))}
-            val config=JSONObject().put("fftSize",settings.fftSize).put("window",settings.window.name).put("pressureReference",settings.pressureReference).put("splOffset",settings.splOffset?:JSONObject.NULL).put("offsets",calibration)
+            val config=JSONObject().put("fftSize",settings.fftSize).put("window",settings.window.name).put("displayFilter",settings.displayFilter.name).put("pressureReference",settings.pressureReference).put("splOffset",settings.splOffset?:JSONObject.NULL).put("offsets",calibration)
             val meta=JSONObject().put("schemaVersion",3).put("sessionId",dir.name).put("name",title).put("complete",complete).put("durationNs",duration).put("sampleCount",metrics.values.sumOf{it.count}).put("streams",streams).put("settings",config)
             val atomic=AtomicFile(File(dir,"manifest.json"));val out=atomic.startWrite()
             try{out.write(meta.toString(2).toByteArray(Charsets.UTF_8));atomic.finishWrite(out)}catch(e:Exception){atomic.failWrite(out);throw e}

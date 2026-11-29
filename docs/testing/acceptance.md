@@ -33,3 +33,6 @@ PLB round trip, CRC corruption and truncation tests; manual calibration validati
 
 ## Alpha04
 Pruebas de resumen temporal: extremos, memoria acotada, huecos, entrada inválida y tiempo máximo. Pendiente verificar en Android: análisis de sesiones legacy/PLB, borrado confirmado, falta de espacio, cambios de tasa PCM, advertencias ZIP y recuperación repetida.
+
+## Alpha05
+Pruebas JVM: escalar GPS, media móvil y reinicio tras hueco, respuesta a escalón paso bajo. Pruebas físicas pendientes: GNSS sin red, denegación de precisión, Wi-Fi desconectado, ausencia de humedad/temperatura, PDF multipágina, pausa térmica, datos sin filtro en PLB y Android 10–16. No se afirma que estas pruebas Android hayan pasado.

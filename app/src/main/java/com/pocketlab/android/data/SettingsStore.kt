@@ -14,17 +14,18 @@ class SettingsStore(private val context:Context){
     private val window=stringPreferencesKey("window")
     private val pressure=doublePreferencesKey("pressure_reference")
     private val spl=doublePreferencesKey("spl_offset")
+    private val filter=stringPreferencesKey("display_filter")
     private val db=LabDatabase.get(context)
     suspend fun load():AcquisitionSettings=withContext(Dispatchers.IO){
         val prefs=context.settingsDataStore.data.first()
         val offsets=db.dao().calibrations().mapNotNull{row->
             runCatching{Instrument.valueOf(row.instrument) to row.offsets.split(",").map{it.toFloat()}}.getOrNull()
         }.toMap()
-        AcquisitionSettings(prefs[size]?:1024,prefs[window]?.let{runCatching{Dsp.Window.valueOf(it)}.getOrNull()}?:Dsp.Window.HANN,prefs[pressure]?:1013.25,offsets,prefs[spl])
+        AcquisitionSettings(prefs[size]?:1024,prefs[window]?.let{runCatching{Dsp.Window.valueOf(it)}.getOrNull()}?:Dsp.Window.HANN,prefs[pressure]?:1013.25,offsets,prefs[spl],prefs[filter]?.let{runCatching{DisplayFilter.valueOf(it)}.getOrNull()}?:DisplayFilter.NONE)
     }
     suspend fun save(value:AcquisitionSettings)=withContext(Dispatchers.IO){
         context.settingsDataStore.edit{ p->
-            p[size]=value.fftSize;p[window]=value.window.name;p[pressure]=value.pressureReference
+            p[filter]=value.displayFilter.name;p[size]=value.fftSize;p[window]=value.window.name;p[pressure]=value.pressureReference
             if(value.splOffset==null)p.remove(spl)else p[spl]=value.splOffset
         }
         db.runInTransaction{

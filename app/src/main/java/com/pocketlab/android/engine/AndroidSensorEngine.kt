@@ -24,15 +24,21 @@ class AndroidSensorEngine(private val context: Context) : SensorEngine {
         Instrument.VIBRATION -> Sensor.TYPE_LINEAR_ACCELERATION
         Instrument.INCLINATION, Instrument.COMPASS -> Sensor.TYPE_ROTATION_VECTOR
         Instrument.PROXIMITY -> Sensor.TYPE_PROXIMITY
+        Instrument.TEMPERATURE -> Sensor.TYPE_AMBIENT_TEMPERATURE
+        Instrument.HUMIDITY -> Sensor.TYPE_RELATIVE_HUMIDITY
         else -> null
     }
     override fun discover() = Instrument.entries.map { i ->
         val s = type(i)?.let(manager::getDefaultSensor)
-        if (type(i)==null) SensorDescriptor(i,context.packageManager.hasSystemFeature(PackageManager.FEATURE_MICROPHONE),"","Micrófono")
+        if(i==Instrument.GPS) SensorDescriptor(i,context.packageManager.hasSystemFeature(PackageManager.FEATURE_LOCATION_GPS),"","GNSS")
+        else if(i==Instrument.WIFI) SensorDescriptor(i,context.packageManager.hasSystemFeature(PackageManager.FEATURE_WIFI),"","Wi-Fi activo")
+        else if (type(i)==null) SensorDescriptor(i,context.packageManager.hasSystemFeature(PackageManager.FEATURE_MICROPHONE),"","Micrófono")
         else SensorDescriptor(i,s!=null,s?.vendor.orEmpty(),s?.name.orEmpty(),s?.resolution)
     }
     override fun observe(instrument: Instrument): Flow<SensorSample> = observe(instrument, AcquisitionSettings())
     fun observe(instrument: Instrument, settings: AcquisitionSettings): Flow<SensorSample> {
+        if(instrument==Instrument.GPS)return ExternalSensors.gps(context)
+        if(instrument==Instrument.WIFI)return ExternalSensors.wifi(context)
         if (type(instrument)==null) return AudioEngine.observe(setOf(instrument),settings)
         return callbackFlow {
             val sensor = type(instrument)?.let(manager::getDefaultSensor)

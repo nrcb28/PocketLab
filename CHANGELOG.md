@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.0-alpha05
+- GPS foreground, RSSI Wi-Fi conectado, temperatura ambiente y humedad opcionales.
+- Permisos de ubicación y micrófono contextuales; no se añade INTERNET.
+- Informes PDF locales con resumen, gráficos, estadísticas y advertencias.
+- Filtros de visualización de movimiento (media móvil y paso bajo), sin modificar datos almacenados.
+- Monitorización térmica y batería, pausa preventiva al alcanzar estado severo.
+- Corrección de tratamiento escalar de GPS: precisión horizontal, no magnitud de coordenadas.
+- Pruebas JVM añadidas; compilación Android y hardware pendientes.
+
+
 ## 1.0.0-alpha04
 - Análisis de PLB y CSV anteriores con resumen temporal acotado y preservación de extremos.
 - Búsqueda, detalle y eliminación confirmada de sesiones.
