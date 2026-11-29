@@ -19,7 +19,7 @@ class SessionStore(context: Context) {
     data class SessionDetail(val id:String,val title:String,val complete:Boolean,val durationNs:Long,val streams:List<StreamSummary>)
     private fun directory(id:String):File{
         require(UUID.fromString(id).toString()==id)
-        return File(root,id).also{require(it.isDirectory)}
+        return File(root,id).canonicalFile.also{require(it.isDirectory&&it.parentFile==root.canonicalFile)}
     }
     fun detail(id:String,checkCancelled:()->Unit={}):SessionDetail{
         val dir=directory(id)
@@ -102,12 +102,12 @@ class SessionStore(context: Context) {
         return db.dao().sessions().map{Saved(it.id,it.title,it.complete,it.sampleCount)}
     }
     fun open(title:String,startNs:Long,settings:AcquisitionSettings):Writer{
+        check(StatFs(root.path).availableBytes>=16L*1024*1024){"E005 Insufficient storage"}
         val dir=File(root,UUID.randomUUID().toString());check(dir.mkdirs()){"E005 No se puede crear sesión"}
         return Writer(dir,title,startNs,settings)
     }
     fun export(id:String,out:OutputStream){
-        require(UUID.fromString(id).toString()==id)
-        val dir=File(root,id);require(dir.isDirectory)
+        val dir=directory(id)
         ZipOutputStream(out).use{zip->
             val files=dir.listFiles().orEmpty().filter{it.isFile&&!it.name.endsWith(".tmp")&&!it.name.endsWith(".bak")&&!it.name.endsWith(".new")}.sortedBy{it.name}
             val warnings=mutableListOf<String>()

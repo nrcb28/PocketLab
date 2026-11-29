@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.0-alpha07
+- Ocho idiomas con 89 recursos compartidos cada uno, nombres de 18 instrumentos, selector persistente y RTL.
+- Optimización de RGB y búsqueda de pico FFT; cancelación térmica, timeout BLE y cierre de cámara.
+- Validación de ruta de sesión y almacenamiento inicial; bloqueo de operaciones pesadas concurrentes.
+- Pruebas de regresión para FFT reutilizada y color; revisión estática documentada. Validación Android y traducción técnica completa pendientes.
+
+
 ## 1.0.0-alpha06
 - Colorímetro CameraX: ROI central, RGB/HEX/HSV y muestra de color, procesamiento limitado a 10 Hz.
 - BLE v1: descubrimiento filtrado, selección, notificaciones GATT, validación de paquetes y contador; firmware de ejemplo ESP32/Arduino.

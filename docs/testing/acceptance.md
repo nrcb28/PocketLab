@@ -39,3 +39,6 @@ Pruebas JVM: escalar GPS, media móvil y reinicio tras hueco, respuesta a escal�
 
 ## Alpha06
 Tests de RGB/HSV/HEX, paquetes BLE inválidos, secuencias y rollover. Pendiente comprobar cámara trasera, permisos Android 10/11 y 12+, conexión/reconexión BLE, pérdida de paquetes, ausencia de hardware, firmware en placa real, traducción, firma y CI. No se declaran resultados físicos.
+
+## Alpha07
+Validar los ocho idiomas y disposición RTL en Android 10–16; pruebas JVM de reutilización FFT y RGB compacto añadidas. Ver security-performance.md. Compilación completa, firma y rendimiento físico no verificados.

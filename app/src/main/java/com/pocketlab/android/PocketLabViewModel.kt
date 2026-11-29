@@ -214,7 +214,7 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
                             _ui.update{it.copy(readings=it.readings+(i to Reading(s.values,graph.toList(),m.count,m.rate(),s.quality,m.dropped,m.statistics(),s.audioSampleRateHz,s.clipped,s.timestampEstimated,if(i==Instrument.AUDIO_SPECTRUM)heat.toList()else emptyList())))}
                         }
                     }
-                }catch(e:CancellationException){throw e}
+                }catch(e:CancellationException){if(currentCoroutineContext().isActive&&token==generation){_ui.update{it.copy(error="E005 Writer unavailable")};stop(false)}else throw e}
                 catch(e:Exception){if(token==generation){_ui.update{it.copy(error=e.message?:"E003 Adquisición")};stop(false)}}
             }
         }
@@ -256,7 +256,7 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
     }
     fun stop(success:Boolean=true){
         if(_ui.value.state !in setOf(SessionState.RECORDING,SessionState.PAUSED))return
-        generation++;val pending=jobs;jobs=emptyList();pending.forEach{it.cancel()}
+        healthJob?.cancel();generation++;val pending=jobs;jobs=emptyList();pending.forEach{it.cancel()}
         val prior=transition
         val elapsed=SystemClock.elapsedRealtimeNanos()-sessionStart
         _ui.update{it.copy(state=SessionState.STOPPING,transitioning=false)}
@@ -274,7 +274,7 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
         }
     }
     fun export(id:String,out:OutputStream){
-        if(_fileBusy.value){runCatching{out.close()};return}
+        if(_fileBusy.value||busy()){runCatching{out.close()};return}
         _fileBusy.value=true
         viewModelScope.launch{
             try{withContext(Dispatchers.IO){out.use{store.export(id,it)}}}
@@ -297,7 +297,7 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
         }
     }
     fun inspect(id:String){
-        if(_fileBusy.value)return
+        if(_fileBusy.value||busy())return
         _detail.value=null;_fileBusy.value=true
         detailJob=viewModelScope.launch{
             try{_detail.value=withContext(Dispatchers.IO){val ctx=currentCoroutineContext();store.detail(id){ctx.ensureActive()}}}

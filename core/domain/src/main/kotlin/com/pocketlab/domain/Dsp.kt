@@ -3,7 +3,7 @@ package com.pocketlab.domain
 import kotlin.math.*
 
 object Dsp {
-    fun magnitude(values: List<Float>): Float = sqrt(values.sumOf { it.toDouble() * it }.toFloat())
+    fun magnitude(values: List<Float>): Float = sqrt(values.sumOf { it.toDouble() * it }).toFloat()
     fun altitude(pressure: Double, reference: Double = 1013.25): Double {
         require(pressure > 0 && reference > 0 && pressure.isFinite() && reference.isFinite())
         return 44330.0 * (1.0 - (pressure / reference).pow(0.1903))
@@ -24,7 +24,10 @@ object Dsp {
     }
     fun dominantFrequency(spectrum: List<Float>, sampleRate: Int): Double? {
         if (sampleRate <= 0 || spectrum.size < 3) return null
-        val peak = (1 until spectrum.size).filter { spectrum[it].isFinite() }.maxByOrNull { spectrum[it] } ?: return null
+        var peak=-1
+        var best=Float.NEGATIVE_INFINITY
+        for(i in 1 until spectrum.size){val v=spectrum[i];if(v.isFinite()&&v>best){best=v;peak=i}}
+        if(peak<0)return null
         if (spectrum[peak] <= -239f) return null
         return peak.toDouble() * sampleRate / (2 * (spectrum.size - 1))
     }

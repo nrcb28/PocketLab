@@ -11,6 +11,7 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.*
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
 
 @SuppressLint("MissingPermission")
 class BleEngine(private val context:Context){
@@ -34,6 +35,7 @@ class BleEngine(private val context:Context){
         if(device==null){close(IllegalStateException("E003 Bluetooth apagado"));return@callbackFlow}
         val sequence=BleProtocol.Sequence()
         val ready=AtomicBoolean(false)
+        val lastPacket=AtomicLong(SystemClock.elapsedRealtimeNanos())
         val callback=object:BluetoothGattCallback(){
             override fun onConnectionStateChange(gatt:BluetoothGatt,status:Int,newState:Int){
                 if(status!=BluetoothGatt.GATT_SUCCESS||newState==BluetoothProfile.STATE_DISCONNECTED){close(IllegalStateException("E003 BLE desconectado: "+status));return}
@@ -52,13 +54,14 @@ class BleEngine(private val context:Context){
             }
             override fun onDescriptorWrite(gatt:BluetoothGatt,descriptor:BluetoothGattDescriptor,status:Int){
                 if(descriptor.uuid==BleProtocol.cccd){
-                    if(status==BluetoothGatt.GATT_SUCCESS)ready.set(true) else close(IllegalStateException("E003 BLE CCCD: "+status))
+                    if(status==BluetoothGatt.GATT_SUCCESS){lastPacket.set(SystemClock.elapsedRealtimeNanos());ready.set(true)} else close(IllegalStateException("E003 BLE CCCD: "+status))
                 }
             }
             private fun sample(characteristic:BluetoothGattCharacteristic,value:ByteArray){
                 if(characteristic.uuid!=BleProtocol.measurement||!ready.get())return
                 val m=BleProtocol.parse(value)?:return
-                val seq=sequence.accept(m.sequence)?:return
+                val seq=synchronized(sequence){sequence.accept(m.sequence)}?:return
+                lastPacket.set(SystemClock.elapsedRealtimeNanos())
                 trySend(SensorSample(Instrument.BLE,SystemClock.elapsedRealtimeNanos(),listOf(m.value),SampleQuality.UNKNOWN,seq,timestampEstimated=true))
             }
             override fun onCharacteristicChanged(gatt:BluetoothGatt,characteristic:BluetoothGattCharacteristic,value:ByteArray){sample(characteristic,value)}
@@ -68,7 +71,8 @@ class BleEngine(private val context:Context){
         }
         val gatt=device.connectGatt(context,false,callback,BluetoothDevice.TRANSPORT_LE)
         if(gatt==null){close(IllegalStateException("E003 BLE conexión fallida"));return@callbackFlow}
-        val timeout=launch{delay(15_000);if(!ready.get())close(IllegalStateException("E003 Tiempo de conexión BLE agotado"))}
-        awaitClose{timeout.cancel();runCatching{gatt.disconnect()};gatt.close()}
+        val timeout=launch{delay(15_000);if(!ready.get())close(IllegalStateException("E003 BLE connection timeout"))
+            else while(isActive){if(SystemClock.elapsedRealtimeNanos()-lastPacket.get()>15_000_000_000L){close(IllegalStateException("E003 BLE measurement timeout"));break};delay(2000)}}
+        awaitClose{timeout.cancel();runCatching{gatt.disconnect()};runCatching{gatt.close()}}
     }.buffer(128)
 }

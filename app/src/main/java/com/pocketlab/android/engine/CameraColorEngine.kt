@@ -20,7 +20,7 @@ object CameraColorEngine{
         private val registry=LifecycleRegistry(this)
         override val lifecycle:Lifecycle get()=registry
         fun start(){registry.currentState=Lifecycle.State.RESUMED}
-        fun stop(){registry.currentState=Lifecycle.State.DESTROYED}
+        fun stop(){if(registry.currentState.isAtLeast(Lifecycle.State.CREATED))registry.currentState=Lifecycle.State.DESTROYED}
     }
     fun observe(context:Context):Flow<SensorSample> = callbackFlow{
         val owner=Owner()
@@ -69,8 +69,9 @@ object CameraColorEngine{
         val sum=LongArray(3);var count=0
         for(y in maxOf(crop.top,cy-radius) until minOf(crop.bottom,cy+radius) step 2)
             for(x in maxOf(crop.left,cx-radius) until minOf(crop.right,cx+radius) step 2){
-                val rgb=ColorMath.rgb(pixel(planes[0],x,y),pixel(planes[1],x/2,y/2),pixel(planes[2],x/2,y/2))
-                for(i in 0..2)sum[i]+=rgb[i].toLong()
+                val yy=pixel(planes[0],x,y);val uu=pixel(planes[1],x/2,y/2);val vv=pixel(planes[2],x/2,y/2)
+                val rgb=ColorMath.packedRgb(yy,uu,vv)
+                sum[0]+=(rgb shr 16 and 255).toLong();sum[1]+=(rgb shr 8 and 255).toLong();sum[2]+=(rgb and 255).toLong()
                 count++
             }
         require(count>0)
