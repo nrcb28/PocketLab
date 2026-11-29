@@ -20,7 +20,7 @@ import com.pocketlab.domain.WifiStability
 object RadioDiagnostics{
     data class Link(val transports:List<String>,val iface:String?,val addresses:List<String>,val gateways:List<String>,val dns:List<String>,val mtu:Int?,val rxKbps:Int?,val txKbps:Int?,val validated:Boolean)
     data class AccessPoint(val name:String,val address:String,val mhz:Int,val rssi:Int,val security:String,val ageSeconds:Long)
-    data class WifiSurvey(val enabled:Boolean,val refreshAccepted:Boolean,val points:List<AccessPoint>)
+    data class WifiSurvey(val enabled:Boolean,val refreshAccepted:Boolean,val points:List<AccessPoint>,val observedAtMs:Long=SystemClock.elapsedRealtime())
     data class Nearby(val address:String,val name:String,val rssi:Int,val services:List<UUID>,val connectable:Boolean)
 
     fun link(context:Context):Link?{
@@ -60,6 +60,7 @@ object RadioDiagnostics{
                 info==null->WifiStability.Association.UNKNOWN
                 info.supplicantState==android.net.wifi.SupplicantState.DISCONNECTED||info.supplicantState==android.net.wifi.SupplicantState.INACTIVE->WifiStability.Association.DISCONNECTED
                 address.isNullOrBlank()||address=="02:00:00:00:00:00"->WifiStability.Association.UNKNOWN
+                info.supplicantState!=android.net.wifi.SupplicantState.COMPLETED->WifiStability.Association.UNKNOWN
                 address.equals(bssid,true)->WifiStability.Association.SELECTED
                 else->WifiStability.Association.OTHER
             }

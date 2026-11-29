@@ -3,6 +3,7 @@ package com.pocketlab.android
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.SystemClock
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
@@ -41,6 +42,10 @@ import kotlinx.coroutines.flow.collect
     var duration by remember{mutableIntStateOf(60)}
     var observations by remember{mutableStateOf<List<WifiStability.Observation>>(emptyList())}
     var stabilityFinished by remember{mutableStateOf(false)}
+    var currentTimeMs by remember{mutableLongStateOf(SystemClock.elapsedRealtime())}
+    LaunchedEffect(wifi){
+        if(wifi!=null)while(isActive){currentTimeMs=SystemClock.elapsedRealtime();delay(5000)}
+    }
     fun start(kind:String){
         if(!enabled||running)return
         problem=false;running=true
@@ -122,7 +127,7 @@ import kotlinx.coroutines.flow.collect
                     HorizontalDivider()
                     Text(ap.name.ifBlank{"—"},style=MaterialTheme.typography.titleSmall)
                     Text(ap.address+" · "+ap.rssi+" dBm")
-                    Text(ap.mhz.toString()+" MHz · CH "+(RadioChannels.channel(ap.mhz)?:"—")+" · "+stringResource(R.string.scan_age)+": "+ap.ageSeconds+" s")
+                    Text(ap.mhz.toString()+" MHz · CH "+(RadioChannels.channel(ap.mhz)?:"—")+" · "+stringResource(R.string.scan_age)+": "+(ap.ageSeconds+((currentTimeMs-s.observedAtMs).coerceAtLeast(0))/1000)+" s")
                     Text(ap.security,style=MaterialTheme.typography.bodySmall)
                     OutlinedButton(enabled=enabled&&!running&&ap.address.isNotBlank(),onClick={selectedAp=ap;observations=emptyList();stabilityFinished=false}){Text(stringResource(R.string.select_network))}
                 }
@@ -135,8 +140,10 @@ import kotlinx.coroutines.flow.collect
                     Text(stringResource(R.string.wifi_stability),style=MaterialTheme.typography.titleLarge)
                     Text(ap.name.ifBlank{"—"}+" · "+ap.address)
                     Text(stringResource(R.string.stability_notice),style=MaterialTheme.typography.bodySmall)
-                    val points=wifi?.points.orEmpty()
-                    fun neighbor(p:RadioDiagnostics.AccessPoint)=WifiStability.Neighbor(p.address,p.mhz,p.rssi,p.ageSeconds)
+                    val survey=wifi
+                    val points=survey?.points.orEmpty()
+                    val additionalAge=survey?.let{((currentTimeMs-it.observedAtMs).coerceAtLeast(0))/1000}?:0
+                    fun neighbor(p:RadioDiagnostics.AccessPoint)=WifiStability.Neighbor(p.address,p.mhz,p.rssi,p.ageSeconds+additionalAge)
                     val crowd=WifiStability.crowding(neighbor(ap),points.map{neighbor(it)})
                     if(crowd==null)Text(stringResource(R.string.stale_survey))
                     else{
