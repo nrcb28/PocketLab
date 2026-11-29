@@ -14,6 +14,8 @@ import kotlinx.coroutines.flow.*
 import java.util.concurrent.atomic.AtomicLong
 
 class AndroidSensorEngine(private val context: Context) : SensorEngine {
+    val ble=BleEngine(context)
+    var bleAddress:String?=null
     private val manager = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
     private fun type(i: Instrument) = when(i) {
         Instrument.ACCELEROMETER -> Sensor.TYPE_ACCELEROMETER
@@ -32,6 +34,8 @@ class AndroidSensorEngine(private val context: Context) : SensorEngine {
         val s = type(i)?.let(manager::getDefaultSensor)
         if(i==Instrument.GPS) SensorDescriptor(i,context.packageManager.hasSystemFeature(PackageManager.FEATURE_LOCATION_GPS),"","GNSS")
         else if(i==Instrument.WIFI) SensorDescriptor(i,context.packageManager.hasSystemFeature(PackageManager.FEATURE_WIFI),"","Wi-Fi activo")
+        else if(i==Instrument.COLOR) SensorDescriptor(i,context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA),"","Cámara trasera")
+        else if(i==Instrument.BLE) SensorDescriptor(i,context.packageManager.hasSystemFeature(PackageManager.FEATURE_BLUETOOTH_LE),"","Bluetooth LE")
         else if (type(i)==null) SensorDescriptor(i,context.packageManager.hasSystemFeature(PackageManager.FEATURE_MICROPHONE),"","Micrófono")
         else SensorDescriptor(i,s!=null,s?.vendor.orEmpty(),s?.name.orEmpty(),s?.resolution)
     }
@@ -39,6 +43,8 @@ class AndroidSensorEngine(private val context: Context) : SensorEngine {
     fun observe(instrument: Instrument, settings: AcquisitionSettings): Flow<SensorSample> {
         if(instrument==Instrument.GPS)return ExternalSensors.gps(context)
         if(instrument==Instrument.WIFI)return ExternalSensors.wifi(context)
+        if(instrument==Instrument.COLOR)return CameraColorEngine.observe(context)
+        if(instrument==Instrument.BLE)return ble.observe(bleAddress?:error("Selecciona un dispositivo BLE"))
         if (type(instrument)==null) return AudioEngine.observe(setOf(instrument),settings)
         return callbackFlow {
             val sensor = type(instrument)?.let(manager::getDefaultSensor)

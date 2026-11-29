@@ -3,12 +3,15 @@ package com.pocketlab.android
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Bundle
+import android.os.Build
 import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -24,6 +27,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -56,6 +60,10 @@ class MainActivity:ComponentActivity(){
         val history by vm.history.collectAsStateWithLifecycle()
         val detail by vm.detail.collectAsStateWithLifecycle()
         val fileBusy by vm.fileBusy.collectAsStateWithLifecycle()
+        val devices by vm.bleDevices.collectAsStateWithLifecycle()
+        val scanning by vm.bleScanning.collectAsStateWithLifecycle()
+        val selectedDevice by vm.bleSelected.collectAsStateWithLifecycle()
+        var showBle by rememberSaveable{mutableStateOf(false)}
         var deleteId by rememberSaveable{mutableStateOf<String?>(null)}
         var query by rememberSaveable{mutableStateOf("")}
         var page by rememberSaveable{mutableIntStateOf(0)}
@@ -71,12 +79,20 @@ class MainActivity:ComponentActivity(){
         var message by remember{mutableStateOf<String?>(null)}
         var exportId by rememberSaveable{mutableStateOf<String?>(null)}
         var reportId by rememberSaveable{mutableStateOf<String?>(null)}
+        fun granted(permission:String)=checkSelfPermission(permission)==PackageManager.PERMISSION_GRANTED
+        fun blePermissions()=if(Build.VERSION.SDK_INT>=31)listOf(Manifest.permission.BLUETOOTH_SCAN,Manifest.permission.BLUETOOTH_CONNECT) else listOf(Manifest.permission.ACCESS_FINE_LOCATION)
+        val scanPermission=rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()){_->
+            if(blePermissions().all{granted(it)})vm.scanBle()else message="E002 Permiso Bluetooth denegado"
+        }
+        fun scan(){val missing=blePermissions().filterNot{granted(it)};if(missing.isEmpty())vm.scanBle()else scanPermission.launch(missing.toTypedArray())}
         val permissions=rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()){_->
             val action=pendingNames.map{Instrument.valueOf(it)}.toSet();pendingNames=arrayListOf()
             val audioOk=action.none{it==Instrument.AUDIO_LEVEL||it==Instrument.AUDIO_SPECTRUM}||checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED
             val gpsOk=Instrument.GPS !in action||checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)==PackageManager.PERMISSION_GRANTED
-            if(audioOk&&gpsOk&&action.isNotEmpty())vm.start(action,pendingRecord,pendingTitle)
-            else message="E002 Permiso denegado. GPS requiere ubicación precisa; audio requiere micrófono. Puedes usar los demás instrumentos."
+            val cameraOk=Instrument.COLOR !in action||granted(Manifest.permission.CAMERA)
+            val bleOk=Instrument.BLE !in action||blePermissions().all{granted(it)}
+            if(audioOk&&gpsOk&&cameraOk&&bleOk&&action.isNotEmpty())vm.start(action,pendingRecord,pendingTitle)
+            else message="E002 Permiso denegado. Puedes usar los demás instrumentos."
         }
         val export=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")){uri->
             val id=exportId;exportId=null
@@ -97,16 +113,18 @@ class MainActivity:ComponentActivity(){
             val required=mutableListOf<String>()
             if(set.any{it==Instrument.AUDIO_LEVEL||it==Instrument.AUDIO_SPECTRUM}&&checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED)required.add(Manifest.permission.RECORD_AUDIO)
             if(Instrument.GPS in set&&checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED){required.add(Manifest.permission.ACCESS_COARSE_LOCATION);required.add(Manifest.permission.ACCESS_FINE_LOCATION)}
+            if(Instrument.COLOR in set&&!granted(Manifest.permission.CAMERA))required.add(Manifest.permission.CAMERA)
+            if(Instrument.BLE in set)required.addAll(blePermissions().filterNot{granted(it)})
             if(required.isNotEmpty()){
-                pendingNames=ArrayList(set.map{it.name});pendingRecord=record;pendingTitle=title;permissions.launch(required.toTypedArray())
+                pendingNames=ArrayList(set.map{it.name});pendingRecord=record;pendingTitle=title;permissions.launch(required.distinct().toTypedArray())
             }else vm.start(set,record,title)
         }
         val busy=ui.state in setOf(SessionState.PREPARING,SessionState.RECORDING,SessionState.PAUSED,SessionState.STOPPING,SessionState.SAVING)
-        val canStart=ui.ready&&!busy&&!ui.transitioning&&!fileBusy
+        val canStart=ui.ready&&!busy&&!ui.transitioning&&!fileBusy&&!scanning
         deleteId?.let{id->AlertDialog(onDismissRequest={deleteId=null},title={Text("Eliminar sesión")},text={Text("Se eliminarán los datos locales de forma permanente. Las copias exportadas no se modifican.")},confirmButton={TextButton(onClick={deleteId=null;vm.delete(id)}){Text("Eliminar")}},dismissButton={TextButton(onClick={deleteId=null}){Text("Cancelar")}})}
         Scaffold(containerColor=Bg,bottomBar={
             NavigationBar(containerColor=SurfaceColor){
-                listOf("Inicio","Instrumentos","Studio","Sesiones").forEachIndexed{i,label->
+                listOf(stringResource(R.string.nav_home),stringResource(R.string.nav_instruments),stringResource(R.string.nav_studio),stringResource(R.string.nav_sessions)).forEachIndexed{i,label->
                     NavigationBarItem(selected=page==i,onClick={page=i},icon={Text(listOf("⌂","∿","⊕","▤")[i],fontSize=22.sp)},label={Text(label,fontSize=10.sp)})
                 }
             }
@@ -114,7 +132,7 @@ class MainActivity:ComponentActivity(){
             LazyColumn(Modifier.fillMaxSize().padding(padding),contentPadding=PaddingValues(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
                 item{
                     Text("POCKETLAB",color=Primary,style=MaterialTheme.typography.labelLarge)
-                    Text(listOf("Laboratorio portátil","Instrumentos","Lab Studio","Sesiones")[page],style=MaterialTheme.typography.headlineMedium)
+                    Text(listOf(stringResource(R.string.title_home),stringResource(R.string.nav_instruments),stringResource(R.string.title_studio),stringResource(R.string.nav_sessions))[page],style=MaterialTheme.typography.headlineMedium)
                     Text("OFFLINE · ANDROID · "+ui.state.name,color=if(ui.state==SessionState.RECORDING)Warning else Secondary,style=MaterialTheme.typography.labelMedium)
                 }
                 item{Text("Batería: "+(ui.batteryPercent?.let{it.toString()+" %"}?:"—")+" · Estado térmico: "+(ui.thermalStatus?.let{listOf("Normal","Ligero","Moderado","Severo","Crítico","Emergencia","Apagado").getOrElse(it){"Desconocido"}}?:"—"),color=Secondary,style=MaterialTheme.typography.bodySmall)}
@@ -125,22 +143,35 @@ class MainActivity:ComponentActivity(){
                 when(page){
                     0->{
                         item{Card(colors=CardDefaults.cardColors(containerColor=SurfaceColor)){Column(Modifier.padding(16.dp)){
-                            Text("Inventario de hardware",style=MaterialTheme.typography.titleLarge)
+                            Text(stringResource(R.string.hardware_inventory),style=MaterialTheme.typography.titleLarge)
                             Text("${vm.inventory.count{it.available}} / ${vm.inventory.size} instrumentos disponibles",color=Primary)
                             Text("Las mediciones proceden de los sensores físicos. La disponibilidad depende del dispositivo.")
                         }}}
                         item{OutlinedButton(onClick={showSettings=!showSettings}){Text(if(showSettings)"Cerrar ajustes" else "Ajustes y calibración")}}
                         if(showSettings)item{SettingsPanel(ui.settings,canStart,vm.inventory,vm::updateSettings)}
                         if(ui.readings.isNotEmpty())items(ui.readings.keys.toList()){i->ReadingCard(i,ui.readings[i],ui.settings)}
-                        item{Button(onClick={page=1}){Text("Explorar instrumentos")}}
+                        item{Button(onClick={page=1},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.explore))}}
+                        item{OutlinedButton(onClick={showBle=!showBle},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.external_devices))}}
+                        if(showBle)item{
+                            Card(colors=CardDefaults.cardColors(containerColor=SurfaceColor)){
+                                Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+                                    Text(stringResource(R.string.external_devices),style=MaterialTheme.typography.titleLarge)
+                                    Text(selectedDevice?.let{it.name+" · "+it.address}?:stringResource(R.string.no_device))
+                                    Text(stringResource(R.string.ble_protocol_hint),style=MaterialTheme.typography.bodySmall)
+                                    Button(enabled=canStart,onClick={scan()}){Text(stringResource(R.string.scan_ble))}
+                                    if(scanning)LinearProgressIndicator(Modifier.fillMaxWidth())
+                                    devices.forEach{device->OutlinedButton(enabled=!busy,onClick={vm.selectBle(device)}){Text(device.name+" · "+device.rssi+" dBm")}}
+                                }
+                            }
+                        }
                     }
                     1->{
                         if(focused!=null){
-                            item{OutlinedButton(onClick={focusedName=null}){Text("Volver al catálogo")}}
+                            item{OutlinedButton(onClick={focusedName=null}){Text(stringResource(R.string.back_catalog))}}
                             item{ReadingCard(focused,ui.readings[focused],ui.settings)}
                             item{Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                                Button(enabled=canStart,onClick={start(setOf(focused),false,focused.label)}){Text("Medir")}
-                                OutlinedButton(enabled=canStart,onClick={start(setOf(focused),true,focused.label)}){Text("Grabar")}
+                                Button(enabled=canStart,onClick={start(setOf(focused),false,focused.label)}){Text(stringResource(R.string.measure))}
+                                OutlinedButton(enabled=canStart,onClick={start(setOf(focused),true,focused.label)}){Text(stringResource(R.string.record))}
                             }}
                         }else items(vm.inventory){d->
                             Card(onClick={focusedName=d.instrument.name},enabled=d.available,colors=CardDefaults.cardColors(containerColor=SurfaceColor)){
@@ -162,7 +193,7 @@ class MainActivity:ComponentActivity(){
                                 Column(Modifier.weight(1f)){Text(d.instrument.label);Text(if(d.available)d.instrument.unit else "No disponible",color=if(d.available)Secondary else Warning)}
                             }
                         }
-                        item{Button(enabled=canStart && selected.isNotEmpty(),onClick={start(selected,true,name)},modifier=Modifier.fillMaxWidth()){Text("Iniciar experimento")}}
+                        item{Button(enabled=canStart && selected.isNotEmpty(),onClick={start(selected,true,name)},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.start_experiment))}}
                         items(ui.readings.keys.toList()){i->ReadingCard(i,ui.readings[i],ui.settings)}
                     }
                     3->{
@@ -177,9 +208,9 @@ class MainActivity:ComponentActivity(){
                                     Text(if(s.complete)"Guardada" else "Incompleta · datos parciales",color=if(s.complete)Primary else Warning)
                                     Text(s.id,style=MaterialTheme.typography.bodySmall)
                                     Text("Muestras persistidas: "+s.sampleCount)
-                                    OutlinedButton(enabled=!fileBusy,onClick={vm.inspect(s.id)}){Text("Analizar sesión")}
-                                    OutlinedButton(enabled=!fileBusy,onClick={exportId=s.id;export.launch("pocketlab-"+s.id+".zip")}){Text("Exportar ZIP")}
-                                    OutlinedButton(enabled=!fileBusy,onClick={reportId=s.id;report.launch("pocketlab-"+s.id+".pdf")}){Text("Informe científico PDF")}
+                                    OutlinedButton(enabled=!fileBusy,onClick={vm.inspect(s.id)}){Text(stringResource(R.string.analyze_session))}
+                                    OutlinedButton(enabled=!fileBusy,onClick={exportId=s.id;export.launch("pocketlab-"+s.id+".zip")}){Text(stringResource(R.string.export_zip))}
+                                    OutlinedButton(enabled=!fileBusy,onClick={reportId=s.id;report.launch("pocketlab-"+s.id+".pdf")}){Text(stringResource(R.string.export_pdf))}
                                     TextButton(enabled=!fileBusy&&!busy,onClick={deleteId=s.id}){Text("Eliminar",color=ErrorColor)}
                                 }
                             }
@@ -200,9 +231,9 @@ class MainActivity:ComponentActivity(){
             Text(if(ui.state==SessionState.RECORDING)"● ADQUISICIÓN ACTIVA" else ui.state.name,color=Warning)
             Text(String.format(Locale.ROOT,"%02d:%02d:%02d",seconds/3600,seconds/60%60,seconds%60),fontFamily=FontFamily.Monospace,fontSize=28.sp)
             Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                if(ui.state==SessionState.RECORDING)OutlinedButton(onClick={vm.pause()}){Text("Pausa")}
-                if(ui.state==SessionState.PAUSED)OutlinedButton(enabled=!ui.transitioning,onClick={vm.resume()}){Text("Reanudar")}
-                Button(enabled=ui.state==SessionState.RECORDING||ui.state==SessionState.PAUSED,onClick={vm.stop()}){Text("Finalizar")}
+                if(ui.state==SessionState.RECORDING)OutlinedButton(onClick={vm.pause()}){Text(stringResource(R.string.pause))}
+                if(ui.state==SessionState.PAUSED)OutlinedButton(enabled=!ui.transitioning,onClick={vm.resume()}){Text(stringResource(R.string.resume))}
+                Button(enabled=ui.state==SessionState.RECORDING||ui.state==SessionState.PAUSED,onClick={vm.stop()}){Text(stringResource(R.string.finish))}
             }
         }
     }
@@ -214,7 +245,15 @@ class MainActivity:ComponentActivity(){
             if(r==null){Text(if(i==Instrument.WIFI)"Sin muestras. Conecta el dispositivo a Wi-Fi e inicia la adquisición." else if(i==Instrument.GPS)"Sin posición GNSS. Activa la ubicación y espera una señal válida, preferiblemente al aire libre." else "Sin muestras. Inicia la adquisición.");return@Column}
             val shown=i.scalar(r.values)
             Text(String.format(Locale.ROOT,"%.2f",shown)+" "+i.unit,fontFamily=FontFamily.Monospace,fontSize=30.sp,color=Primary)
-            if(i==Instrument.GPS){Text(String.format(Locale.ROOT,"Lat %.6f° · Lon %.6f°",r.values[0],r.values[1]));Text("Gráfica: precisión horizontal estimada (m). Coordenadas Float32, precisión limitada.",color=Warning)}
+            if(i==Instrument.COLOR){
+                val rgb=r.values.take(3)
+                if(rgb.size==3&&rgb.all{it in 0f..255f}){
+                    Box(Modifier.fillMaxWidth().height(80.dp).background(Color(rgb[0]/255f,rgb[1]/255f,rgb[2]/255f),RoundedCornerShape(12.dp)))
+                    Text(ColorMath.hex(rgb)+" · RGB "+rgb.joinToString(" / "){String.format(Locale.ROOT,"%.0f",it)})
+                    Text("HSV "+ColorMath.hsv(rgb).joinToString(" / "){String.format(Locale.ROOT,"%.1f",it)})
+                    Text(stringResource(R.string.color_warning),color=Warning)
+                }
+            }else if(i==Instrument.GPS){Text(String.format(Locale.ROOT,"Lat %.6f° · Lon %.6f°",r.values[0],r.values[1]));Text("Gráfica: precisión horizontal estimada (m). Coordenadas Float32, precisión limitada.",color=Warning)}
             else if(r.values.size in 2..3)Text(r.values.mapIndexed{index,v->"${listOf("X","Y","Z")[index]}: ${String.format(Locale.ROOT,"%.2f",v)}"}.joinToString("   "),fontFamily=FontFamily.Monospace)
             Text("Muestras: ${r.count} · Calidad: ${r.quality.name}"+(r.rate?.let{" · %.1f Hz eventos".format(Locale.ROOT,it)}?:""))
             Text("Huecos de secuencia observados: "+r.dropped,style=MaterialTheme.typography.bodySmall)
@@ -261,7 +300,7 @@ class MainActivity:ComponentActivity(){
     var selected by remember{mutableStateOf(Instrument.ACCELEROMETER)}
     var offsets by remember(cfg,selected){mutableStateOf(cfg.offsets[selected]?.joinToString(",")?:"")}
     var problem by remember{mutableStateOf<String?>(null)}
-    val calibratable=inventory.filter{it.available&&it.instrument !in setOf(Instrument.AUDIO_LEVEL,Instrument.AUDIO_SPECTRUM,Instrument.COMPASS,Instrument.ALTITUDE,Instrument.GPS,Instrument.WIFI)}.map{it.instrument}
+    val calibratable=inventory.filter{it.available&&it.instrument !in setOf(Instrument.AUDIO_LEVEL,Instrument.AUDIO_SPECTRUM,Instrument.COMPASS,Instrument.ALTITUDE,Instrument.GPS,Instrument.WIFI,Instrument.COLOR,Instrument.BLE)}.map{it.instrument}
     Card(colors=CardDefaults.cardColors(containerColor=SurfaceColor)){
         Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
             Text("Adquisición y calibración",style=MaterialTheme.typography.titleLarge)

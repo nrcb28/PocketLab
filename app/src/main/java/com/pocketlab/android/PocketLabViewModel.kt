@@ -12,6 +12,7 @@ import com.pocketlab.android.data.SessionStore
 import com.pocketlab.android.data.SettingsStore
 import com.pocketlab.android.engine.AndroidSensorEngine
 import com.pocketlab.android.engine.AudioEngine
+import com.pocketlab.android.engine.BleEngine
 import com.pocketlab.domain.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
@@ -53,6 +54,13 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
     private var sessionStart=0L
     private var generation=0L
     private var foreground=true
+    private var scanJob:Job?=null
+    private val _bleDevices=MutableStateFlow<List<BleEngine.Device>>(emptyList())
+    val bleDevices=_bleDevices.asStateFlow()
+    private val _bleScanning=MutableStateFlow(false)
+    val bleScanning=_bleScanning.asStateFlow()
+    private val _bleSelected=MutableStateFlow<BleEngine.Device?>(null)
+    val bleSelected=_bleSelected.asStateFlow()
     private var detailJob:Job?=null
     private var healthJob:Job?=null
     private val power=app.getSystemService(Context.POWER_SERVICE) as PowerManager
@@ -82,7 +90,18 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
         val percent=runCatching{battery.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)}.getOrNull()?.takeIf{it in 0..100}
         _ui.update{it.copy(thermalStatus=status,batteryPercent=percent)}
     }
-    fun onBackground(){foreground=false;pause()}
+    fun onBackground(){foreground=false;scanJob?.cancel();pause()}
+    fun scanBle(){
+        if(!foreground||busy()||_bleScanning.value)return
+        _bleDevices.value=emptyList();_bleScanning.value=true
+        scanJob=viewModelScope.launch{
+            try{engine.ble.scan().collect{device->_bleDevices.update{list->(list.filterNot{it.address==device.address}+device).sortedByDescending{it.rssi}.take(30)}}}
+            catch(e:CancellationException){throw e}
+            catch(e:Exception){_ui.update{it.copy(error="E003 BLE: "+e.message)}}
+            finally{_bleScanning.value=false}
+        }
+    }
+    fun selectBle(device:BleEngine.Device){if(!busy()){_bleSelected.value=device;engine.bleAddress=device.address}}
     private fun busy()=_ui.value.state in setOf(SessionState.RECORDING,SessionState.PAUSED,SessionState.PREPARING,SessionState.STOPPING,SessionState.SAVING)
     fun updateSettings(value:AcquisitionSettings){
         if(busy()||!_ui.value.ready||_ui.value.transitioning)return
@@ -95,10 +114,11 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
         }
     }
     fun start(instruments:Set<Instrument>,record:Boolean,title:String){
-        if(_fileBusy.value||busy()||!foreground||!_ui.value.ready||_ui.value.transitioning||instruments.isEmpty())return
+        if(_bleScanning.value||_fileBusy.value||busy()||!foreground||!_ui.value.ready||_ui.value.transitioning||instruments.isEmpty())return
         refreshHealth()
         if((_ui.value.thermalStatus?:0)>=PowerManager.THERMAL_STATUS_SEVERE){_ui.update{it.copy(error="E011 Espera a que se enfríe el dispositivo")};return}
         if(instruments.any{i->inventory.none{it.instrument==i&&it.available}}){_ui.update{it.copy(error="E001 Sensor ausente")};return}
+        if(Instrument.BLE in instruments&&engine.bleAddress==null){_ui.update{it.copy(error="Selecciona un dispositivo BLE en Inicio")};return}
         active=instruments.toSet();metrics.clear();graphs.clear();heat.clear()
         sessionSettings=_ui.value.settings
         sessionStart=SystemClock.elapsedRealtimeNanos()
@@ -297,5 +317,5 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
             finally{_fileBusy.value=false}
         }
     }
-    override fun onCleared(){healthJob?.cancel();jobs.forEach{it.cancel()};queue?.cancel();super.onCleared()}
+    override fun onCleared(){scanJob?.cancel();healthJob?.cancel();jobs.forEach{it.cancel()};queue?.cancel();super.onCleared()}
 }

@@ -12,7 +12,7 @@ data class AcquisitionSettings(
         require(fftSize in listOf(1024,2048,4096,8192))
         require(pressureReference.isFinite() && pressureReference in 300.0..1200.0)
         require(splOffset == null || splOffset.isFinite())
-        require(offsets.all { (i,v) -> i !in setOf(Instrument.AUDIO_LEVEL,Instrument.AUDIO_SPECTRUM,Instrument.COMPASS,Instrument.ALTITUDE,Instrument.GPS,Instrument.WIFI) && v.size == i.dimensions && v.all { it.isFinite() } })
+        require(offsets.all { (i,v) -> i !in setOf(Instrument.AUDIO_LEVEL,Instrument.AUDIO_SPECTRUM,Instrument.COMPASS,Instrument.ALTITUDE,Instrument.GPS,Instrument.WIFI,Instrument.COLOR,Instrument.BLE) && v.size == i.dimensions && v.all { it.isFinite() } })
     }
     fun calibrate(sample: SensorSample): SensorSample {
         val offset=offsets[sample.instrument] ?: return sample

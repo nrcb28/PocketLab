@@ -36,3 +36,6 @@ Pruebas de resumen temporal: extremos, memoria acotada, huecos, entrada inválid
 
 ## Alpha05
 Pruebas JVM: escalar GPS, media móvil y reinicio tras hueco, respuesta a escalón paso bajo. Pruebas físicas pendientes: GNSS sin red, denegación de precisión, Wi-Fi desconectado, ausencia de humedad/temperatura, PDF multipágina, pausa térmica, datos sin filtro en PLB y Android 10–16. No se afirma que estas pruebas Android hayan pasado.
+
+## Alpha06
+Tests de RGB/HSV/HEX, paquetes BLE inválidos, secuencias y rollover. Pendiente comprobar cámara trasera, permisos Android 10/11 y 12+, conexión/reconexión BLE, pérdida de paquetes, ausencia de hardware, firmware en placa real, traducción, firma y CI. No se declaran resultados físicos.

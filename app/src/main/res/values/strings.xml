@@ -1,0 +1,26 @@
+<resources>
+    <string name="app_name">PocketLab</string>
+    <string name="nav_home">Inicio</string>
+    <string name="nav_instruments">Instrumentos</string>
+    <string name="nav_studio">Studio</string>
+    <string name="nav_sessions">Sesiones</string>
+    <string name="title_home">Laboratorio portátil</string>
+    <string name="title_studio">Lab Studio</string>
+    <string name="hardware_inventory">Inventario de hardware</string>
+    <string name="explore">Explorar instrumentos</string>
+    <string name="external_devices">Dispositivos externos BLE</string>
+    <string name="no_device">Ningún dispositivo seleccionado</string>
+    <string name="ble_protocol_hint">Solo dispositivos que anuncien el servicio PocketLab BLE v1. Las muestras se reciben con tiempo local estimado.</string>
+    <string name="scan_ble">Buscar dispositivos</string>
+    <string name="back_catalog">Volver al catálogo</string>
+    <string name="measure">Medir</string>
+    <string name="record">Grabar</string>
+    <string name="start_experiment">Iniciar experimento</string>
+    <string name="analyze_session">Analizar sesión</string>
+    <string name="export_zip">Exportar ZIP</string>
+    <string name="export_pdf">Informe científico PDF</string>
+    <string name="pause">Pausa</string>
+    <string name="resume">Reanudar</string>
+    <string name="finish">Finalizar</string>
+    <string name="color_warning">Estimación RGB de la zona central de la cámara trasera; iluminación y balance de blancos afectan al resultado.</string>
+</resources>

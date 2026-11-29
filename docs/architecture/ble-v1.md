@@ -1,0 +1,5 @@
+# PocketLab BLE v1
+
+The peripheral advertises service 8e77d501-2b18-49de-91e8-8499f88d0001. Measurement characteristic 8e77d501-2b18-49de-91e8-8499f88d0002 supports NOTIFY and CCCD. Payload is exactly 8 bytes, little endian: uint32 incrementing source sequence, float32 finite scalar (arbitrary units). The Android app unwraps sequence rollover and rejects invalid lengths, nonfinite values, duplicates and backwards jumps. Time is local reception time, explicitly estimated; no remote clock alignment. One selected peripheral per session. Android 10–11 scan requires fine location (and system location enabled on some devices); Android 12+ uses Nearby devices permissions. No bond/authentication is required by this prototype; use only trusted devices in non-sensitive experiments. No generic BLE profile compatibility is claimed.
+
+Examples in firmware/ read actual analog inputs; their output is ADC counts, not calibrated physical units. Validate pin and ADC voltage for your board. No firmware upload or hardware tests have been performed.

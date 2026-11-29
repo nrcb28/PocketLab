@@ -36,6 +36,7 @@ class DisplaySmoother(private val kind:DisplayFilter,private val cutoffHz:Double
     }
 }
 fun Instrument.scalar(values:List<Float>):Float = when(this){
+    Instrument.COLOR -> values.take(3).takeIf{it.size==3}?.let{0.2126f*it[0]+0.7152f*it[1]+0.0722f*it[2]}?:Float.NaN
     Instrument.GPS -> values.getOrElse(2){Float.NaN}
     Instrument.AUDIO_SPECTRUM -> values.maxOrNull()?:Float.NaN
     else -> if(values.size==3)Dsp.magnitude(values) else values.firstOrNull()?:Float.NaN

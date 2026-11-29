@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.0-alpha06
+- Colorímetro CameraX: ROI central, RGB/HEX/HSV y muestra de color, procesamiento limitado a 10 Hz.
+- BLE v1: descubrimiento filtrado, selección, notificaciones GATT, validación de paquetes y contador; firmware de ejemplo ESP32/Arduino.
+- Navegación y acciones principales ES/EN, ajustes visuales y flujo de firma manual seguro.
+- Pruebas JVM de color y protocolo; Android y hardware pendientes.
+
+
 ## 1.0.0-alpha05
 - Reproducción interactiva de resúmenes históricos, cursor y velocidad ajustable.
 - Corrección de carrera al iniciar monitor térmico; comprobación antes de adquirir.
