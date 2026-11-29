@@ -4,6 +4,9 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -25,7 +28,35 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - run: gradle :core:domain:test :app:lintDebug :app:assembleDebug :app:bundleRelease --stacktrace
+      - name: Validate core build without optional AI
+        shell: bash
+        run: |
+          set -o pipefail
+          for attempt in 1 2 3; do
+            if gradle -PpocketlabLocalAi=false :core:domain:test :app:lintDebug :app:assembleDebug --stacktrace 2>&1 | tee /tmp/pocketlab-gradle.log; then
+              break
+            fi
+            if [[ "$attempt" == 3 ]] || ! grep -qiE '429|Too Many Requests' /tmp/pocketlab-gradle.log; then exit 1; fi
+            sleep "$((attempt * 30))"
+          done
+          mkdir -p app/build/outputs/pocketlab-core
+          cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/pocketlab-core/pocketlab-core-debug.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify app/build/outputs/pocketlab-core/pocketlab-core-debug.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pocketlab-core-build
+          path: app/build/outputs/pocketlab-core/pocketlab-core-debug.apk
+      - name: Validate full build with local AI
+        shell: bash
+        run: |
+          set -o pipefail
+          for attempt in 1 2 3; do
+            if gradle -PpocketlabLocalAi=true :core:domain:test :app:lintDebug :app:assembleDebug :app:bundleRelease --stacktrace 2>&1 | tee /tmp/pocketlab-full.log; then
+              break
+            fi
+            if [[ "$attempt" == 3 ]] || ! grep -qiE '429|Too Many Requests' /tmp/pocketlab-full.log; then exit 1; fi
+            sleep "$((attempt * 30))"
+          done
       - name: Record resolved runtime dependencies
         run: |
           mkdir -p app/build/reports/dependencies

@@ -33,9 +33,11 @@ import kotlinx.coroutines.*
         job=scope.launch{
             var client:LocalAiEngine?=null
             try{
-                client=createLocalAiEngine()
-                action(client)
-            }catch(e:CancellationException){throw e}
+                val active=createLocalAiEngine()
+                client=active
+                action(active)
+            }catch(e:TimeoutCancellationException){failed=true}
+            catch(e:CancellationException){throw e}
             catch(e:Exception){failed=true}
             catch(e:LinkageError){failed=true;status=LocalAiStatus.UNAVAILABLE}
             finally{runCatching{client?.close()};working=false}

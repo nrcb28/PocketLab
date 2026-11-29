@@ -42,7 +42,7 @@ object ExtendedCalibration {
         val center=(0..2).map{(hi[it]+lo[it])/2f}
         val radius=(0..2).map{(hi[it]-lo[it])/2f}
         if(radius.any{it !in 10f..100f}||radius.max()/radius.min()>2f)return Result(Status.COVERAGE)
-        val octants=rows.map{r->(0..2).sumOf{a->if(r.values[a]>=center[a])1 shl a else 0}}.toSet()
+        val octants=rows.map{r->(0..2).fold(0){mask,a->if(r.values[a]>=center[a])mask or (1 shl a) else mask}}.toSet()
         if(octants.size<6)return Result(Status.COVERAGE)
         if(center.any{abs(it)>100f})return Result(Status.EXCESSIVE)
         return Result(Status.ACCEPTABLE,center,observed=radius)

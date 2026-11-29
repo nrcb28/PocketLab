@@ -149,14 +149,17 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
                 withTimeoutOrNull(4500L){
                     engine.observe(instrument,current.settings).take(AutoCalibration.MAX_SAMPLES).collect{sample->
                         rows.add(sample)
-                        if(rows.size%10==0)_autoCalibration.update{it.copy(count=rows.size)}
+                        if(rows.size%10==0){
+                            _autoCalibration.update{it.copy(count=rows.size)}
+                            if(power.currentThermalStatus>=PowerManager.THERMAL_STATUS_SEVERE)throw IllegalStateException("E011")
+                        }
                     }
                 }
                 val result=AutoCalibration.estimate(instrument,rows)
                 if(result.status==AutoCalibration.Status.ACCEPTABLE)markVerification(instrument)
                 _autoCalibration.value=AutoCalibrationUi(false,instrument,rows.size,result,current.settings)
             }catch(e:CancellationException){_autoCalibration.value=AutoCalibrationUi();throw e}
-            catch(e:Exception){_autoCalibration.value=AutoCalibrationUi(instrument=instrument,failure=true)}
+            catch(e:Exception){_autoCalibration.value=AutoCalibrationUi(instrument=instrument,failure=true);if(e.message=="E011")_ui.update{it.copy(error="E011")}}
             finally{_ui.update{it.copy(transitioning=false)}}
         }
     }
