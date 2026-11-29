@@ -104,6 +104,9 @@ class MainActivity:ComponentActivity(){
         var advanced by remember{mutableStateOf(prefs.getBoolean("advanced_mode",false))}
         fun chooseMode(value:Boolean){advanced=value;prefs.edit().putBoolean("advanced_mode",value).apply()}
         fun openPermissions(){runCatching{startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+packageName)))}}
+        var shortcuts by remember{mutableStateOf(prefs.getStringSet("quick_modules",setOf("1","2","5","10")).orEmpty().mapNotNull{it.toIntOrNull()}.filter{it in 1..10}.take(4).toSet())}
+        fun setShortcuts(value:Set<Int>){shortcuts=value;prefs.edit().putStringSet("quick_modules",value.map{it.toString()}.toSet()).apply()}
+        var requirementsVersion by remember{mutableIntStateOf(0)}
         var scienceTab by rememberSaveable{mutableIntStateOf(0)}
         var categoryFilter by rememberSaveable{mutableIntStateOf(0)}
         var deleteId by rememberSaveable{mutableStateOf<String?>(null)}
@@ -139,6 +142,14 @@ class MainActivity:ComponentActivity(){
         var reportId by rememberSaveable{mutableStateOf<String?>(null)}
         fun granted(permission:String)=checkSelfPermission(permission)==PackageManager.PERMISSION_GRANTED
         fun blePermissions()=if(Build.VERSION.SDK_INT>=31)listOf(Manifest.permission.BLUETOOTH_SCAN,Manifest.permission.BLUETOOTH_CONNECT) else listOf(Manifest.permission.ACCESS_FINE_LOCATION)
+        fun requirement(i:Instrument):Int=when(i){
+            Instrument.AUDIO_LEVEL,Instrument.AUDIO_SPECTRUM->if(granted(Manifest.permission.RECORD_AUDIO))R.string.ux_diag_ready else R.string.ux_diag_permission
+            Instrument.GPS->if(granted(Manifest.permission.ACCESS_FINE_LOCATION))R.string.ux_diag_gps else R.string.ux_diag_permission
+            Instrument.COLOR->if(granted(Manifest.permission.CAMERA))R.string.ux_diag_ready else R.string.ux_diag_permission
+            Instrument.BLE->if(!blePermissions().all{granted(it)})R.string.ux_diag_permission else if(selectedDevice==null)R.string.ux_diag_ble else R.string.ux_diag_ready
+            Instrument.WIFI->R.string.ux_diag_wifi
+            else->R.string.ux_diag_ready
+        }
         val scanPermission=rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()){_->
             if(blePermissions().all{granted(it)})vm.scanBle()else message=getString(R.string.permission_denied)
         }
@@ -204,6 +215,23 @@ class MainActivity:ComponentActivity(){
         }
         val listState=rememberLazyListState()
         LaunchedEffect(page,focusedName){listState.scrollToItem(0)}
+        fun preparePreset(preset:ExperimentPreset,usable:Set<Instrument>){
+            if(!canStart||usable.isEmpty())return
+            selectedNames=ArrayList(usable.map{it.name});durationInput=preset.durationSeconds.toString();name=getString(preset.labelId());focusedName=null;page=2
+        }
+        fun openModule(destination:Int){focusedName=null;if(destination==5)scienceTab=0;page=destination}
+        val allModules=listOf(
+            HomeModule(R.string.explore,R.string.ux_start_measure,R.drawable.ic_ux_measure,1),
+            HomeModule(R.string.ux_create_experiment,R.string.ux_start_studio,R.drawable.ic_ux_create,2,1),
+            HomeModule(R.string.science_tools,R.string.ux_start_science,R.drawable.ic_ux_tools,5,2),
+            HomeModule(R.string.radio_tools,R.string.ux_start_network,R.drawable.ic_ux_network,4),
+            HomeModule(R.string.nav_sessions,R.string.ux_start_history,R.drawable.ic_ux_history,3,1),
+            HomeModule(R.string.external_devices,R.string.ux_start_ble,R.drawable.ic_ux_ble,8,2),
+            HomeModule(R.string.settings,R.string.ux_start_settings,R.drawable.ic_ux_settings,7),
+            HomeModule(R.string.hardware_details,R.string.ux_start_hardware,R.drawable.ic_ux_hardware,6,2),
+            HomeModule(R.string.ux_help_center,R.string.ux_help_center_desc,R.drawable.ic_ux_help,9,1),
+            HomeModule(R.string.ux_advisor,R.string.ux_advisor_desc,R.drawable.ic_ux_atom,10,1)
+        )
         val compactNav=LocalDensity.current.fontScale>1.3f
         val navIcons=listOf(R.drawable.ic_ux_home,R.drawable.ic_ux_measure,R.drawable.ic_ux_create,R.drawable.ic_ux_history,R.drawable.ic_ux_network)
         CompositionLocalProvider(LocalAdvancedMode provides advanced){
@@ -221,7 +249,7 @@ class MainActivity:ComponentActivity(){
                         Text("POCKETLAB",color=MaterialTheme.colorScheme.primary,style=MaterialTheme.typography.titleLarge,modifier=Modifier.weight(1f))
                         IconButton(onClick={page=9}){LabIcon(R.drawable.ic_ux_help,stringResource(R.string.ux_help_center))}
                     }
-                    Text(listOf(stringResource(R.string.title_home),stringResource(R.string.nav_instruments),stringResource(R.string.title_studio),stringResource(R.string.nav_sessions),stringResource(R.string.radio_tools),stringResource(R.string.science_tools),stringResource(R.string.hardware_details),stringResource(R.string.settings),stringResource(R.string.external_devices),stringResource(R.string.ux_help_center))[page.coerceIn(0,9)],style=MaterialTheme.typography.headlineMedium)
+                    Text(listOf(stringResource(R.string.title_home),stringResource(R.string.nav_instruments),stringResource(R.string.title_studio),stringResource(R.string.nav_sessions),stringResource(R.string.radio_tools),stringResource(R.string.science_tools),stringResource(R.string.hardware_details),stringResource(R.string.settings),stringResource(R.string.external_devices),stringResource(R.string.ux_help_center),stringResource(R.string.ux_advisor))[page.coerceIn(0,10)],style=MaterialTheme.typography.headlineMedium)
                     Text(stringResource(R.string.ux_local_mode)+" · "+stringResource(ui.state.labelId()),color=if(ui.state==SessionState.RECORDING)MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.secondary,style=MaterialTheme.typography.labelMedium)
                 }
                 if(page==0)item{Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
@@ -261,19 +289,10 @@ class MainActivity:ComponentActivity(){
                         item{ModePanel(advanced,::chooseMode)}
                         item{Text(stringResource(R.string.ux_start_title),style=MaterialTheme.typography.titleLarge)}
                         item{OutlinedTextField(homeQuery,{homeQuery=it.take(100)},label={Text(stringResource(R.string.ux_search_modules))},singleLine=true,modifier=Modifier.fillMaxWidth())}
-                        val modules=listOf(
-                            HomeModule(R.string.explore,R.string.ux_start_measure,R.drawable.ic_ux_measure,1),
-                            HomeModule(R.string.ux_create_experiment,R.string.ux_start_studio,R.drawable.ic_ux_create,2,1),
-                            HomeModule(R.string.science_tools,R.string.ux_start_science,R.drawable.ic_ux_tools,5,2),
-                            HomeModule(R.string.radio_tools,R.string.ux_start_network,R.drawable.ic_ux_network,4),
-                            HomeModule(R.string.nav_sessions,R.string.ux_start_history,R.drawable.ic_ux_history,3,1),
-                            HomeModule(R.string.external_devices,R.string.ux_start_ble,R.drawable.ic_ux_ble,8,2),
-                            HomeModule(R.string.settings,R.string.ux_start_settings,R.drawable.ic_ux_settings,7),
-                            HomeModule(R.string.hardware_details,R.string.ux_start_hardware,R.drawable.ic_ux_hardware,6,2),
-                            HomeModule(R.string.ux_help_center,R.string.ux_help_center_desc,R.drawable.ic_ux_help,9,1)
-                        ).filter{matchesSearch(homeQuery,getString(it.title),getString(it.description))}
+                        val modules=allModules.filter{matchesSearch(homeQuery,getString(it.title),getString(it.description))}
+                        if(homeQuery.isBlank())item{ShortcutPanel(allModules,shortcuts,::setShortcuts,::openModule)}
                         if(modules.isEmpty())item{Text(stringResource(R.string.no_results))}
-                        item{HomeModules(modules){destination->focusedName=null;if(destination==5)scienceTab=0;page=destination}}
+                        item{HomeModules(modules,::openModule)}
                         if(favorites.isNotEmpty()){
                             item{Text(stringResource(R.string.favorites),style=MaterialTheme.typography.titleLarge)}
                             items(vm.inventory.filter{it.instrument.name in favorites},key={"favorite-"+it.instrument.name}){d->
@@ -285,8 +304,12 @@ class MainActivity:ComponentActivity(){
                         if(ui.readings.isNotEmpty())items(ui.readings.keys.toList(),key={"reading-"+it.name}){i->ReadingCard(i,ui.readings[i],ui.settings)}
 
                     }
-                    6->{item{HardwareInventoryPanel()}}
-                    7->{item{ModePanel(advanced,::chooseMode)};item{
+                    6->{item{HardwareInventoryPanel()};item{
+                        val version=requirementsVersion
+                        key(version){AvailabilityPanel(vm.inventory,::requirement,{requirementsVersion++},::openPermissions){i->focusedName=i.name;page=1}}
+                    }}
+                    10->{item{AssistantPanel(ui.readings,availableInstruments,canStart,{i->focusedName=i.name;page=1},::preparePreset)}}
+                    7->{item{ModePanel(advanced,::chooseMode)};item{ShortcutPanel(allModules,shortcuts,::setShortcuts,::openModule)};item{
                         Text(stringResource(R.string.ux_permissions_status),style=MaterialTheme.typography.titleLarge)
                         Text(stringResource(R.string.ux_permissions_status_desc))
                         OutlinedButton(onClick={openPermissions()}){Text(stringResource(R.string.ux_open_android_settings))}
@@ -322,6 +345,10 @@ class MainActivity:ComponentActivity(){
                                 OutlinedButton(enabled=canStart&&focused in availableInstruments,onClick={start(setOf(focused),true,getString(focused.labelId()))}){Text(stringResource(R.string.record))}
                             }}
                             item{InstrumentGuide(focused,vm.inventory.firstOrNull{it.instrument==focused},ui.settings)}
+                            item{OutlinedCard(Modifier.fillMaxWidth()){Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+                                Text(stringResource(R.string.ux_advisor),style=MaterialTheme.typography.titleMedium)
+                                AdvisorFindings(ui.readings[focused])
+                            }}}
                         }else {
                             item{HelpCard(R.string.ux_catalog_intro,true)}
                             item{OutlinedTextField(instrumentQuery,{instrumentQuery=it},label={Text(stringResource(R.string.search_instruments))},singleLine=true,modifier=Modifier.fillMaxWidth())}
@@ -349,9 +376,7 @@ class MainActivity:ComponentActivity(){
                         item{OutlinedTextField(value=name,onValueChange={name=it},label={Text(stringResource(R.string.experiment_name))},enabled=!busy,modifier=Modifier.fillMaxWidth(),singleLine=true)}
                         item{HelpCard(R.string.ux_studio_intro,true)}
                         item{Text(stringResource(R.string.studio_hint),style=MaterialTheme.typography.bodySmall)}
-                        item{PresetPanel(availableInstruments,canStart){preset,usable->
-                            selectedNames=ArrayList(usable.map{it.name});durationInput=preset.durationSeconds.toString()
-                        }}
+                        item{RecommendedExperiments(availableInstruments,canStart,::preparePreset)}
                         item{OutlinedTextField(durationInput,{durationInput=it.take(5)},label={Text(stringResource(R.string.planned_duration))},supportingText={Text(stringResource(R.string.ux_duration_help))},isError=studioPlan==null,enabled=!busy,singleLine=true,modifier=Modifier.fillMaxWidth())}
                         item{OutlinedTextField(descriptionInput,{descriptionInput=it.take(1000)},label={Text(stringResource(R.string.experiment_description))},enabled=!busy,modifier=Modifier.fillMaxWidth())}
                         item{OutlinedTextField(tagsInput,{tagsInput=it.take(409)},label={Text(stringResource(R.string.experiment_tags))},enabled=!busy,singleLine=true,modifier=Modifier.fillMaxWidth())}
@@ -467,7 +492,17 @@ class MainActivity:ComponentActivity(){
                 Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){listOf(45,90,180).forEach{n->FilterChip(selected=window==n,onClick={window=n},label={Text(n.toString())})}}
                 Text(stringResource(R.string.plot_recent_samples),style=MaterialTheme.typography.bodySmall)
                 FilterChip(selected=zero,onClick={zero=!zero},label={Text(stringResource(R.string.plot_include_zero))})
-                Plot(r.graph.takeLast(window),zero)
+                val visible=r.graph.takeLast(window)
+                var inspect by rememberSaveable(i.name){mutableStateOf(false)}
+                var cursor by rememberSaveable(i.name){mutableFloatStateOf(1f)}
+                FilterChip(selected=inspect,onClick={inspect=!inspect},label={Text(stringResource(R.string.ux_cursor))})
+                Plot(visible,zero,if(inspect)cursor else null)
+                if(inspect){
+                    Text(stringResource(R.string.ux_cursor_desc),style=MaterialTheme.typography.bodySmall)
+                    Slider(cursor,{cursor=it},enabled=visible.isNotEmpty())
+                    val point=LabAdvisor.sampleAt(visible,cursor)
+                    Text(point?.let{stringResource(R.string.ux_cursor_sample)+" "+(it.first+1)+"/"+visible.size+" · "+String.format(Locale.ROOT,"%.4g",it.second)+" "+i.unit}?:stringResource(R.string.ux_cursor_empty))
+                }
             }else Plot(r.graph)
             Text(stringResource(if(i==Instrument.AUDIO_SPECTRUM)R.string.ux_graph_axis_fft else R.string.ux_graph_axis_samples),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
             if(i.supportsDisplayFilter&&settings.displayFilter!=DisplayFilter.NONE)Text(stringResource(R.string.filter_visual),style=MaterialTheme.typography.bodySmall)
@@ -489,12 +524,14 @@ class MainActivity:ComponentActivity(){
         }
     }
 }
-@Composable private fun Plot(values:List<Float>,includeZero:Boolean=false){
-    val points=values.filter{it.isFinite()}
+@Composable private fun Plot(values:List<Float>,includeZero:Boolean=false,cursor:Float?=null){
+    val points=values
+    val finite=points.filter{it.isFinite()}
     val trace=MaterialTheme.colorScheme.primary
     val grid=MaterialTheme.colorScheme.outlineVariant
-    val lo=points.minOrNull()?.let{if(includeZero)minOf(it,0f)else it}
-    val hi=points.maxOrNull()?.let{if(includeZero)maxOf(it,0f)else it}
+    val cursorColor=MaterialTheme.colorScheme.secondary
+    val lo=finite.minOrNull()?.let{if(includeZero)minOf(it,0f)else it}
+    val hi=finite.maxOrNull()?.let{if(includeZero)maxOf(it,0f)else it}
     if(lo!=null&&hi!=null)Text(String.format(Locale.ROOT,"%.4g … %.4g",lo,hi),style=MaterialTheme.typography.bodySmall)
     val description=stringResource(R.string.signal_graph)
     Canvas(Modifier.fillMaxWidth().height(130.dp).semantics{contentDescription=description}){
@@ -502,7 +539,10 @@ class MainActivity:ComponentActivity(){
         if(points.size<2)return@Canvas
         val low=lo?:return@Canvas;val high=hi?:return@Canvas;val range=(high.toDouble()-low).coerceAtLeast(1e-12)
         fun pos(index:Int)=Offset(index*size.width/(points.size-1),if(high==low) size.height/2 else size.height-((points[index].toDouble()-low)/range).toFloat()*(size.height-8f)-4f)
-        for(index in 1 until points.size)drawLine(trace,pos(index-1),pos(index),2f,StrokeCap.Round)
+        for(index in 1 until points.size)if(points[index-1].isFinite()&&points[index].isFinite())drawLine(trace,pos(index-1),pos(index),2f,StrokeCap.Round)
+        cursor?.let{fraction->LabAdvisor.sampleAt(points,fraction)?.let{(index,_)->
+            val p=pos(index);drawLine(cursorColor,Offset(p.x,0f),Offset(p.x,size.height),2f);drawCircle(cursorColor,5f,p)
+        }}
     }
 }
 

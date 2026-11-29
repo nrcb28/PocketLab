@@ -16,3 +16,11 @@ Cambios sobre validation/alpha11: navegación compacta, contraste de barras del 
 - Verificar las 18 categorías de instrumentos y sus ejemplos, los 14 enlaces de herramientas y las definiciones offline.
 - Verificar permisos Android sin solicitar permisos nuevos al abrir ayuda.
 - Comprobar gráfica de señal y FFT, calidad baja y desconocida, y que las estadísticas permanezcan accesibles.
+
+## Asistente y personalización
+- Ejecutar LabAdvisorTest; comprobar avisos simultáneos, sin muestras, filtros de dificultad y cursor.
+- Seleccionar hasta cuatro accesos, cerrar la app y comprobar persistencia.
+- Probar recomendaciones completas y parciales; no iniciar automáticamente la adquisición.
+- Diagnóstico de disponibilidad: probar permisos denegados y concedidos, GPS y BLE sin periférico; no confundir disponibilidad con sensor calibrado.
+- Inspeccionar la gráfica con el cursor y verificar que no une valores no finitos; el cursor usa orden de muestra y no reconstruye tiempos.
+- Asistente determinista local, sin modelo generativo ni diagnóstico metrológico.
