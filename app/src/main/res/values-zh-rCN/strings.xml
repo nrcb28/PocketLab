@@ -172,4 +172,6 @@
     <string name="partial_permissions">部分权限</string>
     <string name="partial_permissions_hint">你可以仅使用以下已授权的仪器继续。</string>
     <string name="continue_allowed">使用已授权仪器继续</string>
+    <string name="active_duration_checkpoint">已记录有效时长（恢复下限）</string>
+    <string name="no_sensor_data">已选择但无样本的仪器</string>
 </resources>

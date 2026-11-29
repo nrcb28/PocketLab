@@ -1,6 +1,8 @@
 # Changelog
 
 ## 1.0.0-alpha12
+- Checkpoints de escritura independientes de la llegada de muestras, incluso con sensores eventuales; tiempo activo recuperado identificado como mínimo.
+- Registro de instrumentos seleccionados sin datos y aviso en detalle/PDF; prioridad PLB frente a CSV duplicado.
 - Permisos parciales: confirmación explícita para continuar con los instrumentos autorizados.
 - Validación de dimensiones, valores finitos, timestamps y secuencias antes de almacenar; sin reescritura de muestras.
 - CI: remove obsolete SDK `tools` installation from all three workflows after confirmed setup failure; use explicit SDK packages.

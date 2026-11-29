@@ -38,6 +38,7 @@ data class LabUi(
 private sealed interface WriteCommand {
     data class Sample(val value:SensorSample):WriteCommand
     data object Segment:WriteCommand
+    data class Checkpoint(val elapsed:Long,val activeElapsed:Long):WriteCommand
     data class Finish(val elapsed:Long,val complete:Boolean,val activeElapsed:Long):WriteCommand
 }
 class PocketLabViewModel(app:Application):AndroidViewModel(app){
@@ -59,6 +60,7 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
     private var segmentStart=0L
     private var experimentClock=ExperimentClock()
     private var timerJob:Job?=null
+    private var checkpointJob:Job?=null
     private var generation=0L
     private var foreground=true
     private var scanJob:Job?=null
@@ -151,12 +153,13 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
                         var failure:Throwable?=null
                         var finished=false
                         try{
-                            val w=store.open(title.trim().take(160).ifBlank{"Experiment"},sessionStart,sessionSettings,plan)
+                            val w=store.open(title.trim().take(160).ifBlank{"Experiment"},sessionStart,sessionSettings,plan,active)
                             writer=w;opened.complete(Unit)
                             for(cmd in commands){
                                 when(cmd){
                                     is WriteCommand.Sample->w.write(cmd.value)
                                     WriteCommand.Segment->w.newSegment()
+                                    is WriteCommand.Checkpoint->w.checkpoint(cmd.elapsed,cmd.activeElapsed)
                                     is WriteCommand.Finish->{w.finish(cmd.elapsed,cmd.complete,cmd.activeElapsed);finished=true;break}
                                 }
                             }
@@ -175,11 +178,19 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
                         }
                     }
                     opened.await()
+                    checkpointJob=viewModelScope.launch{
+                        while(isActive){
+                            delay(1000)
+                            val now=SystemClock.elapsedRealtimeNanos()
+                            // A busy writer will receive a later heartbeat; do not queue unbounded ticks.
+                            commands.trySend(WriteCommand.Checkpoint((now-sessionStart).coerceAtLeast(0),experimentClock.elapsed(now)))
+                        }
+                    }
                 }
                 if(foreground){_ui.update{it.copy(state=SessionState.RECORDING)};subscribe()}
                 else _ui.update{it.copy(state=SessionState.PAUSED)}
             }catch(e:CancellationException){throw e}
-            catch(e:Exception){queue?.cancel();queue=null;_ui.update{it.copy(state=SessionState.ERROR,error=e.message)}}
+            catch(e:Exception){checkpointJob?.cancel();checkpointJob=null;queue?.cancel();queue=null;_ui.update{it.copy(state=SessionState.ERROR,error=e.message)}}
         }
     }
     private fun subscribe(){
@@ -297,6 +308,7 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
     fun stop(success:Boolean=true){
         if(_ui.value.state !in setOf(SessionState.RECORDING,SessionState.PAUSED))return
         freezeClock()
+        checkpointJob?.cancel();checkpointJob=null
         val activeElapsed=_ui.value.activeElapsedNs
         renderJob?.cancel();publishReadings();healthJob?.cancel();generation++;val pending=jobs;jobs=emptyList();pending.forEach{it.cancel()}
         val prior=transition
@@ -378,5 +390,5 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
             finally{_fileBusy.value=false}
         }
     }
-    override fun onCleared(){timerJob?.cancel();renderJob?.cancel();scanJob?.cancel();healthJob?.cancel();jobs.forEach{it.cancel()};queue?.cancel();super.onCleared()}
+    override fun onCleared(){checkpointJob?.cancel();timerJob?.cancel();renderJob?.cancel();scanJob?.cancel();healthJob?.cancel();jobs.forEach{it.cancel()};queue?.cancel();super.onCleared()}
 }

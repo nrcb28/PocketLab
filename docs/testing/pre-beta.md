@@ -23,3 +23,6 @@ Android CI run 46273285800 and compatibility run 46273285789 failed before compi
 
 ### Further stabilization
 The SDK setup correction passed on Android CI run 46273434090; Gradle was still running when inspected. Partial permission denial now offers an explicit confirmation to proceed only with granted instruments. MeasurementGate rejects invalid dimensions, nonfinite values, negative sequences and duplicate/out-of-order samples per instrument before storage. Sequence gaps remain observable after rejected samples; no synthetic measurements are inserted. Regression tests added, Android execution pending.
+
+### Recording checkpoint and absent streams
+The writer receives a best-effort checkpoint every second, including during pauses; the existing flush/manifest/storage checks run even when no samples arrive. The 512-command bounded queue may delay or drop a checkpoint under load; no hard durability guarantee is claimed. Incomplete session active time is a recorded lower bound, not final. Selected instrument IDs are persisted, with missing streams reported in the detail and PDF. For duplicate CSV/PLB names the analysis prefers PLB. Android integration assertions extended; execution pending.

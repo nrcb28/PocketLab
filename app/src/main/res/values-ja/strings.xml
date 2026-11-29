@@ -172,4 +172,6 @@
     <string name="partial_permissions">一部の権限</string>
     <string name="partial_permissions_hint">次の許可済み計測器のみで続行できます。</string>
     <string name="continue_allowed">許可済みの計測器で続行</string>
+    <string name="active_duration_checkpoint">記録済み有効時間（復元された下限）</string>
+    <string name="no_sensor_data">選択された計測器のうちサンプルなし</string>
 </resources>

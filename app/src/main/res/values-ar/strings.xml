@@ -172,4 +172,6 @@
     <string name="partial_permissions">أذونات جزئية</string>
     <string name="partial_permissions_hint">يمكنك المتابعة باستخدام هذه الأدوات المصرح بها فقط.</string>
     <string name="continue_allowed">المتابعة بالأدوات المصرح بها</string>
+    <string name="active_duration_checkpoint">الوقت النشط المسجل (الحد الأدنى المستعاد)</string>
+    <string name="no_sensor_data">الأدوات المحددة دون عينات</string>
 </resources>

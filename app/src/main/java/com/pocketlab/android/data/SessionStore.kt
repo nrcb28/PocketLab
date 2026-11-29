@@ -16,7 +16,7 @@ class SessionStore(context: Context) {
     private val db=LabDatabase.get(context)
     data class Saved(val id:String,val title:String,val complete:Boolean,val sampleCount:Long=0)
     data class StreamSummary(val name:String,val unit:String,val count:Long,val stats:SignalStatistics?,val buckets:List<Timeline.Bucket>,val damaged:Boolean,val spectrum:Boolean,val instrument:Instrument?=null)
-    data class SessionDetail(val id:String,val title:String,val complete:Boolean,val durationNs:Long,val streams:List<StreamSummary>,val activeDurationNs:Long?=null,val description:String="",val tags:List<String> = emptyList())
+    data class SessionDetail(val id:String,val title:String,val complete:Boolean,val durationNs:Long,val streams:List<StreamSummary>,val activeDurationNs:Long?=null,val description:String="",val tags:List<String> = emptyList(),val missingInstruments:List<Instrument> = emptyList(),val activeDurationFinal:Boolean=true)
     private fun directory(id:String):File{
         require(UUID.fromString(id).toString()==id)
         return File(root,id).canonicalFile.also{require(it.isDirectory&&it.parentFile==root.canonicalFile)}
@@ -24,8 +24,8 @@ class SessionStore(context: Context) {
     fun detail(id:String,checkCancelled:()->Unit={}):SessionDetail{
         val dir=directory(id)
         val m=meta(dir)
-        val files=dir.listFiles().orEmpty().filter{it.extension=="plb"||it.extension=="csv"}.sortedBy{it.name}
-        val summaries=files.map{file->
+        val files=dir.listFiles().orEmpty().filter{it.isFile&&it.canonicalFile.parentFile==dir&&(it.extension=="plb"||it.extension=="csv")}.sortedBy{it.name}
+        val summaries=files.filter{file->file.extension!="csv"||files.none{it.extension=="plb"&&it.nameWithoutExtension==file.nameWithoutExtension}}.map{file->
             val instrument=runCatching{Instrument.valueOf(file.nameWithoutExtension.uppercase(java.util.Locale.ROOT))}.getOrNull()
             val spectrum=instrument==Instrument.AUDIO_SPECTRUM
             val timeline=Timeline()
@@ -63,7 +63,9 @@ class SessionStore(context: Context) {
             StreamSummary(instrument?.label?:file.nameWithoutExtension,instrument?.unit?:"",count,metrics.statistics(),timeline.buckets(),damaged,spectrum,instrument)
         }
         val duration=maxOf(m?.optLong("durationNs")?:0,summaries.maxOfOrNull{it.buckets.lastOrNull()?.endNs?:0}?:0)
-        return SessionDetail(id,m?.optString("name")?.takeIf{it.isNotBlank()}?:id,m?.optBoolean("complete")==true,duration,summaries,m?.takeIf{it.has("activeDurationNs")&&!it.isNull("activeDurationNs")}?.optLong("activeDurationNs"),m?.optString("description").orEmpty(),m?.optJSONArray("tags")?.let{a->(0 until minOf(a.length(),10)).map{a.optString(it)}}?:emptyList())
+        val requested=m?.optJSONArray("requestedInstruments")?.let{a->(0 until minOf(a.length(),Instrument.entries.size)).mapNotNull{runCatching{Instrument.valueOf(a.optString(it))}.getOrNull()}}.orEmpty()
+        val missing=requested.distinct().filter{i->summaries.none{it.instrument==i&&it.count>0}}
+        return SessionDetail(id,m?.optString("name")?.takeIf{it.isNotBlank()}?:id,m?.optBoolean("complete")==true,duration,summaries,m?.takeIf{it.has("activeDurationNs")&&!it.isNull("activeDurationNs")}?.optLong("activeDurationNs"),m?.optString("description").orEmpty(),m?.optJSONArray("tags")?.let{a->(0 until minOf(a.length(),10)).map{a.optString(it)}}?:emptyList(),missing,m?.optBoolean("activeDurationFinal",m.optBoolean("complete"))==true)
     }
     fun delete(id:String){check(directory(id).deleteRecursively()){"No se pudo eliminar la sesión"}}
     private fun meta(dir:File)=runCatching{
@@ -102,7 +104,7 @@ class SessionStore(context: Context) {
                 }.onFailure{recovered.put(JSONObject().put("file",file.name).put("error","Invalid or unreadable header"))}
             }
             m.remove("streams")
-            saveMeta(dir,m.put("complete",false).put("recovered",true).put("sampleCount",total).put("durationNs",maxOf(m.optLong("durationNs"),duration)).put("recoveredStreams",recovered))
+            saveMeta(dir,m.put("complete",false).put("activeDurationFinal",false).put("recovered",true).put("sampleCount",total).put("durationNs",maxOf(m.optLong("durationNs"),duration)).put("recoveredStreams",recovered))
         }
     }
     fun list():List<Saved>{
@@ -113,10 +115,10 @@ class SessionStore(context: Context) {
         db.runInTransaction{db.dao().clearSessions();db.dao().upsertSessions(rows)}
         return db.dao().sessions().map{Saved(it.id,it.title,it.complete,it.sampleCount)}
     }
-    fun open(title:String,startNs:Long,settings:AcquisitionSettings,plan:ExperimentPlan=ExperimentPlan()):Writer{
+    fun open(title:String,startNs:Long,settings:AcquisitionSettings,plan:ExperimentPlan=ExperimentPlan(),requested:Set<Instrument> = emptySet()):Writer{
         check(StatFs(root.path).availableBytes>=16L*1024*1024){"E005 Insufficient storage"}
         val dir=File(root,UUID.randomUUID().toString());check(dir.mkdirs()){"E005 No se puede crear sesión"}
-        return Writer(dir,title,startNs,settings,plan)
+        return Writer(dir,title,startNs,settings,plan,requested.toSet())
     }
     fun export(id:String,out:OutputStream){
         val dir=directory(id)
@@ -145,7 +147,7 @@ class SessionStore(context: Context) {
             if(warnings.isNotEmpty()){zip.putNextEntry(ZipEntry("pocketlab-export-warnings.txt"));zip.write(warnings.joinToString("\n").toByteArray(Charsets.UTF_8));zip.closeEntry()}
         }
     }
-    class Writer(private val dir:File,private val title:String,private val startNs:Long,private val settings:AcquisitionSettings,private val plan:ExperimentPlan):Closeable{
+    class Writer(private val dir:File,private val title:String,private val startNs:Long,private val settings:AcquisitionSettings,private val plan:ExperimentPlan,private val requested:Set<Instrument>):Closeable{
         private val outputs=mutableMapOf<Instrument,Plb.Writer>()
         private val metrics=mutableMapOf<Instrument,StreamMetrics>()
         private val rates=mutableMapOf<Instrument,Int>()
@@ -156,9 +158,17 @@ class SessionStore(context: Context) {
         private var lastSpaceCheck=lastFlush
         private var duration=0L
         private var activeDuration:Long?=null
+        private var activeDurationFinal=false
         private var closed=false
         init{manifest(false)}
         fun newSegment(){metrics.values.forEach{it.newSegment()}}
+        fun checkpoint(elapsed:Long,activeElapsed:Long){
+            check(!closed)
+            duration=maxOf(duration,elapsed)
+            activeDuration=maxOf(activeDuration?:0,activeElapsed)
+            val now=SystemClock.elapsedRealtimeNanos()
+            maintain(now)
+        }
         fun write(s:SensorSample){
             check(!closed);if(s.timestampNs<startNs)return
             require(s.values.isNotEmpty()&&s.values.all{it.isFinite()}){"E003 Nonfinite measurement"}
@@ -177,7 +187,9 @@ class SessionStore(context: Context) {
             if(s.clipped)clips[s.instrument]=(clips[s.instrument]?:0)+1
             if(s.timestampEstimated)estimated.add(s.instrument)
             duration=maxOf(duration,s.timestampNs-startNs)
-            val now=SystemClock.elapsedRealtimeNanos()
+            maintain(SystemClock.elapsedRealtimeNanos())
+        }
+        private fun maintain(now:Long){
             if(now-lastFlush>=1_000_000_000L){outputs.values.forEach{it.flush()};lastFlush=now}
             if(now-lastSpaceCheck>=2_000_000_000L){check(StatFs(dir.path).availableBytes>=16L*1024*1024){"E005 Espacio insuficiente; reserva de seguridad de 16 MiB"};lastSpaceCheck=now}
             if(now-lastMeta>=5_000_000_000L){outputs.values.forEach{it.flush()};manifest(false);lastMeta=now}
@@ -192,13 +204,13 @@ class SessionStore(context: Context) {
             val calibration=JSONObject()
             settings.offsets.forEach{(i,v)->calibration.put(i.name,org.json.JSONArray(v))}
             val config=JSONObject().put("fftSize",settings.fftSize).put("window",settings.window.name).put("displayFilter",settings.displayFilter.name).put("pressureReference",settings.pressureReference).put("splOffset",settings.splOffset?:JSONObject.NULL).put("offsets",calibration)
-            val meta=JSONObject().put("schemaVersion",3).put("sessionId",dir.name).put("name",title).put("complete",complete).put("durationNs",duration).put("sampleCount",metrics.values.sumOf{it.count}).put("streams",streams).put("settings",config).put("description",plan.description).put("tags",org.json.JSONArray(plan.tags)).put("plannedDurationSeconds",plan.durationSeconds).put("activeDurationNs",activeDuration?:JSONObject.NULL)
+            val meta=JSONObject().put("schemaVersion",3).put("sessionId",dir.name).put("name",title).put("complete",complete).put("durationNs",duration).put("sampleCount",metrics.values.sumOf{it.count}).put("streams",streams).put("settings",config).put("description",plan.description).put("tags",org.json.JSONArray(plan.tags)).put("plannedDurationSeconds",plan.durationSeconds).put("activeDurationNs",activeDuration?:JSONObject.NULL).put("activeDurationFinal",activeDurationFinal).put("requestedInstruments",org.json.JSONArray(requested.map{it.name}.sorted()))
             val atomic=AtomicFile(File(dir,"manifest.json"));val out=atomic.startWrite()
             try{out.write(meta.toString(2).toByteArray(Charsets.UTF_8));atomic.finishWrite(out)}catch(e:Exception){atomic.failWrite(out);throw e}
         }
         fun finish(elapsed:Long,complete:Boolean=true,activeElapsed:Long?=null){
-            activeDuration=activeElapsed
             if(closed)return
+            if(activeElapsed!=null){activeDuration=maxOf(activeDuration?:0,activeElapsed);activeDurationFinal=true}
             closed=true;duration=maxOf(duration,elapsed)
             var failure:Throwable?=null
             outputs.values.forEach{runCatching{it.close()}.onFailure{e->failure=e}}

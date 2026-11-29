@@ -172,4 +172,6 @@
     <string name="partial_permissions">Permisos parciales</string>
     <string name="partial_permissions_hint">Puedes continuar únicamente con estos instrumentos autorizados.</string>
     <string name="continue_allowed">Continuar con los disponibles</string>
+    <string name="active_duration_checkpoint">Tiempo activo registrado (mínimo recuperado)</string>
+    <string name="no_sensor_data">Instrumentos seleccionados sin muestras</string>
 </resources>

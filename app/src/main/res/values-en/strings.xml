@@ -172,4 +172,6 @@
     <string name="partial_permissions">Partial permissions</string>
     <string name="partial_permissions_hint">You can continue with these permitted instruments only.</string>
     <string name="continue_allowed">Continue with permitted instruments</string>
+    <string name="active_duration_checkpoint">Recorded active time (recovered lower bound)</string>
+    <string name="no_sensor_data">Selected instruments without samples</string>
 </resources>

@@ -475,7 +475,11 @@ class MainActivity:ComponentActivity(){
         Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
             Text(data.title,style=MaterialTheme.typography.titleLarge)
             Text(stringResource(R.string.duration)+": "+String.format(Locale.ROOT,"%.2f s",data.durationNs/1e9))
-            data.activeDurationNs?.let{Text(stringResource(R.string.active_duration)+": "+String.format(Locale.ROOT,"%.2f s",it/1e9))}
+            data.activeDurationNs?.let{Text(stringResource(if(data.activeDurationFinal)R.string.active_duration else R.string.active_duration_checkpoint)+": "+String.format(Locale.ROOT,"%.2f s",it/1e9))}
+            if(data.missingInstruments.isNotEmpty()){
+                Text(stringResource(R.string.no_sensor_data),color=MaterialTheme.colorScheme.tertiary)
+                data.missingInstruments.forEach{i->Text("• "+stringResource(i.labelId()))}
+            }
             if(data.description.isNotBlank())Text(data.description)
             if(data.tags.isNotEmpty())Text(data.tags.joinToString(" · "))
             Text(stringResource(R.string.playback_hint),style=MaterialTheme.typography.bodySmall)

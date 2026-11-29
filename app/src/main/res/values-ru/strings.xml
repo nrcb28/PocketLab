@@ -172,4 +172,6 @@
     <string name="partial_permissions">Частичные разрешения</string>
     <string name="partial_permissions_hint">Можно продолжить только с этими разрешёнными приборами.</string>
     <string name="continue_allowed">Продолжить с разрешёнными приборами</string>
+    <string name="active_duration_checkpoint">Записанное активное время (нижняя граница)</string>
+    <string name="no_sensor_data">Выбранные приборы без отсчётов</string>
 </resources>

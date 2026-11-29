@@ -23,14 +23,17 @@ class StorageIntegrationTest{
         val ctx=object:ContextWrapper(app){override fun getFilesDir():File=root}
         try{
             val store=SessionStore(ctx)
-            store.open("test session",100,AcquisitionSettings()).use{writer->
+            store.open("test session",100,AcquisitionSettings(),requested=setOf(Instrument.ACCELEROMETER,Instrument.LIGHT)).use{writer->
                 repeat(100){i->writer.write(SensorSample(Instrument.ACCELEROMETER,100+i*10_000_000L,listOf(0f,0f,9.81f),SampleQuality.HIGH,i.toLong()))}
-                writer.finish(1_000_000_000)
+                writer.checkpoint(900_000_000,800_000_000)
+                writer.finish(1_000_000_000,activeElapsed=950_000_000)
             }
             val dir=File(root,"sessions").listFiles()!!.single()
             val id=dir.name
             val detail=store.detail(id)
             assertTrue(detail.complete);assertEquals(100L,detail.streams.single().count)
+            assertEquals(listOf(Instrument.LIGHT),detail.missingInstruments)
+            assertEquals(950_000_000L,detail.activeDurationNs!!);assertTrue(detail.activeDurationFinal)
             val bytes=ByteArrayOutputStream()
             store.export(id,bytes)
             val names=mutableSetOf<String>()
@@ -44,12 +47,14 @@ class StorageIntegrationTest{
             assertThrows(IllegalArgumentException::class.java){store.detail("../outside")}
             store.open("interrupted",100,AcquisitionSettings()).use{writer->
                 writer.write(SensorSample(Instrument.LIGHT,100,listOf(1f),SampleQuality.HIGH,0))
+                writer.checkpoint(500_000_000,400_000_000)
             }
             val interrupted=File(root,"sessions").listFiles()!!.first{it.name!=id}
             File(interrupted,"light.plb").appendBytes(byteArrayOf(1,2))
             store.recover()
             val recovered=store.detail(interrupted.name)
             assertFalse(recovered.complete);assertEquals(1L,recovered.streams.single().count)
+            assertEquals(400_000_000L,recovered.activeDurationNs!!);assertFalse(recovered.activeDurationFinal)
             store.delete(id);assertFalse(dir.exists())
         }finally{root.deleteRecursively()}
     }
