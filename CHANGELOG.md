@@ -1,6 +1,7 @@
 # Changelog
 
 ## 1.0.0-alpha12
+- CI: remove obsolete SDK `tools` installation from all three workflows after confirmed setup failure; use explicit SDK packages.
 - Experimentos con duración activa programada, descripción y etiquetas; parada automática en primer plano.
 - Cronómetro monotónico excluye pausas y preparación. Duración total sigue preservando huecos.
 - Metadatos de tiempo activo y plan en JSON, historial y PDF; sesiones anteriores compatibles.

@@ -17,3 +17,6 @@ The release branch should not be merged until CI is satisfactory. If Actions do 
 
 ## Alpha12
 The active monotonic clock excludes pauses and preparation. A configured duration is a foreground stop target, not a hard real-time cutoff; delayed scheduling or resource contention may overshoot. Wall timeline retains pause gaps. Active duration is unknown for interrupted sessions without final metadata; do not infer it from wall duration. Added experiment description and tags, persisted in JSON and presented in detail/PDF. Verify stop at target, pause/resume, permission flow and rotation on device. JVM unit tests authored; Android tests pending.
+
+### Observed CI failure and correction
+Android CI run 46273285800 and compatibility run 46273285789 failed before compilation in setup-android@v3. The build job log explicitly reports `Warning: Failed to find package 'tools'` and SDK manager exit code 1. Replaced that action in all three workflows with the hosted runner's installed sdkmanager and explicit platform-tools, Android 35 platform and build-tools packages. New CI result pending. Local ExperimentClock source matches Git blob 1bc90a3a76f109cfabdaf58ab62527246c65e59f; standalone Kotlin test passed 13 assertions including 10,000 pause/resume cycles. All 170 translation keys match across eight locales.
