@@ -28,6 +28,7 @@ import java.util.Locale
             Text(stringResource(R.string.ux_auto_cal_pose))
             Text(stringResource(R.string.ux_auto_cal_reference)+": "+format(AutoCalibration.reference(selected))+" "+selected.unit)
             Text(stringResource(R.string.ux_auto_cal_old)+": "+(cfg.offsets[selected]?.let{format(it)}?:stringResource(R.string.ux_auto_cal_no_old)))
+            if(selected==Instrument.ACCELEROMETER)Text(stringResource(R.string.ux_scale_reset_note),style=MaterialTheme.typography.bodySmall)
             if(state.running){
                 LinearProgressIndicator(Modifier.fillMaxWidth())
                 Text(stringResource(R.string.ux_auto_cal_running)+" · "+state.count)
@@ -59,7 +60,7 @@ import java.util.Locale
             }
             if(reset)AlertDialog(onDismissRequest={reset=false},title={Text(stringResource(R.string.ux_auto_cal_reset))},
                 text={Text(stringResource(R.string.ux_auto_cal_reset_confirm))},
-                confirmButton={TextButton(enabled=enabled,onClick={reset=false;cancel();save(cfg.copy(offsets=cfg.offsets-selected))}){Text(stringResource(R.string.ux_auto_cal_reset))}},
+                confirmButton={TextButton(enabled=enabled,onClick={reset=false;cancel();save(cfg.copy(offsets=cfg.offsets-selected,accelerometerScale=if(selected==Instrument.ACCELEROMETER)null else cfg.accelerometerScale))}){Text(stringResource(R.string.ux_auto_cal_reset))}},
                 dismissButton={TextButton(onClick={reset=false}){Text(stringResource(R.string.cancel))}})
         }
     }

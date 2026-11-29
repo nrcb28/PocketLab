@@ -404,6 +404,9 @@ class MainActivity:ComponentActivity(){
                                 Column(Modifier.weight(1f)){Text(stringResource(d.instrument.labelId()));Text(if(d.available)d.instrument.unit else stringResource(R.string.unavailable),color=if(d.available)MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.tertiary)}
                             }
                         }
+                        item{ProtocolPanel(name,selected,studioPlan,availableInstruments,canStart){p->
+                            name=p.title;selectedNames=ArrayList(p.instruments.map{it.name});durationInput=p.plan.durationSeconds.toString();descriptionInput=p.plan.description;tagsInput=p.plan.tags.joinToString(",")
+                        }}
                         item{Button(enabled=canStart && selected.isNotEmpty()&&studioPlan!=null,onClick={studioPlan?.let{start(selected,true,name,it)}},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.start_experiment))}}
                         items(ui.readings.keys.toList()){i->ReadingCard(i,ui.readings[i],ui.settings)}
                     }
@@ -611,6 +614,8 @@ class MainActivity:ComponentActivity(){
             }){Text(stringResource(R.string.save_acquisition))}
             HorizontalDivider()
             Text(stringResource(R.string.manual_correction))
+            Text(stringResource(R.string.ux_scale_current)+": "+(cfg.accelerometerScale?.joinToString(" / "){String.format(Locale.ROOT,"%.4f",it)}?:stringResource(R.string.ux_scale_identity)))
+            Text(stringResource(R.string.ux_scale_reset_note),style=MaterialTheme.typography.bodySmall)
             Text(stringResource(R.string.offset_hint))
             calibratable.forEach{i->
                 FilterChip(selected=selected==i,onClick={selected=i},enabled=enabled,label={Text(stringResource(i.labelId()))})
@@ -621,7 +626,7 @@ class MainActivity:ComponentActivity(){
                     runCatching{
                         val all=cfg.offsets.toMutableMap()
                         if(offsets.isBlank())all.remove(selected)else all[selected]=offsets.split(",").map{it.trim().toFloat()}
-                        cfg.copy(offsets=all)
+                        cfg.copy(offsets=all,accelerometerScale=if(selected==Instrument.ACCELEROMETER)null else cfg.accelerometerScale)
                     }.onSuccess{problem=null;save(it)}.onFailure{problem=R.string.invalid_calibration}
                 }){Text(stringResource(R.string.save_profile))}
             }

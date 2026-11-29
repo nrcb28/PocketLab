@@ -12,8 +12,8 @@ android {
         applicationId = "com.pocketlab.android"
         minSdk = 29
         targetSdk = 35
-        versionCode = 26
-        versionName = "1.0.0-beta07"
+        versionCode = 27
+        versionName = "1.0.0-beta08"
         buildConfigField("boolean","LOCAL_AI_INCLUDED",pocketlabLocalAi.get().toString())
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

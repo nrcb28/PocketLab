@@ -177,7 +177,7 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
         val current=_ui.value
         if(!foreground||busy()||current.transitioning||candidate.baseline!=current.settings||
             result.status!=AutoCalibration.Status.ACCEPTABLE)return
-        val next=current.settings.copy(offsets=current.settings.offsets+(instrument to result.offsets))
+        val next=current.settings.copy(offsets=current.settings.offsets+(instrument to result.offsets),accelerometerScale=if(instrument==Instrument.ACCELEROMETER)null else current.settings.accelerometerScale)
         _autoCalibration.value=AutoCalibrationUi()
         updateSettings(next)
     }
@@ -238,16 +238,18 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
         if(_extended.value.running)extendedJob?.cancel()
         val old=_extended.value;_extended.value=ExtendedUi(old.mode,old.instrument)
     }
-    fun applyExtendedCalibration(){
+    fun applyExtendedCalibration(applyScale:Boolean){
         val old=_extended.value;val result=old.result?:return;val cfg=_ui.value
         if(!foreground||busy()||cfg.transitioning||old.baseline!=cfg.settings||result.status!=ExtendedCalibration.Status.ACCEPTABLE||result.offsets.size!=old.instrument.dimensions)return
-        updateSettings(cfg.settings.copy(offsets=cfg.settings.offsets+(old.instrument to result.offsets)))
+        val scale=if(old.instrument!=Instrument.ACCELEROMETER)cfg.settings.accelerometerScale else if(applyScale&&old.mode==ExtendedCalibration.Mode.SIX_FACE)result.scale.takeIf{it.size==3&&it.all{v->v.isFinite()&&v in .85f..1.15f}} else null
+        if(applyScale&&old.instrument==Instrument.ACCELEROMETER&&scale==null)return
+        updateSettings(cfg.settings.copy(offsets=cfg.settings.offsets+(old.instrument to result.offsets),accelerometerScale=scale))
         cancelExtendedCalibration()
     }
     internal fun restoreCalibrationProfile(entry:CalibrationHistory.Entry){
         val cfg=_ui.value
         if(!foreground||busy()||cfg.transitioning||!cfg.ready)return
-        updateSettings(cfg.settings.copy(offsets=entry.offsets))
+        updateSettings(cfg.settings.copy(offsets=entry.offsets,accelerometerScale=entry.scale))
     }
     fun updateSettings(value:AcquisitionSettings){
         if(busy()||!_ui.value.ready||_ui.value.transitioning)return
@@ -255,7 +257,7 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
         _ui.update{it.copy(transitioning=true,error=null)}
         viewModelScope.launch{
             try{settingsStore.save(value);_ui.update{it.copy(settings=value,readings=emptyMap())};_notice.value=R.string.ux_settings_success
-                if(previous.offsets!=value.offsets){runCatching{calibrationHistory.record(previous.offsets,System.currentTimeMillis());profileHistory.value=calibrationHistory.read();lastCalibrationChange.value=calibrationHistory.lastChanged()}}
+                if(previous.offsets!=value.offsets||previous.accelerometerScale!=value.accelerometerScale){runCatching{calibrationHistory.record(previous.offsets,System.currentTimeMillis(),previous.accelerometerScale);profileHistory.value=calibrationHistory.read();lastCalibrationChange.value=calibrationHistory.lastChanged()}}
             }
             catch(e:CancellationException){throw e}
             catch(e:Exception){_ui.update{it.copy(error="E008 "+e.message)}}

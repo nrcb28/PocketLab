@@ -47,3 +47,7 @@ Cambios sobre validation/alpha11: navegación compacta, contraste de barras del 
 ## Beta07
 - HistoricalAnalysisTest: weighted block mean, bounds, no interpolation across gaps, invalid data and overflow rejection, relative change. UI: interval analysis uses only complete blocks and never claims reconstructed samples; check cursor gaps, filter/sort/history selection, global search and completion notices.
 - Check version code 26 / beta07 and Core versus Full build metadata. Test upgrade from beta06 without clearing data (matching debug signing key required). AI question and optional-summary consent kept in transient Compose state, not rememberSaveable.
+
+## Beta08 — scale correction and reusable protocols
+- Optional per-axis accelerometer scale after six-face capture, (raw-offset)/scale; no cross-axis correction. Test legacy profiles (identity scale), finite bounds, retained gravity, quick/manual/reset clearing previous scale, profile backup/restore including scale and metadata export. Reserved calibration row key scale:ACCELEROMETER; no Room schema migration. Earlier versions ignore this row and may remove it on save, so downgrade is not recommended.
+- Custom protocols: 30 local templates, save title, instruments, duration, description, tags; confirm load/delete, reject missing hardware, never start acquisition automatically. Verify reopening and data persistence; existing recorded sessions are untouched.

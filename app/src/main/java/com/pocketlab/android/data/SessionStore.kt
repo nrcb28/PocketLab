@@ -235,7 +235,7 @@ class SessionStore(context: Context) {
             }
             val calibration=JSONObject()
             settings.offsets.forEach{(i,v)->calibration.put(i.name,org.json.JSONArray(v))}
-            val config=JSONObject().put("fftSize",settings.fftSize).put("window",settings.window.name).put("displayFilter",settings.displayFilter.name).put("pressureReference",settings.pressureReference).put("splOffset",settings.splOffset?:JSONObject.NULL).put("offsets",calibration)
+            val config=JSONObject().put("fftSize",settings.fftSize).put("window",settings.window.name).put("displayFilter",settings.displayFilter.name).put("pressureReference",settings.pressureReference).put("splOffset",settings.splOffset?:JSONObject.NULL).put("offsets",calibration).put("accelerometerScale",settings.accelerometerScale?.let{org.json.JSONArray(it)}?:JSONObject.NULL)
             val meta=JSONObject().put("schemaVersion",3).put("sessionId",dir.name).put("name",title).put("complete",complete).put("durationNs",duration).put("sampleCount",metrics.values.sumOf{it.count}).put("streams",streams).put("settings",config).put("description",plan.description).put("tags",org.json.JSONArray(plan.tags)).put("plannedDurationSeconds",plan.durationSeconds).put("activeDurationNs",activeDuration?:JSONObject.NULL).put("activeDurationFinal",activeDurationFinal).put("requestedInstruments",org.json.JSONArray(requested.map{it.name}.sorted())).put("markers",org.json.JSONArray(markers.map{JSONObject().put("timestampNs",it.timestampNs).put("label",it.label)}))
             val atomic=AtomicFile(File(dir,"manifest.json"));val out=atomic.startWrite()
             try{out.write(meta.toString(2).toByteArray(Charsets.UTF_8));atomic.finishWrite(out)}catch(e:Exception){atomic.failWrite(out);throw e}

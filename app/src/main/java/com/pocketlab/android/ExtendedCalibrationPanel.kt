@@ -13,8 +13,9 @@ import java.util.Date
 import java.util.Locale
 
 @Composable internal fun ExtendedCalibrationPanel(state:PocketLabViewModel.ExtendedUi,cfg:AcquisitionSettings,inventory:List<SensorDescriptor>,enabled:Boolean,
-    select:(ExtendedCalibration.Mode,Instrument)->Unit,capture:(Double?)->Unit,cancel:()->Unit,apply:()->Unit){
+    select:(ExtendedCalibration.Mode,Instrument)->Unit,capture:(Double?)->Unit,cancel:()->Unit,apply:(Boolean)->Unit){
     var ref by rememberSaveable(state.instrument){mutableStateOf("")}
+    var applyScale by remember(state.result){mutableStateOf(false)}
     val available=inventory.filter{it.available}.map{it.instrument}.toSet()
     val eligible=when(state.mode){
         ExtendedCalibration.Mode.SIX_FACE->setOf(Instrument.ACCELEROMETER)
@@ -51,8 +52,12 @@ import java.util.Locale
                 if(r.status==ExtendedCalibration.Status.ACCEPTABLE&&r.offsets.isNotEmpty()){
                     Text(stringResource(R.string.ux_auto_cal_new)+": "+fmt(r.offsets))
                     cfg.offsets[state.instrument]?.let{old->Text(stringResource(R.string.ux_ext_drift)+": "+fmt(r.offsets.mapIndexed{a,v->v-old[a]}))}
-                    if(r.scale.isNotEmpty())Text(stringResource(R.string.ux_ext_scale)+": "+fmt(r.scale))
-                    Button(enabled=enabled&&state.baseline==cfg,onClick=apply){Text(stringResource(R.string.ux_auto_cal_apply))}
+                    if(r.scale.isNotEmpty()){
+                        Text(stringResource(R.string.ux_scale_estimate)+": "+fmt(r.scale))
+                        Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically){Checkbox(checked=applyScale,onCheckedChange={applyScale=it},enabled=enabled);Text(stringResource(R.string.ux_scale_choice),modifier=Modifier.weight(1f))}
+                        Text(stringResource(R.string.ux_scale_explain),style=MaterialTheme.typography.bodySmall)
+                    }
+                    Button(enabled=enabled&&state.baseline==cfg,onClick={apply(applyScale&&r.scale.isNotEmpty())}){Text(stringResource(R.string.ux_auto_cal_apply))}
                 }
             }
             if(state.running||state.faces.isNotEmpty()||state.result!=null)TextButton(onClick=cancel){Text(stringResource(R.string.ux_auto_cal_discard))}
@@ -73,6 +78,7 @@ import java.util.Locale
                 HorizontalDivider()
                 Text(dates.format(Date(entry.time))+" · "+entry.offsets.size)
                 entry.offsets.forEach{(i,v)->Text(stringResource(i.labelId())+": "+v.joinToString(" / "),style=MaterialTheme.typography.bodySmall)}
+                entry.scale?.let{Text(stringResource(R.string.ux_scale_history)+": "+it.joinToString(" / "),style=MaterialTheme.typography.bodySmall)}
                 OutlinedButton(enabled=enabled,onClick={selected=entry}){Text(stringResource(R.string.ux_ext_restore))}
             }
         }
