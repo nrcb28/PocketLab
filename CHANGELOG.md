@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.0-alpha19
+- Detailed device and Android sensor inventory (nominal specifications).
+- Manual calibrated optical distance estimator using known distance and pixel widths of the same object. No integrated camera capture or automatic ranging.
+- User-selected TXT calculation export and anonymized passive Wi-Fi JSON report.
+- Certificate subject, issuer, validity, SHA-256 and cipher suite from existing manual HTTPS check; no added requests or TLS bypass.
+- Mean difference for comparable session streams. Graph overlay and additional guided experiments pending.
+
+
 ## 1.0.0-alpha18
 - Educational acoustic signal generator: sine, approximate square and triangle, 100–2000 Hz, 1–5 s, band-limited harmonics, fixed low digital amplitude and fade envelope; foreground cancellation.
 - Up to 100 labeled events per saved session, monotonic relative timestamps, writer queue and atomic manifest; history navigation and PDF listing.

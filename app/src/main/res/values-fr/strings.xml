@@ -290,4 +290,22 @@
     <string name="marker_failed">Marqueur non accepté. Vérifiez le texte et réessayez.</string>
     <string name="plot_recent_samples">Dernières valeurs affichées (pas une durée fixe)</string>
     <string name="plot_include_zero">Inclure zéro dans l’échelle</string>
+    <string name="optical_distance">Estimateur de distance optique</string>
+    <string name="optical_hint">Photographiez le même objet à distance connue puis inconnue. Gardez zoom, résolution et orientation identiques ; saisissez sa largeur en pixels. Approximation, pas un télémètre automatique.</string>
+    <string name="optical_reference_distance">Distance connue (m)</string>
+    <string name="optical_reference_pixels">Largeur de référence (px)</string>
+    <string name="optical_target_pixels">Largeur nouvelle photo (px)</string>
+    <string name="export_file">Exporter le fichier</string>
+    <string name="export_done">Fichier enregistré</string>
+    <string name="export_failed">Échec de l’enregistrement</string>
+    <string name="hardware_details">Détails du matériel</string>
+    <string name="free_storage">Stockage disponible</string>
+    <string name="android_sensor_list">Capteurs déclarés par Android</string>
+    <string name="hardware_values_hint">Valeurs nominales du fabricant, pas de consommation mesurée ni de précision certifiée. RAM et stockage à un instant donné.</string>
+    <string name="hardware_resolution">Résolution nominale</string>
+    <string name="hardware_range">Plage nominale</string>
+    <string name="tls_certificate">Certificat TLS présenté</string>
+    <string name="tls_subject">Sujet</string>
+    <string name="tls_issuer">Émetteur</string>
+    <string name="network_export_hint">Rapport JSON passif, sans noms ni adresses réseau. Ne mesure pas la capacité de saturation.</string>
 </resources>

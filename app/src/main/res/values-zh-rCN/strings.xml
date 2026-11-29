@@ -290,4 +290,22 @@
     <string name="marker_failed">标记未接受。检查文字并重试。</string>
     <string name="plot_recent_samples">最近显示值（非固定时长）</string>
     <string name="plot_include_zero">刻度包含零</string>
+    <string name="optical_distance">光学距离估算</string>
+    <string name="optical_hint">在已知和未知距离拍摄同一物体。保持变焦、分辨率和方向一致，手动输入两图像素宽度。仅为估算，并非自动测距。</string>
+    <string name="optical_reference_distance">已知距离（m）</string>
+    <string name="optical_reference_pixels">参考宽度（px）</string>
+    <string name="optical_target_pixels">新照片宽度（px）</string>
+    <string name="export_file">导出文件</string>
+    <string name="export_done">文件已保存</string>
+    <string name="export_failed">无法保存文件</string>
+    <string name="hardware_details">硬件详情</string>
+    <string name="free_storage">可用存储</string>
+    <string name="android_sensor_list">Android 报告的传感器</string>
+    <string name="hardware_values_hint">厂商标称值，不是实测功耗或认证精度。内存和存储为快照。</string>
+    <string name="hardware_resolution">标称分辨率</string>
+    <string name="hardware_range">标称量程</string>
+    <string name="tls_certificate">呈现的 TLS 证书</string>
+    <string name="tls_subject">主题</string>
+    <string name="tls_issuer">颁发者</string>
+    <string name="network_export_hint">被动观测 JSON 报告，不含网络名称或地址。非饱和容量测量。</string>
 </resources>

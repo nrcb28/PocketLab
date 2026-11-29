@@ -290,4 +290,22 @@
     <string name="marker_failed">لم تُقبل العلامة. تحقق من النص وأعد المحاولة.</string>
     <string name="plot_recent_samples">آخر القيم المعروضة (ليست مدة ثابتة)</string>
     <string name="plot_include_zero">تضمين الصفر في المقياس</string>
+    <string name="optical_distance">مقدر المسافة البصرية</string>
+    <string name="optical_hint">صور الجسم نفسه من مسافة معلومة وأخرى مجهولة. حافظ على التكبير والدقة والاتجاه وأدخل عرض الصورتين بالبكسل يدوياً. تقدير وليس مقياس مسافة آلياً.</string>
+    <string name="optical_reference_distance">المسافة المعلومة (م)</string>
+    <string name="optical_reference_pixels">العرض المرجعي (بكسل)</string>
+    <string name="optical_target_pixels">العرض في الصورة الجديدة (بكسل)</string>
+    <string name="export_file">تصدير ملف</string>
+    <string name="export_done">تم حفظ الملف</string>
+    <string name="export_failed">تعذر حفظ الملف</string>
+    <string name="hardware_details">تفاصيل العتاد</string>
+    <string name="free_storage">مساحة التخزين المتاحة</string>
+    <string name="android_sensor_list">الحساسات المعلنة من أندرويد</string>
+    <string name="hardware_values_hint">قيم اسمية من المصنع وليست قياس استهلاك أو دقة معتمدة. الذاكرة والتخزين لقطة لحظية.</string>
+    <string name="hardware_resolution">الدقة الاسمية</string>
+    <string name="hardware_range">النطاق الاسمي</string>
+    <string name="tls_certificate">شهادة TLS المقدمة</string>
+    <string name="tls_subject">الموضوع</string>
+    <string name="tls_issuer">الجهة المصدرة</string>
+    <string name="network_export_hint">تقرير JSON للملاحظات السلبية دون أسماء الشبكات أو عناوينها. لا يقيس سعة التشبع.</string>
 </resources>

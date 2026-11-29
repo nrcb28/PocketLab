@@ -290,4 +290,22 @@
     <string name="marker_failed">Marker not accepted. Check the text and retry.</string>
     <string name="plot_recent_samples">Recent displayed values (not a fixed duration)</string>
     <string name="plot_include_zero">Include zero in scale</string>
+    <string name="optical_distance">Optical distance estimator</string>
+    <string name="optical_hint">Photograph the same object at known and unknown distances. Keep zoom, resolution and orientation unchanged; manually enter its pixel width in both images. An approximation, not an automatic rangefinder.</string>
+    <string name="optical_reference_distance">Known distance (m)</string>
+    <string name="optical_reference_pixels">Reference width (px)</string>
+    <string name="optical_target_pixels">Width in new photo (px)</string>
+    <string name="export_file">Export file</string>
+    <string name="export_done">File saved</string>
+    <string name="export_failed">Could not save file</string>
+    <string name="hardware_details">Hardware details</string>
+    <string name="free_storage">Available storage</string>
+    <string name="android_sensor_list">Sensors reported by Android</string>
+    <string name="hardware_values_hint">Vendor nominal values, not measured power or certified accuracy. RAM and storage are a snapshot.</string>
+    <string name="hardware_resolution">Nominal resolution</string>
+    <string name="hardware_range">Nominal range</string>
+    <string name="tls_certificate">Presented TLS certificate</string>
+    <string name="tls_subject">Subject</string>
+    <string name="tls_issuer">Issuer</string>
+    <string name="network_export_hint">JSON report of passive observations, without network names or addresses. Not a saturation capacity measurement.</string>
 </resources>

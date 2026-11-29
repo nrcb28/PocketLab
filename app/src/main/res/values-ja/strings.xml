@@ -290,4 +290,22 @@
     <string name="marker_failed">マーカーを受け付けられません。入力を確認して再試行してください。</string>
     <string name="plot_recent_samples">直近の表示値（固定時間ではない）</string>
     <string name="plot_include_zero">スケールにゼロを含める</string>
+    <string name="optical_distance">光学距離推定</string>
+    <string name="optical_hint">同じ物体を既知・未知の距離で撮影し、ズーム、解像度、向きを固定して画像の幅を手入力してください。自動測距ではなく近似です。</string>
+    <string name="optical_reference_distance">既知距離 (m)</string>
+    <string name="optical_reference_pixels">基準幅 (px)</string>
+    <string name="optical_target_pixels">新しい写真の幅 (px)</string>
+    <string name="export_file">ファイル出力</string>
+    <string name="export_done">ファイルを保存しました</string>
+    <string name="export_failed">ファイルを保存できません</string>
+    <string name="hardware_details">ハードウェア詳細</string>
+    <string name="free_storage">空きストレージ</string>
+    <string name="android_sensor_list">Android が報告するセンサー</string>
+    <string name="hardware_values_hint">メーカー公称値で、消費電力の実測や認証精度ではありません。RAMと空き容量は取得時点の値です。</string>
+    <string name="hardware_resolution">公称分解能</string>
+    <string name="hardware_range">公称範囲</string>
+    <string name="tls_certificate">提示されたTLS証明書</string>
+    <string name="tls_subject">サブジェクト</string>
+    <string name="tls_issuer">発行者</string>
+    <string name="network_export_hint">ネットワーク名やアドレスを含まない受動観測JSON。飽和容量の測定ではありません。</string>
 </resources>

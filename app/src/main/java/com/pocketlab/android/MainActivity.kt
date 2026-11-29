@@ -95,6 +95,7 @@ class MainActivity:ComponentActivity(){
         var showDiagnostics by rememberSaveable{mutableStateOf(false)}
         var page by rememberSaveable{mutableIntStateOf(0)}
         var showSettings by rememberSaveable{mutableStateOf(false)}
+        var showHardware by rememberSaveable{mutableStateOf(false)}
         var selectedNames by rememberSaveable{mutableStateOf(arrayListOf<String>())}
         val selected=selectedNames.map{Instrument.valueOf(it)}.toSet()
         val defaultName=stringResource(R.string.default_experiment)
@@ -209,6 +210,8 @@ class MainActivity:ComponentActivity(){
                             Text(stringResource(R.string.available),color=MaterialTheme.colorScheme.primary)
                             Text(stringResource(R.string.hardware_hint))
                         }}}
+                        item{OutlinedButton(onClick={showHardware=!showHardware}){Text(stringResource(R.string.hardware_details))}}
+                        if(showHardware)item{HardwareInventoryPanel()}
                         item{OutlinedButton(onClick={showSettings=!showSettings}){Text(stringResource(if(showSettings)R.string.close_settings else R.string.settings))}}
                         if(showSettings)item{
                             SettingsPanel(ui.settings,canStart,vm.inventory,vm::updateSettings)
@@ -671,6 +674,8 @@ private fun SampleQuality.labelId():Int=when(this){
                 left.stats?.let{Text(statsLabel(it))}
                 Text("B · "+stringResource(R.string.samples)+": "+right.count)
                 right.stats?.let{Text(statsLabel(it))}
+                val meanDelta=left.stats?.let{l->right.stats?.let{r->r.mean-l.mean}}
+                meanDelta?.takeIf{it.isFinite()}?.let{Text("Δ B − A · "+stringResource(R.string.mean)+": "+String.format(Locale.ROOT,"%.4g",it)+" "+left.unit)}
                 if(left.damaged||right.damaged||!a.complete||!b.complete)Text(stringResource(R.string.recoverable),color=MaterialTheme.colorScheme.error)
                 if(left.buckets.isNotEmpty())TimelinePlot(left.buckets,a.durationNs,0f)
                 if(right.buckets.isNotEmpty())TimelinePlot(right.buckets,b.durationNs,0f)

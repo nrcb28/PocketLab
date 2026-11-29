@@ -36,7 +36,7 @@ private fun display(value:Double)=String.format(Locale.ROOT,"%.10g",value)
 @Composable internal fun ScienceToolsPanel(enabled:Boolean){
     var tab by rememberSaveable{mutableIntStateOf(0)}
     Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(10.dp)){
-        listOf(R.string.tool_calculator,R.string.tool_converter,R.string.tool_formulas,R.string.tool_stopwatch,R.string.tool_metronome,R.string.wave_generator).forEachIndexed{i,id->
+        listOf(R.string.tool_calculator,R.string.tool_converter,R.string.tool_formulas,R.string.tool_stopwatch,R.string.tool_metronome,R.string.wave_generator,R.string.optical_distance).forEachIndexed{i,id->
             FilterChip(selected=tab==i,onClick={tab=i},label={Text(stringResource(id))})
         }
         HorizontalDivider()
@@ -47,6 +47,7 @@ private fun display(value:Double)=String.format(Locale.ROOT,"%.10g",value)
             3->StopwatchPanel()
             4->MetronomePanel(enabled)
             5->WavePanel(enabled)
+            6->OpticalPanel()
         }
     }
 }
@@ -59,7 +60,7 @@ private fun display(value:Double)=String.format(Locale.ROOT,"%.10g",value)
     NumberField(a,{a=it},"x")
     if(op.binary)NumberField(b,{b=it},"y")
     Text(stringResource(R.string.tool_degrees),style=MaterialTheme.typography.bodySmall)
-    ToolResult(result,a.isNotBlank()&&(!op.binary||b.isNotBlank()))
+    ToolResult(result,a.isNotBlank()&&(!op.binary||b.isNotBlank()),details=op.symbol+"; x="+a+(if(op.binary)"; y="+b else ""))
 }
 @Composable private fun ConverterPanel(){
     var from by remember{mutableStateOf(PhysicalUnit.M)}
@@ -69,7 +70,7 @@ private fun display(value:Double)=String.format(Locale.ROOT,"%.10g",value)
     Choice(to,PhysicalUnit.entries.filter{it.group==from.group},{it.symbol},{to=it})
     NumberField(input,{input=it},from.symbol)
     val result=runCatching{from.convert(requireNotNull(number(input)),to)}.getOrNull()
-    ToolResult(result,input.isNotBlank(),to.symbol)
+    ToolResult(result,input.isNotBlank(),to.symbol,from.symbol+" → "+to.symbol+"; "+input)
 }
 @Composable private fun FormulaPanel(){
     var formula by remember{mutableStateOf(ScienceFormula.SPEED)}
@@ -79,14 +80,15 @@ private fun display(value:Double)=String.format(Locale.ROOT,"%.10g",value)
     Text(stringResource(R.string.tool_si),style=MaterialTheme.typography.bodySmall)
     NumberField(a,{a=it},formula.aUnit)
     NumberField(b,{b=it},formula.bUnit)
-    ToolResult(runCatching{formula.calculate(requireNotNull(number(a)),requireNotNull(number(b)))}.getOrNull(),a.isNotBlank()&&b.isNotBlank(),formula.output)
+    ToolResult(runCatching{formula.calculate(requireNotNull(number(a)),requireNotNull(number(b)))}.getOrNull(),a.isNotBlank()&&b.isNotBlank(),formula.output,formula.equation+"; "+formula.aUnit+"="+a+"; "+formula.bUnit+"="+b)
 }
-@Composable private fun ToolResult(result:Double?,entered:Boolean,unit:String=""){
+@Composable private fun ToolResult(result:Double?,entered:Boolean,unit:String="",details:String=""){
     if(result!=null){
         val clipboard=LocalClipboardManager.current
         val text=(display(result)+" "+unit).trim()
         Text(text,style=MaterialTheme.typography.headlineMedium,color=MaterialTheme.colorScheme.primary)
         OutlinedButton(onClick={clipboard.setText(AnnotatedString(text))}){Text(stringResource(R.string.copy_result))}
+        TextExport("pocketlab-calculation.txt","text/plain",details+"\n"+text+"\n")
     }
     else if(entered)Text(stringResource(R.string.tool_invalid),color=MaterialTheme.colorScheme.error)
 }
@@ -144,4 +146,16 @@ private fun display(value:Double)=String.format(Locale.ROOT,"%.10g",value)
     Text(if(running)"● "+beat else "—",style=MaterialTheme.typography.displaySmall)
     Button(enabled=enabled||running,onClick={error=false;running=!running}){Text(stringResource(if(running)R.string.tool_pause else R.string.tool_start))}
     if(error)Text(stringResource(R.string.tool_invalid),color=MaterialTheme.colorScheme.error)
+}
+
+@Composable private fun OpticalPanel(){
+    var distance by rememberSaveable{mutableStateOf("")}
+    var reference by rememberSaveable{mutableStateOf("")}
+    var target by rememberSaveable{mutableStateOf("")}
+    Text(stringResource(R.string.optical_hint),style=MaterialTheme.typography.bodySmall)
+    NumberField(distance,{distance=it},stringResource(R.string.optical_reference_distance))
+    NumberField(reference,{reference=it},stringResource(R.string.optical_reference_pixels))
+    NumberField(target,{target=it},stringResource(R.string.optical_target_pixels))
+    val result=runCatching{OpticalDistance.estimate(requireNotNull(number(distance)),requireNotNull(number(reference)),requireNotNull(number(target)))}.getOrNull()
+    ToolResult(result,listOf(distance,reference,target).all{it.isNotBlank()},"m","d_ref="+distance+" m; w_ref="+reference+" px; w_target="+target+" px")
 }

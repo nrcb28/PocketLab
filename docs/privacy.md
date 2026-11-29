@@ -13,3 +13,6 @@ On-demand network diagnostics expose local link properties and Wi-Fi scan result
 
 ## Alpha15 (current)
 The INTERNET permission is now declared solely for an explicit user-initiated HTTPS HEAD health check on an owner-controlled private IPv4 LAN service. No background requests, telemetry, redirects, public addresses or generated load. TLS verification remains enabled; no request body. One request in flight and a 30-second global cooldown. The simulation remains entirely offline; the health check is separate. The older no-INTERNET statements describe earlier versions. Request IP and result remain transient UI state.
+
+## Alpha19
+Manual optical calculation does not access camera images. Hardware inventory reads nominal sensor and device properties locally, not unique serial numbers. Optional TXT and Wi-Fi JSON exports use the Android document picker. Wi-Fi reports omit network identifiers; selected service certificate metadata is displayed transiently from the existing HTTPS check. No extra network requests.

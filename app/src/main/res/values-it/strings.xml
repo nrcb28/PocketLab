@@ -290,4 +290,22 @@
     <string name="marker_failed">Marcatore non accettato. Controlla il testo e riprova.</string>
     <string name="plot_recent_samples">Ultimi valori visualizzati (non durata fissa)</string>
     <string name="plot_include_zero">Includi zero nella scala</string>
+    <string name="optical_distance">Stimatore di distanza ottica</string>
+    <string name="optical_hint">Fotografa lo stesso oggetto a distanza nota e ignota. Mantieni zoom, risoluzione e orientamento; inserisci le larghezze in pixel. Stima, non telemetro automatico.</string>
+    <string name="optical_reference_distance">Distanza nota (m)</string>
+    <string name="optical_reference_pixels">Larghezza di riferimento (px)</string>
+    <string name="optical_target_pixels">Larghezza nuova foto (px)</string>
+    <string name="export_file">Esporta file</string>
+    <string name="export_done">File salvato</string>
+    <string name="export_failed">Impossibile salvare il file</string>
+    <string name="hardware_details">Dettagli hardware</string>
+    <string name="free_storage">Spazio disponibile</string>
+    <string name="android_sensor_list">Sensori dichiarati da Android</string>
+    <string name="hardware_values_hint">Valori nominali del produttore, non consumo misurato né precisione certificata. RAM e memoria istantanee.</string>
+    <string name="hardware_resolution">Risoluzione nominale</string>
+    <string name="hardware_range">Intervallo nominale</string>
+    <string name="tls_certificate">Certificato TLS presentato</string>
+    <string name="tls_subject">Soggetto</string>
+    <string name="tls_issuer">Emittente</string>
+    <string name="network_export_hint">Report JSON passivo, senza nomi o indirizzi di rete. Non misura capacità di saturazione.</string>
 </resources>

@@ -50,7 +50,17 @@ import kotlinx.coroutines.*
                 }
             }){Text(stringResource(R.string.health_probe_run))}
             if(running)OutlinedButton(onClick={job?.cancel()}){Text(stringResource(R.string.cancel))}
-            result?.let{Text("HTTP "+it.status+" · "+it.elapsedMs+" ms")}
+            result?.let{r->
+                Text("HTTP "+r.status+" · "+r.elapsedMs+" ms")
+                r.certificate?.let{c->
+                    Text(stringResource(R.string.tls_certificate),style=MaterialTheme.typography.titleMedium)
+                    val fmt=java.text.SimpleDateFormat("yyyy-MM-dd HH:mm 'UTC'",java.util.Locale.ROOT).apply{timeZone=java.util.TimeZone.getTimeZone("UTC")}
+                    Text(stringResource(R.string.tls_subject)+": "+c.subject)
+                    Text(stringResource(R.string.tls_issuer)+": "+c.issuer)
+                    Text(fmt.format(java.util.Date(c.notBefore))+" — "+fmt.format(java.util.Date(c.notAfter)))
+                    Text(c.cipher);Text("SHA-256: "+c.sha256)
+                }
+            }
             if(failed)Text(stringResource(R.string.health_probe_error),color=MaterialTheme.colorScheme.error)
         }
     }

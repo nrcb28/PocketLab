@@ -164,6 +164,11 @@ import kotlinx.coroutines.flow.collect
                         summary.meanRssi?.let{Text("RSSI "+stringResource(R.string.mean)+": "+String.format(Locale.ROOT,"%.1f dBm",it))}
                         if(summary.minRssi!=null)Text("RSSI "+summary.minRssi+" … "+summary.maxRssi+" dBm")
                         if(summary.minLinkMbps!=null)Text(stringResource(R.string.link_rate)+": "+summary.minLinkMbps+" … "+summary.maxLinkMbps+" Mbps")
+                        if(!running){
+                            val report=org.json.JSONObject().put("schemaVersion",1).put("mode","passive_wifi_observations").put("complete",stabilityFinished).put("plannedSeconds",duration).put("sampleCount",summary.observations).put("selected",summary.selected).put("other",summary.other).put("disconnected",summary.disconnected).put("unknown",summary.unknown).put("meanRssiDbm",summary.meanRssi?:org.json.JSONObject.NULL).put("minRssiDbm",summary.minRssi?:org.json.JSONObject.NULL).put("maxRssiDbm",summary.maxRssi?:org.json.JSONObject.NULL).put("minNegotiatedMbps",summary.minLinkMbps?:org.json.JSONObject.NULL).put("maxNegotiatedMbps",summary.maxLinkMbps?:org.json.JSONObject.NULL).put("observations",org.json.JSONArray(observations.map{org.json.JSONObject().put("association",it.association.name).put("rssiDbm",it.rssi?:org.json.JSONObject.NULL).put("negotiatedMbps",it.linkMbps?:org.json.JSONObject.NULL)})).toString(2)
+                            Text(stringResource(R.string.network_export_hint),style=MaterialTheme.typography.bodySmall)
+                            TextExport("pocketlab-wifi-report.json","application/json",report,enabled)
+                        }
                     }
                 }
             }

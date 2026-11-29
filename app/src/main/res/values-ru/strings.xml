@@ -290,4 +290,22 @@
     <string name="marker_failed">Метка не принята. Проверьте текст и повторите попытку.</string>
     <string name="plot_recent_samples">Последние отображаемые значения (не фиксированное время)</string>
     <string name="plot_include_zero">Включить ноль в шкалу</string>
+    <string name="optical_distance">Оценка оптического расстояния</string>
+    <string name="optical_hint">Снимите один объект с известного и неизвестного расстояния. Сохраните зум, разрешение и ориентацию; введите ширину в пикселях. Это оценка, не автоматический дальномер.</string>
+    <string name="optical_reference_distance">Известное расстояние (м)</string>
+    <string name="optical_reference_pixels">Эталонная ширина (px)</string>
+    <string name="optical_target_pixels">Ширина на новом снимке (px)</string>
+    <string name="export_file">Экспорт файла</string>
+    <string name="export_done">Файл сохранён</string>
+    <string name="export_failed">Не удалось сохранить файл</string>
+    <string name="hardware_details">Сведения об оборудовании</string>
+    <string name="free_storage">Доступное хранилище</string>
+    <string name="android_sensor_list">Датчики по данным Android</string>
+    <string name="hardware_values_hint">Номиналы производителя, не измеренное потребление и не сертифицированная точность. Память на момент снимка.</string>
+    <string name="hardware_resolution">Номинальное разрешение</string>
+    <string name="hardware_range">Номинальный диапазон</string>
+    <string name="tls_certificate">Предъявленный сертификат TLS</string>
+    <string name="tls_subject">Субъект</string>
+    <string name="tls_issuer">Издатель</string>
+    <string name="network_export_hint">JSON-отчёт пассивных наблюдений без имён и адресов сети. Не измеряет предел нагрузки.</string>
 </resources>
