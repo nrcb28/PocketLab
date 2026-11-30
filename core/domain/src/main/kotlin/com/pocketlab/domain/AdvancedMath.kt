@@ -146,12 +146,12 @@ object AdvancedMath {
     data class SymbolicResult(val expression:String,val steps:List<String>)
     private fun Node.literal():Double?=when(this){is Literal->n.takeIf{it.im==0.0}?.re;is Neg->a.literal()?.let{-it};else->null}
     private fun Node.constant():Boolean=when(this){is Literal->true;is Variable->false;is Neg->a.constant();is Binary->a.constant()&&b.constant();is Call->a.constant()}
-    private fun Node.render():String=when(this){
+    private fun Node.render(allowSecond:Boolean=false):String=when(this){
         is Literal->{require(n.im==0.0);token?:n.re.toString()}
-        is Variable->{require(!second); "x"}
-        is Neg->"(-"+a.render()+")"
-        is Binary->"("+a.render()+op+b.render()+")"
-        is Call->name+"("+a.render()+")"
+        is Variable->{require(allowSecond||!second);if(second)"y" else "x"}
+        is Neg->"(-"+a.render(allowSecond)+")"
+        is Binary->"("+a.render(allowSecond)+op+b.render(allowSecond)+")"
+        is Call->name+"("+a.render(allowSecond)+")"
     }
     private fun combine(op:Char,a:String,b:String):String{
         val out=when{
@@ -165,15 +165,18 @@ object AdvancedMath {
         }
         require(out.length<=8000);return out
     }
-    fun symbolicDerivative(source:String):SymbolicResult{
+    fun symbolicDerivative(source:String):SymbolicResult=symbolicPartial(source,'x',false)
+    fun symbolicPartial(source:String,variable:Char,allowSecond:Boolean=true):SymbolicResult{
+        require(variable=='x'||variable=='y')
+        require(allowSecond||variable=='x')
         val root=Parser(source).parse();val steps=mutableListOf<String>()
         fun diff(n:Node):String{
             val a:String;val b:String
             val out=when(n){
                 is Literal->{require(n.n.im==0.0);"0"}
-                is Variable->{require(!n.second);"1"}
+                is Variable->{require(allowSecond||!n.second);if(n.second==(variable=='y'))"1" else "0"}
                 is Neg->"(-"+diff(n.a)+")"
-                is Binary->{a=n.a.render();b=n.b.render();val da=diff(n.a);val db=diff(n.b)
+                is Binary->{a=n.a.render(allowSecond);b=n.b.render(allowSecond);val da=diff(n.a);val db=diff(n.b)
                     when(n.op){
                         '+'->combine('+',da,db);'-'->combine('-',da,db)
                         '*'->combine('+',combine('*',da,b),combine('*',a,db))
@@ -182,14 +185,14 @@ object AdvancedMath {
                         else->error("operator")
                     }
                 }
-                is Call->{a=n.a.render();val outer=when(n.name){
+                is Call->{a=n.a.render(allowSecond);val outer=when(n.name){
                     "sin"->"cos($a)";"cos"->"(-sin($a))";"tan"->"(1/(cos($a)^2))";"exp"->"exp($a)";"ln"->"(1/$a)";"log"->"(1/($a*ln(10)))";"sqrt"->"(1/(2*sqrt($a)))"
-                    "asin"->"(1/sqrt(1-$a^2))";"acos"->"(-1/sqrt(1-$a^2))";"atan"->"(1/(1+$a^2))"
+                    "asin"->"(1/sqrt(1-$a^2))";"acos"->"(-1/sqrt(1-$a^2))";"atan"->"(1/(1+$a^2))";"sinh"->"cosh($a)";"cosh"->"sinh($a)";"tanh"->"(1/(cosh($a)^2))"
                     else->error("unsupported symbolic function")
                 };combine('*',outer,diff(n.a))}
             }
             require(out.length<=8000&&steps.size<160)
-            steps.add("d/dx "+n.render()+" = "+out)
+            steps.add("d/d"+variable+" "+n.render(allowSecond)+" = "+out)
             return out
         }
         val result=diff(root);return SymbolicResult(result,steps.takeLast(30))
