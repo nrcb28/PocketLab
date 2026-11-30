@@ -284,4 +284,46 @@ class NativeMathIntegrationTest {
         assertArrayEquals(managed.values,auto.values,1e-10)
     }
 
+
+    @Test fun boundedNativeStressAndIndependentOutputs(){
+        if(!BuildConfig.NATIVE_MATH_INCLUDED)return
+        val pool=Executors.newFixedThreadPool(3)
+        try{
+            val tasks=(0..2).map{worker->Callable {
+                val n=16384
+                val re=DoubleArray(n){sin(it*0.01+worker)}
+                val im=DoubleArray(n){cos(it*0.02-worker)}
+                val expected=FastSignalMath.transform(re,im)
+                val backends=if(BuildConfig.RUST_MATH_INCLUDED)listOf(false,true)else listOf(false)
+                for(rust in backends){
+                    val first=required(re,im,false,rust)
+                    val saved=first.re.copyOf()
+                    for(size in listOf(2,128,4096,16384,8,16384)){
+                        val a=re.copyOf(size);val b=im.copyOf(size)
+                        val actual=required(a,b,false,rust)
+                        val inverse=required(actual.re,actual.im,true,rust)
+                        assertParity(FastSignalMath.ComplexBuffer(a,b),inverse)
+                        if(size==n)assertParity(expected,actual)
+                        actual.re.fill(0.0);actual.im.fill(0.0)
+                    }
+                    assertArrayEquals(saved,first.re,0.0)
+                    assertParity(expected,first)
+                }
+                if(BuildConfig.RUST_MATH_INCLUDED){
+                    val m=127;val k=128;val cols=127
+                    val a=DoubleArray(m*k){1.0};val b=DoubleArray(k*cols){2.0}
+                    repeat(4){
+                        val r=NativeLinearAlgebra.multiply(a,b,m,k,cols)
+                        assertEquals(NativeLinearAlgebra.Status.SUCCESS,r.status)
+                        assertEquals(m*cols,r.values.size)
+                        assertTrue(r.values.all{it==256.0})
+                        r.values.fill(Double.NaN)
+                    }
+                    assertTrue(a.all{it==1.0}&&b.all{it==2.0})
+                }
+            }}
+            pool.invokeAll(tasks,90,TimeUnit.SECONDS).forEach{it.get()}
+        }finally{pool.shutdownNow()}
+    }
+
 }

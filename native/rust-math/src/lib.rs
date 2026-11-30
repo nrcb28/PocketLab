@@ -27,20 +27,26 @@ pub fn fft(re:&mut [f64],im:&mut [f64],inverse:bool)->bool {
     if inverse{for x in re.iter_mut().chain(im.iter_mut()){*x/=n as f64}}
     re.iter().chain(im.iter()).all(|x|x.is_finite())
 }
+// Checked metadata cannot establish pointer provenance or actual allocation size.
+// The FFI caller remains responsible for allocation validity and exclusive writable access.
+fn checked_range(p:*const f64,n:usize)->Option<(usize,usize)> {
+    if p.is_null() || n==0 || !p.is_aligned() { return None; }
+    let bytes=n.checked_mul(std::mem::size_of::<f64>())?;
+    if bytes>isize::MAX as usize { return None; }
+    let start=p.addr();
+    Some((start,start.checked_add(bytes)?))
+}
+fn overlaps(a:(usize,usize),b:(usize,usize))->bool { a.0<b.1 && b.0<a.1 }
 /// # Safety
-/// Caller must supply initialized, writable, exclusive arrays of n f64 values.
-/// The JNI C++ bridge owns separate std::vector buffers for the duration.
+/// Caller supplies live, initialized, writable arrays of the declared lengths.
+/// Arrays must not be accessed concurrently. Length checks do not prove allocation validity.
 #[no_mangle]
-pub unsafe extern "C" fn pocketlab_rust_fft(re:*mut f64,im:*mut f64,n:usize,inverse:bool)->i32{
-    if !valid(n)||re.is_null()||im.is_null(){return 1}
-    let bytes=match n.checked_mul(std::mem::size_of::<f64>()){Some(v)=>v,None=>return 1};
-    let a=re as usize;let b=im as usize;
-    if a%std::mem::align_of::<f64>()!=0||b%std::mem::align_of::<f64>()!=0{return 1}
-    let end_a=match a.checked_add(bytes){Some(v)=>v,None=>return 1};
-    let end_b=match b.checked_add(bytes){Some(v)=>v,None=>return 1};
-    if a<end_b&&b<end_a{return 1}
-    let r=unsafe{std::slice::from_raw_parts_mut(re,n)};
-    let i=unsafe{std::slice::from_raw_parts_mut(im,n)};
+pub unsafe extern "C" fn pocketlab_rust_fft(re:*mut f64,re_len:usize,im:*mut f64,im_len:usize,inverse:bool)->i32{
+    if !valid(re_len)||im_len!=re_len {return 1}
+    let (Some(a),Some(b))=(checked_range(re,re_len),checked_range(im,im_len)) else {return 1;};
+    if overlaps(a,b){return 1}
+    let r=unsafe{std::slice::from_raw_parts_mut(re,re_len)};
+    let i=unsafe{std::slice::from_raw_parts_mut(im,im_len)};
     if fft(r,i,inverse){0}else{2}
 }
 #[cfg(test)]
@@ -48,7 +54,21 @@ mod tests{
     use super::*;
     #[test]fn roundtrip(){let mut re:Vec<f64>=(0..64).map(|i|(i as f64*0.2).sin()).collect();let orig=re.clone();let mut im=vec![0.0;64];assert!(fft(&mut re,&mut im,false));assert!(fft(&mut re,&mut im,true));for i in 0..64{assert!((re[i]-orig[i]).abs()<1e-10);assert!(im[i].abs()<1e-10)}}
     #[test]fn invalid(){assert!(!fft(&mut [1.0,2.0,3.0],&mut [0.0;3],false));assert!(!fft(&mut [f64::NAN,1.0],&mut [0.0;2],false))}
-    #[test]fn alias(){let mut a=[1.0,2.0];assert_eq!(unsafe{pocketlab_rust_fft(a.as_mut_ptr(),a.as_mut_ptr(),2,false)},1)}
+    #[test]fn alias(){let mut a=[1.0,2.0];assert_eq!(unsafe{pocketlab_rust_fft(a.as_mut_ptr(),2,a.as_mut_ptr(),2,false)},1)}
+    #[test]fn ffi_fft_metadata(){
+        let mut a=[1.,2.,3.,4.,5.,6.,7.,8.];
+        let p=a.as_mut_ptr();
+        assert_eq!(unsafe{pocketlab_rust_fft(p,4,p.add(2),4,false)},1);
+        assert_eq!(unsafe{pocketlab_rust_fft(p,4,p.add(4),2,false)},1);
+        assert_eq!(unsafe{pocketlab_rust_fft(p,usize::MAX,p.add(4),4,false)},1);
+        let misaligned=p.cast::<u8>().wrapping_add(1).cast::<f64>();
+        assert_eq!(unsafe{pocketlab_rust_fft(misaligned,4,p.add(4),4,false)},1);
+        assert_eq!(a,[1.,2.,3.,4.,5.,6.,7.,8.]);
+        let p=a.as_mut_ptr();
+        assert_eq!(unsafe{pocketlab_rust_fft(p,4,p.add(4),4,false)},0);
+        assert_eq!(a[0],10.);
+        assert_eq!(a[4],26.);
+    }
     #[test]fn max_size(){let mut a=vec![1.0;MAX];let mut b=vec![0.0;MAX];assert!(fft(&mut a,&mut b,false));assert_eq!(a[0],MAX as f64);assert!(fft(&mut a,&mut b,true));assert!((a[MAX-1]-1.0).abs()<1e-10)}
 }
 
@@ -82,13 +102,13 @@ pub mod linalg {
     // ARMv7 and other targets retain the scalar implementation.
     fn axpy(dst:&mut [f64], src:&[f64], v:f64) {
         assert_eq!(dst.len(),src.len());
-        #[cfg(target_arch="aarch64")]
+        #[cfg(all(target_arch="aarch64",not(miri)))]
         if std::arch::is_aarch64_feature_detected!("neon") {
             // SAFETY: NEON detected, equally sized disjoint slices, bounded pair loads.
             unsafe { neon_axpy(dst,src,v); }
             return;
         }
-        #[cfg(target_arch="x86_64")]
+        #[cfg(all(target_arch="x86_64",not(miri)))]
         if std::arch::is_x86_feature_detected!("sse2") {
             // SAFETY: SSE2 detected, equally sized disjoint slices, unaligned pair loads.
             unsafe { sse2_axpy(dst,src,v); }
@@ -96,7 +116,7 @@ pub mod linalg {
         }
         scalar_axpy(dst,src,v);
     }
-    #[cfg(target_arch="aarch64")]
+    #[cfg(all(target_arch="aarch64",not(miri)))]
     #[target_feature(enable="neon")]
     unsafe fn neon_axpy(dst:&mut [f64],src:&[f64],v:f64) {
         use std::arch::aarch64::*;
@@ -112,7 +132,7 @@ pub mod linalg {
         }
         scalar_axpy(&mut dst[pairs..],&src[pairs..],v);
     }
-    #[cfg(target_arch="x86_64")]
+    #[cfg(all(target_arch="x86_64",not(miri)))]
     #[target_feature(enable="sse2")]
     unsafe fn sse2_axpy(dst:&mut [f64],src:&[f64],v:f64) {
         use std::arch::x86_64::*;
@@ -168,31 +188,23 @@ pub mod linalg {
         }
         Ok(())
     }
-    fn range(p: *const f64,n:usize)->Option<(usize,usize)> {
-        let start=p as usize;
-        if p.is_null() || start%std::mem::align_of::<f64>()!=0 { return None; }
-        let bytes=n.checked_mul(std::mem::size_of::<f64>())?;
-        if bytes>isize::MAX as usize { return None; }
-        Some((start,start.checked_add(bytes)?))
-    }
-    fn overlap(a:(usize,usize),b:(usize,usize))->bool { a.0<b.1 && b.0<a.1 }
     fn code(r:Result<(),Error>)->i32 { match r { Ok(())=>0, Err(e)=>e as i32 } }
     /// # Safety
     /// Caller supplies initialized arrays of the implied lengths; output is exclusive.
     #[no_mangle]
-    pub unsafe extern "C" fn pocketlab_rust_matmul(a:*const f64,b:*const f64,out:*mut f64,m:usize,k:usize,n:usize)->i32 {
-        if !dim(m)||!dim(k)||!dim(n) { return 1; }
-        let (Some(ar),Some(br),Some(or))=(range(a,m*k),range(b,k*n),range(out,m*n)) else { return 1; };
-        if overlap(ar,or)||overlap(br,or) { return 1; }
+    pub unsafe extern "C" fn pocketlab_rust_matmul(a:*const f64,al:usize,b:*const f64,bl:usize,out:*mut f64,ol:usize,m:usize,k:usize,n:usize)->i32 {
+        if !dim(m)||!dim(k)||!dim(n)||al!=m*k||bl!=k*n||ol!=m*n { return 1; }
+        let (Some(ar),Some(br),Some(or))=(super::checked_range(a,al),super::checked_range(b,bl),super::checked_range(out,ol)) else { return 1; };
+        if super::overlaps(ar,or)||super::overlaps(br,or) { return 1; }
         code(multiply(unsafe{std::slice::from_raw_parts(a,m*k)},unsafe{std::slice::from_raw_parts(b,k*n)},unsafe{std::slice::from_raw_parts_mut(out,m*n)},m,k,n))
     }
     /// # Safety
     /// Caller supplies initialized, writable, exclusive arrays of n*n and n values.
     #[no_mangle]
-    pub unsafe extern "C" fn pocketlab_rust_solve(a:*mut f64,b:*mut f64,n:usize)->i32 {
-        if !dim(n) { return 1; }
-        let (Some(ar),Some(br))=(range(a,n*n),range(b,n)) else { return 1; };
-        if overlap(ar,br) { return 1; }
+    pub unsafe extern "C" fn pocketlab_rust_solve(a:*mut f64,al:usize,b:*mut f64,bl:usize,n:usize)->i32 {
+        if !dim(n)||al!=n*n||bl!=n { return 1; }
+        let (Some(ar),Some(br))=(super::checked_range(a,al),super::checked_range(b,bl)) else { return 1; };
+        if super::overlaps(ar,br) { return 1; }
         code(solve(unsafe{std::slice::from_raw_parts_mut(a,n*n)},unsafe{std::slice::from_raw_parts_mut(b,n)},n))
     }
     #[cfg(test)]
@@ -226,6 +238,21 @@ pub mod linalg {
         #[test] fn pivot_and_scale() { for scale in [1e-100,1.,1e100] { let mut a=[0.,scale,scale,scale]; let mut b=[scale,scale]; solve(&mut a,&mut b,2).unwrap(); assert!(b[0].abs()<1e-12); assert!((b[1]-1.).abs()<1e-12); } }
         #[test] fn singular_and_invalid() { assert_eq!(solve(&mut [1.,2.,2.,4.],&mut [1.,2.],2),Err(Error::Singular)); assert_eq!(solve(&mut [1.,1.,1.,1.+1e-14],&mut [1.,2.],2),Err(Error::Singular)); assert_eq!(multiply(&[f64::NAN],&[1.],&mut [0.],1,1,1),Err(Error::Invalid)); assert_eq!(multiply(&[],&[],&mut [],129,1,1),Err(Error::Invalid)); }
         #[test] fn max_dimension_identity() { let n=MAX_DIM; let mut a=vec![0.;n*n]; for i in 0..n {a[i*n+i]=1.;} let b:Vec<f64>=(0..n*n).map(|i|(i%17) as f64).collect(); let mut out=vec![0.;n*n]; multiply(&a,&b,&mut out,n,n,n).unwrap(); assert_eq!(out,b); let mut rhs:Vec<f64>=(0..n).map(|i|i as f64).collect(); let expected=rhs.clone(); solve(&mut a,&mut rhs,n).unwrap(); assert_eq!(rhs,expected); }
-        #[test] fn ffi_guards() { let mut a=[1.,2.,3.,4.]; let p=a.as_mut_ptr(); assert_eq!(unsafe{pocketlab_rust_solve(p,p,2)},1); assert_eq!(unsafe{pocketlab_rust_matmul(p,p,p,2,2,2)},1); assert_eq!(unsafe{pocketlab_rust_solve(std::ptr::null_mut(),p,2)},1); }
+        #[test] fn ffi_lengths_and_partial_overlap(){
+            let mut a=[1.,2.,3.,4.,5.,6.,7.,8.];
+            let mut out=[91.;4];
+            let p=a.as_mut_ptr();
+            assert_eq!(unsafe{pocketlab_rust_matmul(p,3,p,4,out.as_mut_ptr(),4,2,2,2)},1);
+            assert_eq!(out,[91.;4]);
+            assert_eq!(unsafe{pocketlab_rust_matmul(p,4,p,4,p.add(1),4,2,2,2)},1);
+            assert_eq!(unsafe{pocketlab_rust_solve(p,4,p.add(3),2,2)},1);
+            assert_eq!(unsafe{pocketlab_rust_solve(p,usize::MAX,p.add(4),2,2)},1);
+            assert_eq!(unsafe{pocketlab_rust_matmul(p,4,p,4,out.as_mut_ptr(),4,usize::MAX,2,2)},1);
+            assert_eq!(a,[1.,2.,3.,4.,5.,6.,7.,8.]);
+            let p=a.as_mut_ptr();
+            assert_eq!(unsafe{pocketlab_rust_matmul(p,4,p,4,out.as_mut_ptr(),4,2,2,2)},0);
+            assert_eq!(out,[7.,10.,15.,22.]);
+        }
+        #[test] fn ffi_guards() { let mut a=[1.,2.,3.,4.]; let p=a.as_mut_ptr(); assert_eq!(unsafe{pocketlab_rust_solve(p,4,p,2,2)},1); assert_eq!(unsafe{pocketlab_rust_matmul(p,4,p,4,p,4,2,2,2)},1); assert_eq!(unsafe{pocketlab_rust_solve(std::ptr::null_mut(),4,p,2,2)},1); }
     }
 }

@@ -2,7 +2,7 @@
 #include <jni.h>
 #include <new>
 #if defined(POCKETLAB_RUST)
-extern "C" int pocketlab_rust_fft(double*,double*,std::size_t,bool) noexcept;
+#include "rust_math_abi.hpp"
 #endif
 static jdoubleArray transform(JNIEnv* env,jdoubleArray real,jdoubleArray imaginary,jboolean inverse,bool rust) noexcept {
     if (!real || !imaginary) return nullptr;
@@ -10,15 +10,15 @@ static jdoubleArray transform(JNIEnv* env,jdoubleArray real,jdoubleArray imagina
     if (n<0 || !pocketlab::valid_size(static_cast<std::size_t>(n)) ||
         env->GetArrayLength(imaginary)!=n) return nullptr;
     try {
-        thread_local std::vector<double> re,im;
-        re.resize(static_cast<std::size_t>(n));im.resize(static_cast<std::size_t>(n));
+        // Per-call ownership; no retained native heap on arbitrary JVM threads.
+        std::vector<double> re(static_cast<std::size_t>(n)),im(static_cast<std::size_t>(n));
         env->GetDoubleArrayRegion(real,0,n,re.data());
         if (env->ExceptionCheck()) return nullptr;
         env->GetDoubleArrayRegion(imaginary,0,n,im.data());
         if (env->ExceptionCheck()) return nullptr;
         if(rust){
 #if defined(POCKETLAB_RUST)
-            if(pocketlab_rust_fft(re.data(),im.data(),re.size(),inverse==JNI_TRUE)!=0)return nullptr;
+            if(pocketlab_rust_fft(re.data(),re.size(),im.data(),im.size(),inverse==JNI_TRUE)!=0)return nullptr;
 #else
             return nullptr;
 #endif
@@ -48,12 +48,9 @@ Java_com_pocketlab_android_NativeFft_nativeRustTransform(JNIEnv* env,jobject,jdo
 }
 
 
-#if defined(POCKETLAB_RUST)
-extern "C" int pocketlab_rust_matmul(const double*,const double*,double*,std::size_t,std::size_t,std::size_t) noexcept;
-extern "C" int pocketlab_rust_solve(double*,double*,std::size_t) noexcept;
-#endif
 // Status in element zero; data follows only on success.
 static jdoubleArray linearResult(JNIEnv* env,int status,const std::vector<double>& values) {
+    if(values.size()>128u*128u || status<0 || status>3) return nullptr;
     const jsize count=status==0?static_cast<jsize>(values.size()):0;
     jdoubleArray result=env->NewDoubleArray(count+1);
     if(!result||env->ExceptionCheck())return nullptr;
@@ -76,11 +73,11 @@ Java_com_pocketlab_android_NativeLinearAlgebra_nativeOperation(JNIEnv* env,jobje
         env->GetDoubleArrayRegion(right,0,k*n,b.data());
         if(env->ExceptionCheck())return nullptr;
         if(solve==JNI_TRUE){
-            const int status=pocketlab_rust_solve(a.data(),b.data(),static_cast<std::size_t>(m));
+            const int status=pocketlab_rust_solve(a.data(),a.size(),b.data(),b.size(),static_cast<std::size_t>(m));
             return linearResult(env,status,b);
         }
         std::vector<double> out(static_cast<std::size_t>(m*n));
-        const int status=pocketlab_rust_matmul(a.data(),b.data(),out.data(),static_cast<std::size_t>(m),static_cast<std::size_t>(k),static_cast<std::size_t>(n));
+        const int status=pocketlab_rust_matmul(a.data(),a.size(),b.data(),b.size(),out.data(),out.size(),static_cast<std::size_t>(m),static_cast<std::size_t>(k),static_cast<std::size_t>(n));
         return linearResult(env,status,out);
     }catch(...){return nullptr;}
 #else
