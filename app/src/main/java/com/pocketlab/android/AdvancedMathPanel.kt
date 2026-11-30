@@ -146,7 +146,7 @@ private data class MathOutput(val text:String?=null,val plot:MathPlot?=null,val 
                 Button(enabled=!working,onClick={val ex=calc;val start=ca;val end=cb;val operation=mode
                     run{val fn=AdvancedMath.Expression.parse(ex);val av=start.toDouble();val value=when(operation){
                         0->"f′("+fmtMath(av)+") = "+fmtMath(AdvancedMath.derivative(fn,av))
-                        1->{val bv=end.toDouble();val r=AdvancedMath.integrate(fn,av,bv);"∫ ["+fmtMath(av)+", "+fmtMath(bv)+"] "+ex+" dx ≈ "+fmtMath(r.value)+"\n"+estimateLabel+": "+fmtMath(r.difference)}
+                        1->{val bv=end.toDouble();val r=AdaptiveQuadrature.integrate(fn::real,av,bv);"∫ ["+fmtMath(av)+", "+fmtMath(bv)+"] "+ex+" dx ≈ "+(r.value?.let(::fmtMath)?:"—")+"\n"+estimateLabel+": "+(r.estimatedError?.let(::fmtMath)?:"—")+"\nN = "+r.evaluations+" · "+r.status.name}
                         else->"x ≈ "+fmtMath(AdvancedMath.root(fn,av,end.toDouble()))
                     };MathOutput(text=value)}
                 }){Text(stringResource(R.string.ux_math_run))}
