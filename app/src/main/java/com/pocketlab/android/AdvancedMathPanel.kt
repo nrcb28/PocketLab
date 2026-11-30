@@ -100,7 +100,7 @@ private data class MathOutput(val text:String?=null,val plot:MathPlot?=null,val 
                 result=out.text;plot=out.plot;graph=out.graph;complexPoints=out.complex
                 out.answer?.let{answer=it}
                 if(savedTab!=0)out.text?.let{history=ArrayList((listOf(it.take(2000))+history).take(8))}
-                if(savedTab==0&&out.text!=null&&out.answer!=null){try{dao.record(CalculationRecord(expression=savedExpression,x=savedX,y=savedY,result=out.text.take(12000),createdAt=System.currentTimeMillis()));libraryRevision++}catch(e:CancellationException){throw e}catch(e:Exception){storageError=true}}
+                if(savedTab==0&&out.text!=null&&out.answer!=null){try{dao.record(CalculationRecord(expression=savedExpression,x=savedX,y=savedY,result=out.text,createdAt=System.currentTimeMillis()));libraryRevision++}catch(e:CancellationException){throw e}catch(e:Exception){storageError=true}}
             }catch(e:CancellationException){throw e}
             catch(e:Exception){error=true}
             finally{working=false}

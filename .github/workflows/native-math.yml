@@ -100,7 +100,7 @@ jobs:
           target: google_apis
           arch: x86_64
           disable-animations: true
-          script: gradle -PpocketlabNativeMath=true -PpocketlabRustMath=true -PpocketlabLocalAi=true -Pandroid.testInstrumentationRunnerArguments.class=com.pocketlab.android.NativeMathIntegrationTest :app:connectedDebugAndroidTest --stacktrace
+          script: gradle -PpocketlabNativeMath=true -PpocketlabRustMath=true -PpocketlabLocalAi=true -Pandroid.testInstrumentationRunnerArguments.class=com.pocketlab.android.NativeMathIntegrationTest,com.pocketlab.android.CalculatorDatabaseTest :app:connectedDebugAndroidTest --stacktrace
       - name: Check APK and included ABIs
         run: |
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose app/build/outputs/apk/debug/app-debug.apk

@@ -32,7 +32,7 @@ import kotlinx.coroutines.launch
         try{context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply{type="text/plain";putExtra(Intent.EXTRA_TEXT,text)},null))}
         catch(e:Exception){failed=true}
     }){Text("⇧ "+stringResource(R.string.ux_calc_share))}
-    TextButton(enabled=pending==null,onClick={pending=text.take(12000);try{export.launch("pocketlab-calculo.txt")}catch(e:Exception){pending=null;failed=true}}){Text(stringResource(R.string.ux_calc_export))}
+    TextButton(enabled=pending==null,onClick={if(text.length>120000){failed=true;return@TextButton};pending=text;try{export.launch("pocketlab-calculo.txt")}catch(e:Exception){pending=null;failed=true}}){Text(stringResource(R.string.ux_calc_export))}
     if(failed)Text(stringResource(R.string.ux_math_invalid),color=MaterialTheme.colorScheme.error)
 }
 
