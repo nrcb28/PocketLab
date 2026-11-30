@@ -44,4 +44,12 @@ class ExtendedCalculatorTest {
         val q=ComplexTransforms.zTransform(listOf(z(1.0),z(2.0),z(3.0)),z(2.0))
         assertEquals(2.75,q.re,1e-12)
     }
+    @Test fun symbolicPartialDerivatives(){
+        val source="x^2*y+sin(y)"
+        val dx=AdvancedMath.symbolicPartial(source,'x')
+        val dy=AdvancedMath.symbolicPartial(source,'y')
+        assertEquals(12.0,AdvancedMath.Expression.parse(dx.expression).real(2.0,3.0),1e-10)
+        assertEquals(4.0+cos(3.0),AdvancedMath.Expression.parse(dy.expression).real(2.0,3.0),1e-10)
+        assertThrows(IllegalArgumentException::class.java){AdvancedMath.symbolicDerivative(source)}
+    }
 }

@@ -979,4 +979,6 @@
     <string name="ux_new_laplace_finite_hint">Expression f(x), complex s and end time T on three rows. Finite-window approximation.</string>
     <string name="ux_new_z_finite">Finite Z transform</string>
     <string name="ux_new_z_finite_hint">Complex z in first row; then one complex sample per row. Finite sequence.</string>
+    <string name="ux_new_partial">Symbolic partial derivatives</string>
+    <string name="ux_new_partial_hint">Expression in x and y; partial derivatives and steps for supported functions.</string>
 </resources>

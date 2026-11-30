@@ -978,4 +978,6 @@
     <string name="ux_new_laplace_finite_hint">Expresión f(x), valor complejo s y tiempo final T en tres filas. Aproximación de intervalo finito.</string>
     <string name="ux_new_z_finite">Transformada Z finita</string>
     <string name="ux_new_z_finite_hint">Valor complejo z en primera fila; después una muestra compleja por fila. Secuencia finita.</string>
+    <string name="ux_new_partial">Derivadas parciales simbólicas</string>
+    <string name="ux_new_partial_hint">Expresión en x e y; derivadas parciales y pasos para funciones compatibles.</string>
 </resources>
