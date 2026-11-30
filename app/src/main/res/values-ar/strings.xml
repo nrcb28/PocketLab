@@ -1077,4 +1077,27 @@
     <string name="ux_practice_reset">إعادة ضبط التدريب</string>
     <string name="ux_practice_open_calc">فتح الآلة الحاسبة المتقدمة</string>
     <string name="ux_practice_open_lab">فتح مختبر الرياضيات</string>
+    <string name="ux_practice_limit">النهايات</string>
+    <string name="ux_practice_taylor">معاملات تايلور</string>
+    <string name="ux_practice_system">أنظمة المعادلات</string>
+    <string name="ux_practice_graph">الدوال والرسوم البيانية</string>
+    <string name="ux_practice_series">المتتاليات والمجاميع</string>
+    <string name="ux_practice_vector">المتجهات</string>
+    <string name="ux_practice_exam">وضع الاختبار</string>
+    <string name="ux_practice_mixed">جميع المواضيع</string>
+    <string name="ux_practice_questions">عدد الأسئلة</string>
+    <string name="ux_practice_start_exam">بدء الاختبار</string>
+    <string name="ux_practice_finish_exam">إنهاء الاختبار</string>
+    <string name="ux_practice_exam_progress">السؤال %1$d من %2$d</string>
+    <string name="ux_practice_exam_result">النتيجة: %1$d / %2$d</string>
+    <string name="ux_practice_review">مراجعة الإجابات</string>
+    <string name="ux_practice_unanswered">بلا إجابة</string>
+    <string name="ux_practice_progress">التقدم حسب الموضوع</string>
+    <string name="ux_practice_no_progress">لا توجد نتائج بعد.</string>
+    <string name="ux_practice_clear_progress">مسح التقدم</string>
+    <string name="ux_practice_photo">الحل من صورة</string>
+    <string name="ux_practice_practice">تدريب حر</string>
+    <string name="ux_practice_exam_notice">تُخفى التلميحات والحلول حتى النهاية. تُحسب الأسئلة غير المجابة خاطئة.</string>
+    <string name="ux_practice_reset_confirm">مسح كل التقدم المحفوظ؟</string>
+    <string name="ux_practice_coefficient">معامل</string>
 </resources>
