@@ -1077,4 +1077,27 @@
     <string name="ux_practice_reset">練習をリセット</string>
     <string name="ux_practice_open_calc">高度な電卓を開く</string>
     <string name="ux_practice_open_lab">数学ラボを開く</string>
+    <string name="ux_practice_limit">極限</string>
+    <string name="ux_practice_taylor">テイラー係数</string>
+    <string name="ux_practice_system">連立方程式</string>
+    <string name="ux_practice_graph">関数とグラフ</string>
+    <string name="ux_practice_series">数列と和</string>
+    <string name="ux_practice_vector">ベクトル</string>
+    <string name="ux_practice_exam">試験モード</string>
+    <string name="ux_practice_mixed">すべてのテーマ</string>
+    <string name="ux_practice_questions">問題数</string>
+    <string name="ux_practice_start_exam">試験開始</string>
+    <string name="ux_practice_finish_exam">試験終了</string>
+    <string name="ux_practice_exam_progress">問題 %1$d / %2$d</string>
+    <string name="ux_practice_exam_result">得点：%1$d / %2$d</string>
+    <string name="ux_practice_review">解答を確認</string>
+    <string name="ux_practice_unanswered">未回答</string>
+    <string name="ux_practice_progress">テーマ別進捗</string>
+    <string name="ux_practice_no_progress">結果はまだありません。</string>
+    <string name="ux_practice_clear_progress">進捗を消去</string>
+    <string name="ux_practice_photo">写真から解く</string>
+    <string name="ux_practice_practice">自由練習</string>
+    <string name="ux_practice_exam_notice">試験終了までヒントと解答は非表示です。未回答は不正解となります。</string>
+    <string name="ux_practice_reset_confirm">保存済みの進捗をすべて消去しますか？</string>
+    <string name="ux_practice_coefficient">係数</string>
 </resources>
