@@ -967,4 +967,16 @@
     <string name="ux_calc_search">Search calculations and formulas</string>
     <string name="ux_calc_details">Calculation details</string>
     <string name="ux_calc_delete_entry">Delete calculation</string>
+    <string name="ux_new_complex_roots">Complex polynomial roots</string>
+    <string name="ux_new_complex_roots_hint">Complex coefficients in descending order, one per row; degree 1 to 16. Convergence not guaranteed.</string>
+    <string name="ux_new_complex_system">Complex linear systems</string>
+    <string name="ux_new_complex_system_hint">One equation per row, complex coefficients without internal spaces, last value is RHS; up to 32 equations.</string>
+    <string name="ux_new_decimal_complex">Decimal precision complex numbers</string>
+    <string name="ux_new_decimal_complex_hint">Operation +, -, * or / and digits (16 to 200); two rows with decimal real and imaginary parts.</string>
+    <string name="ux_new_fractal">Mandelbrot and Julia fractals</string>
+    <string name="ux_new_fractal_hint">MANDELBROT or JULIA c; second row center X, center Y, span, resolution (64 to 512), iterations (16 to 512).</string>
+    <string name="ux_new_laplace_finite">Finite-window Laplace</string>
+    <string name="ux_new_laplace_finite_hint">Expression f(x), complex s and end time T on three rows. Finite-window approximation.</string>
+    <string name="ux_new_z_finite">Finite Z transform</string>
+    <string name="ux_new_z_finite_hint">Complex z in first row; then one complex sample per row. Finite sequence.</string>
 </resources>
