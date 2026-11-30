@@ -1,5 +1,8 @@
 package com.pocketlab.android
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -27,6 +30,7 @@ private data class LabOutput(val text:String,val mesh:List<List<Double?>>?=null,
     var mode by rememberSaveable{mutableIntStateOf(0)}
     var input by rememberSaveable{mutableStateOf(examples[0])}
     var expanded by remember{mutableStateOf(false)}
+    var query by remember{mutableStateOf("")}
     var output by remember{mutableStateOf<LabOutput?>(null)}
     var error by remember{mutableStateOf(false)}
     var working by remember{mutableStateOf(false)}
@@ -59,9 +63,24 @@ private data class LabOutput(val text:String,val mesh:List<List<Double?>>?=null,
     val rustBackend=stringResource(R.string.ux_kernel_rust_backend)
     val managedBackend=stringResource(R.string.ux_kernel_managed_backend)
     Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(8.dp)){
-        Box{
-            OutlinedButton(enabled=!working,onClick={expanded=true},modifier=Modifier.fillMaxWidth()){Text(stringResource(modes[mode])+" ▾")}
-            DropdownMenu(expanded=expanded,onDismissRequest={expanded=false}){modes.forEachIndexed{i,id->DropdownMenuItem(text={Text(stringResource(id))},onClick={mode=i;input=examples[i];output=null;error=false;expanded=false})}}
+        val names=modes.map{stringResource(it)}
+        OutlinedButton(enabled=!working,onClick={query="";expanded=true},modifier=Modifier.fillMaxWidth()){Text(names[mode]+" ▾")}
+        if(expanded){
+            val filtered=names.indices.filter{names[it].contains(query.trim(),ignoreCase=true)}
+            AlertDialog(onDismissRequest={expanded=false},title={Text(names[mode])},text={
+                Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
+                    OutlinedTextField(query,{query=it.take(80)},singleLine=true,modifier=Modifier.fillMaxWidth(),label={Text("⌕")})
+                    Text(filtered.size.toString()+" / "+names.size,style=MaterialTheme.typography.bodySmall)
+                    LazyColumn(Modifier.heightIn(max=320.dp)){
+                        items(filtered,key={it}){i->
+                            TextButton(onClick={
+                                if(i!=mode){mode=i;input=examples[i];output=null;error=false}
+                                expanded=false
+                            },modifier=Modifier.fillMaxWidth()){Text((if(i==mode)"✓  " else "")+names[i])}
+                        }
+                    }
+                }
+            },confirmButton={TextButton(onClick={expanded=false}){Text(stringResource(R.string.cancel))}})
         }
         Text(stringResource(hints[mode]),style=MaterialTheme.typography.bodyMedium)
         OutlinedTextField(input,{input=it.take(6000);output=null;error=false},label={Text(stringResource(R.string.ux_lab_input))},enabled=!working,minLines=3,modifier=Modifier.fillMaxWidth())
@@ -180,7 +199,7 @@ private data class LabOutput(val text:String,val mesh:List<List<Double?>>?=null,
         if(working){LinearProgressIndicator(Modifier.fillMaxWidth());TextButton(onClick={job?.cancel()}){Text(stringResource(R.string.cancel))}}
         if(error)Text(stringResource(R.string.ux_math_invalid),color=MaterialTheme.colorScheme.error)
         output?.let{r->
-            OutlinedCard(Modifier.fillMaxWidth()){Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){Text(r.text);TextButton(onClick={clipboard.setText(AnnotatedString(r.text))}){Text(stringResource(R.string.copy_result))}}}
+            OutlinedCard(Modifier.fillMaxWidth()){Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){SelectionContainer{Text(r.text)};TextButton(onClick={clipboard.setText(AnnotatedString(r.text))}){Text(stringResource(R.string.copy_result))}}}
             r.mesh?.let{SurfaceCanvas(it)}
             r.curve?.let{CurveCanvas(it)}
             if(r.arrows!=null&&r.fieldBounds!=null)VectorFieldCanvas(r.arrows,r.fieldBounds)

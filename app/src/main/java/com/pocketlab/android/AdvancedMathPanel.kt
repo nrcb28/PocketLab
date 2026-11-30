@@ -60,7 +60,7 @@ private data class MathOutput(val text:String?=null,val plot:MathPlot?=null,val 
     var source by rememberSaveable{mutableStateOf("A")}
     var target by rememberSaveable{mutableStateOf("C")}
     var directed by rememberSaveable{mutableStateOf(false)}
-    var result by rememberSaveable{mutableStateOf<String?>(null)}
+    var result by remember{mutableStateOf<String?>(null)}
     var plot by remember{mutableStateOf<MathPlot?>(null)}
     var graph by remember{mutableStateOf<GraphView?>(null)}
     var history by rememberSaveable{mutableStateOf(arrayListOf<String>())}
@@ -82,9 +82,10 @@ private data class MathOutput(val text:String?=null,val plot:MathPlot?=null,val 
         job=scope.launch{
             try{
                 val out=withContext(Dispatchers.Default){action()}
+                ensureActive()
                 result=out.text;plot=out.plot;graph=out.graph
                 out.answer?.let{answer=it}
-                out.text?.let{history=ArrayList((listOf(it.take(4000))+history).take(12))}
+                out.text?.let{history=ArrayList((listOf(it.take(2000))+history).take(8))}
             }catch(e:CancellationException){throw e}
             catch(e:Exception){error=true}
             finally{working=false}
@@ -124,7 +125,7 @@ private data class MathOutput(val text:String?=null,val plot:MathPlot?=null,val 
                     val angle=polar?.radians?.let{if(deg)it*180/PI else it}
                     MathOutput(text=exp+" = "+complexText(z)+"\n|z| = "+(polar?.modulus?.let(::fmtMath)?:"—")+"\narg(z) = "+(angle?.let(::fmtMath)?:"—")+(if(angle==null)"" else if(deg)"°" else " rad")+"\nconj(z) = "+complexText(z.conjugate()),answer="("+z.re.toString()+"+("+z.im.toString()+")*i)")
                 }},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.ux_math_run))}
-                OutlinedButton(onClick={showTools=!showTools},modifier=Modifier.fillMaxWidth()){Text("CAS · √z · az²+bz+c "+if(showTools)"▴" else "▾")}
+                OutlinedButton(onClick={showTools=!showTools},modifier=Modifier.fillMaxWidth()){Text("CAS · √z · az²+bz+c "+(if(showTools)"▴" else "▾"))}
                 if(showTools){
                 MathField(rootDegree,{rootDegree=it;clear()},"n ∈ [1,64]",2)
                 OutlinedButton(enabled=!working,onClick={val exp=expression;val at=x;val yInput=y;val n=rootDegree;run{

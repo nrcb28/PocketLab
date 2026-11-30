@@ -36,15 +36,15 @@ object AdvancedMath {
         fun cosh()=Z(kotlin.math.cosh(re)*cos(im),kotlin.math.sinh(re)*sin(im))
         fun tan():Z{
             if(abs(im)>20){
-                val e=kotlin.math.exp(-2*abs(im));val den=1+2*cos(2*re)*e+e*e
-                return Z(2*sin(2*re)*e/den,im.sign*(1-e*e)/den)
+                val e=kotlin.math.exp(-2*abs(im));val c=cos(re);val s=sin(re);val den=1+2*(c*c-s*s)*e+e*e
+                return Z(4*s*c*e/den,im.sign*(1-e*e)/den)
             }
             return sin()/cos()
         }
         fun tanh():Z{
             if(abs(re)>20){
-                val e=kotlin.math.exp(-2*abs(re));val den=1+2*cos(2*im)*e+e*e
-                return Z(re.sign*(1-e*e)/den,2*sin(2*im)*e/den)
+                val e=kotlin.math.exp(-2*abs(re));val c=cos(im);val s=sin(im);val den=1+2*(c*c-s*s)*e+e*e
+                return Z(re.sign*(1-e*e)/den,4*s*c*e/den)
             }
             return sinh()/cosh()
         }
