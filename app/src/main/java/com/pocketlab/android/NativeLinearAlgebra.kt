@@ -24,7 +24,7 @@ internal object NativeLinearAlgebra {
         val out=try{nativeOperation(a,b,m,k,n,solve)}catch(e:LinkageError){null}catch(e:Exception){null}
         if(out==null||out.isEmpty())return Result(Status.UNAVAILABLE)
         return when(out[0]){
-            0.0->if(out.size==1+m*n&&out.drop(1).all{it.isFinite()})Result(Status.SUCCESS,out.copyOfRange(1,out.size))else Result(Status.NON_FINITE)
+            0.0->if(out.size==1+m*n&&(1 until out.size).all{out[it].isFinite()})Result(Status.SUCCESS,out.copyOfRange(1,out.size))else Result(Status.NON_FINITE)
             1.0->Result(Status.INVALID)
             2.0->Result(Status.SINGULAR)
             3.0->Result(Status.NON_FINITE)
