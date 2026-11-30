@@ -44,7 +44,7 @@ private fun display(value:Double)=String.format(Locale.ROOT,"%.10g",value)
     Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(10.dp)){
         val labels=scienceToolLabels.map{stringResource(it)}
         Text(stringResource(R.string.ux_science_intro),style=MaterialTheme.typography.bodyMedium)
-        Button(onClick={photoOpen=!photoOpen},modifier=Modifier.fillMaxWidth()){Text(stringResource(if(photoOpen)R.string.cancel else R.string.ux_photo_title))}
+        Button(onClick={photoOpen=!photoOpen},modifier=Modifier.fillMaxWidth()){if(!photoOpen){SymbolIcon(LabSymbol.CAMERA,tint=MaterialTheme.colorScheme.onPrimary);Spacer(Modifier.width(8.dp))};Text(stringResource(if(photoOpen)R.string.cancel else R.string.ux_photo_title))}
         if(photoOpen){
             PhotoSmartPanel(enabled){route->routedMode=route.tool.mode;routedInput=route.input;routeRevision++;tab=15;choosing=false;photoOpen=false}
         }else{
@@ -63,7 +63,7 @@ private fun display(value:Double)=String.format(Locale.ROOT,"%.10g",value)
             }
             if(!found)Text(stringResource(R.string.no_results))
         }else{
-        Text(labels[tab.coerceIn(labels.indices)],style=MaterialTheme.typography.headlineSmall)
+        SymbolHeading(scienceSymbol(tab),labels[tab.coerceIn(labels.indices)],MaterialTheme.typography.headlineSmall,accent=2)
         val helpIds=scienceToolHelp
         HelpCard(helpIds[tab.coerceIn(helpIds.indices)],true)
         HorizontalDivider()
