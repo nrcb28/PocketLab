@@ -4,7 +4,7 @@ package com.pocketlab.domain
  * The selected input must be confirmed by the user before a calculation starts. */
 object PhotoTaskRouter {
     enum class Tool(val mode:Int){
-        EXPRESSION(80), EQUATION(82), DEFINITE(83), SYMBOLIC(13), ROOTS(17), INVERSE(4), SVD(66),
+        EXPRESSION(80), EQUATION(82), DEFINITE(83), RELATION(84), SYMBOLIC(13), ROOTS(17), INVERSE(4), SVD(66),
         PINV(69), PCA(70), CHOLESKY(71), COMPLEX_SYSTEM(56), MATRIX_PRODUCT(73),
         SPARSE(64), STATISTICS(44), LAPLACE(59), Z_TRANSFORM(60), GRAPH(81), LATEX(79)
     }
@@ -32,7 +32,15 @@ object PhotoTaskRouter {
         require(text.length<=6000)
         return text.replace("\r\n","\n").replace('\r','\n')
             .replace('−','-').replace('×','*').replace('÷','/').replace("π","pi")
-            .replace("²","^2").replace("³","^3").trim()
+            .replace('·','*').replace('⋅','*').replace('＋','+').replace('＝','=')
+            .replace('（','(').replace('）',')')
+            .replace(Regex("[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]+")){m->
+                val map="⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺";val ascii="0123456789-+"
+                val exponent=m.value.map{ascii[map.indexOf(it)]}.joinToString("")
+                if(exponent.length==1&&exponent[0].isDigit())"^"+exponent else "^("+exponent+")"
+            }.replace(Regex("√\\s*\\("),"sqrt(")
+            .replace(Regex("√\\s*([0-9]+(?:\\.[0-9]+)?)")){m->"sqrt("+m.groupValues[1]+")"}
+            .trim()
     }
     private fun expression(s:String):Boolean{
         if(s.isBlank()||s.length>240||s.contains('\n'))return false
@@ -49,6 +57,8 @@ object PhotoTaskRouter {
     }
     fun detect(raw:String):Route?{
         var text=normalize(raw);if(text.isBlank())return null
+        // Accept an explicit request for a sign relation in either language.
+        text=text.replace(Regex("^(?:resuelve|resolver|solve)\\s+(?:(?:la|the)\\s+)?(?:inecuaci[oó]n|desigualdad|inequality)(?:\\s*:\\s*|\\s+)",RegexOption.IGNORE_CASE),"")
         // Explicit equation requests or a standalone equality; no assumed values.
         text=text.replace(Regex("^(resuelve|resolver|solve)(\\s+(la\\s+)?ecuaci[oó]n|\\s+the\\s+equation)?(?:\\s*:\\s*|\\s+)",RegexOption.IGNORE_CASE),"")
         if(text.count{it=='='}==1&&!text.contains('\n')){
@@ -56,6 +66,15 @@ object PhotoTaskRouter {
             if(parts.all(::expression)&&runCatching{
                 parts.forEach{AdvancedMath.exactPolynomial(it)}
             }.isSuccess)return Route(Tool.EQUATION,text)
+        }
+        // Rational relations: require exact supported algebra and explicit comparison.
+        val relation=Regex("<=|>=|!=|≤|≥|≠|=|<|>").findAll(text).toList()
+        if(relation.size==1&&!text.contains('\n')){
+            val op=relation.single()
+            val left=text.substring(0,op.range.first);val right=text.substring(op.range.last+1)
+            if(expression(left)&&expression(right)&&runCatching{
+                AdvancedMath.simplifyRational("($left)-($right)")
+            }.isSuccess)return Route(Tool.RELATION,text)
         }
         // Plain-text bounded integral notation: integral [a,b]: expression.
         val bounded=Regex("^(?:integral|integrate|∫)\\s*\\[([^,\\]]+),([^\\]]+)\\]\\s*:?\\s*(.+)$",RegexOption.IGNORE_CASE).matchEntire(text)

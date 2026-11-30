@@ -20,6 +20,7 @@ import java.io.File
 import java.util.UUID
 
 private fun PhotoTaskRouter.Tool.label():Int=when(this){
+    PhotoTaskRouter.Tool.RELATION->R.string.ux_relation_title
     PhotoTaskRouter.Tool.EQUATION->R.string.ux_visual_equation
     PhotoTaskRouter.Tool.DEFINITE->R.string.ux_visual_definite
     PhotoTaskRouter.Tool.EXPRESSION->R.string.ux_photo_expression

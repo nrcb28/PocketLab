@@ -1037,4 +1037,6 @@
     <string name="ux_visual_definite_hint">First row function of x; second and third rows constant bounds, e.g. 0 and pi. Adaptive quadrature.</string>
     <string name="ux_visual_candidate">Possible reconstructed formulas: choose only if matching the image.</string>
     <string name="ux_visual_all_real">Identity: all real numbers are solutions.</string>
+    <string name="ux_relation_title">Rational equations and inequalities</string>
+    <string name="ux_relation_hint">Relation in x with one comparator; rational critical roots. Preserves domain exclusions.</string>
 </resources>
