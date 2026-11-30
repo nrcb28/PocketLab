@@ -900,4 +900,6 @@
     <string name="ux_kernel_nonlinear_hint">Primeras dos líneas f(x,y) y g(x,y), ambas igualadas a cero. Tercera: x inicial, y inicial y tolerancia. Newton amortiguado con jacobiano numérico.</string>
     <string name="ux_kernel_descent">Descenso de gradiente</string>
     <string name="ux_kernel_descent_hint">Primera línea f(x,y). Segunda: x inicial, y inicial y tolerancia. Búsqueda de un punto estacionario con reducción del objetivo; no garantiza un mínimo global.</string>
+    <string name="ux_kernel_native_backend">Motor FFT: C++ nativo (JNI)</string>
+    <string name="ux_kernel_managed_backend">Motor FFT: Kotlin con buffers primitivos</string>
 </resources>

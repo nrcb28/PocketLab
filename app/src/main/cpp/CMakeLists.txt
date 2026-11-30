@@ -1,0 +1,5 @@
+cmake_minimum_required(VERSION 3.22)
+project(pocketlab_math LANGUAGES CXX)
+add_library(pocketlab_math SHARED native_fft.cpp)
+target_compile_features(pocketlab_math PRIVATE cxx_std_17)
+target_compile_options(pocketlab_math PRIVATE -Wall -Wextra -Wconversion -fstack-protector-strong)

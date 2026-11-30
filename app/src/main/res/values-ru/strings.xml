@@ -901,4 +901,6 @@
     <string name="ux_kernel_nonlinear_hint">First two lines f(x,y) and g(x,y), both set to zero. Third: initial x, initial y and tolerance. Damped Newton with numerical Jacobian.</string>
     <string name="ux_kernel_descent">Gradient descent</string>
     <string name="ux_kernel_descent_hint">First line f(x,y). Second: initial x, initial y and tolerance. Stationary-point search with objective reduction; no global minimum guarantee.</string>
+    <string name="ux_kernel_native_backend">FFT backend: native C++ (JNI)</string>
+    <string name="ux_kernel_managed_backend">FFT backend: Kotlin primitive buffers</string>
 </resources>

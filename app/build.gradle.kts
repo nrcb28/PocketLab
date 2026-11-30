@@ -5,6 +5,7 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 val pocketlabLocalAi = providers.gradleProperty("pocketlabLocalAi").orElse("true").map { it.toBooleanStrict() }
+val pocketlabNativeMath = providers.gradleProperty("pocketlabNativeMath").orElse("false").map { it.toBooleanStrict() }
 android {
     namespace = "com.pocketlab.android"
     compileSdk = 35
@@ -15,7 +16,13 @@ android {
         versionCode = 31
         versionName = "1.0.0-beta12"
         buildConfigField("boolean","LOCAL_AI_INCLUDED",pocketlabLocalAi.get().toString())
+        buildConfigField("boolean","NATIVE_MATH_INCLUDED",pocketlabNativeMath.get().toString())
+        if(pocketlabNativeMath.get()) ndk { abiFilters += listOf("arm64-v8a","armeabi-v7a","x86_64") }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+    if(pocketlabNativeMath.get()) {
+        ndkVersion = "27.2.12479018"
+        externalNativeBuild { cmake { path = file("src/main/cpp/CMakeLists.txt"); version = "3.22.1" } }
     }
     sourceSets.getByName("main").java.srcDir(if (pocketlabLocalAi.get()) "src/localAi/kotlin" else "src/noLocalAi/kotlin")
     buildFeatures { compose = true; buildConfig = true }
