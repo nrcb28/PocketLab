@@ -1076,4 +1076,27 @@
     <string name="ux_practice_reset">Reiniciar práctica</string>
     <string name="ux_practice_open_calc">Abrir calculadora avanzada</string>
     <string name="ux_practice_open_lab">Abrir laboratorio matemático</string>
+    <string name="ux_practice_limit">Límites</string>
+    <string name="ux_practice_taylor">Coeficientes de Taylor</string>
+    <string name="ux_practice_system">Sistemas de ecuaciones</string>
+    <string name="ux_practice_graph">Funciones y gráficas</string>
+    <string name="ux_practice_series">Sucesiones y sumas</string>
+    <string name="ux_practice_vector">Vectores</string>
+    <string name="ux_practice_exam">Modo examen</string>
+    <string name="ux_practice_mixed">Todos los temas</string>
+    <string name="ux_practice_questions">Número de preguntas</string>
+    <string name="ux_practice_start_exam">Comenzar examen</string>
+    <string name="ux_practice_finish_exam">Finalizar examen</string>
+    <string name="ux_practice_exam_progress">Pregunta %1$d de %2$d</string>
+    <string name="ux_practice_exam_result">Nota: %1$d / %2$d</string>
+    <string name="ux_practice_review">Revisar respuestas</string>
+    <string name="ux_practice_unanswered">Sin responder</string>
+    <string name="ux_practice_progress">Progreso por tema</string>
+    <string name="ux_practice_no_progress">Todavía no hay resultados.</string>
+    <string name="ux_practice_clear_progress">Borrar progreso</string>
+    <string name="ux_practice_photo">Resolver desde una fotografía</string>
+    <string name="ux_practice_practice">Práctica libre</string>
+    <string name="ux_practice_exam_notice">Sin pistas ni soluciones hasta finalizar. Las preguntas no respondidas cuentan como incorrectas.</string>
+    <string name="ux_practice_reset_confirm">¿Borrar todo el progreso guardado?</string>
+    <string name="ux_practice_coefficient">Coeficiente</string>
 </resources>
