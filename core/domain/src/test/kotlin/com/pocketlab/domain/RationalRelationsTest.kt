@@ -13,7 +13,9 @@ class RationalRelationsTest{
    assertEquals("(−∞, +∞)",RationalRelations.solve("x^2+1>0").solution)
  }
  @Test fun rejectsUnsupported(){
-   assertThrows(IllegalArgumentException::class.java){RationalRelations.solve("x^2<2")}
+   assertEquals("((0 − √(8))/2, (0 + √(8))/2)",RationalRelations.solve("x^2<2").solution)
+   assertEquals("[1, 2]",RationalRelations.solve("x>=1\nx<=2").solution)
+   assertEquals("∅",RationalRelations.solve("x^2=2\nx>2").solution)
    assertThrows(IllegalArgumentException::class.java){RationalRelations.solve("0<x<1")}
  }
 }
