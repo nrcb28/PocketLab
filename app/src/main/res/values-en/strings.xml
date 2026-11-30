@@ -856,4 +856,14 @@
     <string name="ux_lab_bool_hint">Variables A–D; ! NOT, &amp; AND, ^ XOR, | OR, parentheses. Precedence in that order. Example !(A^B).</string>
     <string name="ux_lab_series">Taylor series of elementary functions</string>
     <string name="ux_lab_series_hint">First line: expression. Second: rational center and degree (0–16). Exact coefficients for rational operations and supported compositions: exp/sin/cos with initial argument 0, ln/sqrt with initial argument 1, integer powers. Does not cover every center or prove convergence. Example exp(x)*sin(x).</string>
+    <string name="ux_precision_integral">Adaptive integration</string>
+    <string name="ux_precision_integral_hint">First line: f(x). Second: a b tolerance (1e-12 to 1e-2). Adaptive Simpson, up to 100,000 evaluations. Use smooth functions; estimated error is not a certified bound.</string>
+    <string name="ux_precision_roots">Find multiple roots</string>
+    <string name="ux_precision_roots_hint">First line: f(x). Second: a b subdivisions (16–4096). Finds sampled zeros and sign changes and checks residuals. May miss tangential or closely spaced roots.</string>
+    <string name="ux_precision_eigen">Eigenvalues and eigenvectors · Jacobi</string>
+    <string name="ux_precision_eigen_hint">Real symmetric matrix, 1×1 to 8×8, one row per line. Shows eigenvectors and normalized residual. General matrices are not supported.</string>
+    <string name="ux_precision_converged">Numerical criterion reached</string>
+    <string name="ux_precision_not_converged">Criterion not reached: result not validated</string>
+    <string name="ux_precision_evaluations">Evaluations</string>
+    <string name="ux_precision_no_roots">No verified roots found in the search; other roots may exist.</string>
 </resources>

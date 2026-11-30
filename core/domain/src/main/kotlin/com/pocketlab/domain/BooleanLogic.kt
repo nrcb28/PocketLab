@@ -6,7 +6,7 @@ object BooleanLogic{
     fun table(expression:String):Table{
         val s=expression.filterNot{it.isWhitespace()}.uppercase(java.util.Locale.ROOT)
         require(s.length in 1..160)
-        val variables=s.filter{it in 'A'..'D'}.distinct().sorted()
+        val variables=s.filter{it in 'A'..'D'}.toList().distinct().sorted()
         require(variables.isNotEmpty())
         fun evaluate(values:Map<Char,Boolean>):Boolean{
             var p=0

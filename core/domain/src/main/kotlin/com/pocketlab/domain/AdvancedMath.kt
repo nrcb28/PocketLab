@@ -140,7 +140,7 @@ object AdvancedMath {
                         '+'->combine('+',da,db);'-'->combine('-',da,db)
                         '*'->combine('+',combine('*',da,b),combine('*',a,db))
                         '/'->combine('/',combine('-',combine('*',da,b),combine('*',a,db)),combine('^',b,"2"))
-                        '^'->{val p=n.b.literal();require(p!=null){"only constant literal powers"};if(p==0.0)"0" else if(p==1.0)da else combine('*',combine('*',p.toString(),combine('^',a,(p-1).toString())),da)}
+                        '^'->{val p=n.b.literal();if(p==null)combine('*',combine('^',a,b),combine('+',combine('*',db,"ln($a)"),combine('*',b,combine('/',da,a)))) else if(p==0.0)"0" else if(p==1.0)da else combine('*',combine('*',p.toString(),combine('^',a,(p-1).toString())),da)}
                         else->error("operator")
                     }
                 }
@@ -160,6 +160,24 @@ object AdvancedMath {
     fun symbolicIntegral(source:String):SymbolicResult{
         val root=Parser(source).parse();val steps=mutableListOf<String>()
         fun isX(n:Node)=n is Variable&&!n.second
+        fun affine(n:Node):Pair<Double,Double>?{
+            if(n.constant())return runCatching{0.0 to n.eval(0.0).real()}.getOrNull()
+            return when(n){
+                is Variable->if(n.second)null else 1.0 to 0.0
+                is Neg->affine(n.a)?.let{-it.first to -it.second}
+                is Binary->{
+                    val l=affine(n.a)?:return null;val r=affine(n.b)?:return null
+                    when(n.op){
+                        '+'->(l.first+r.first) to (l.second+r.second)
+                        '-'->(l.first-r.first) to (l.second-r.second)
+                        '*'->when{l.first==0.0->(l.second*r.first) to (l.second*r.second);r.first==0.0->(r.second*l.first) to (r.second*l.second);else->null}
+                        '/'->if(r.first==0.0&&r.second!=0.0)(l.first/r.second) to (l.second/r.second)else null
+                        else->null
+                    }
+                }
+                else->null
+            }
+        }
         fun integrate(n:Node):String{
             val out=when(n){
                 is Literal->{require(n.n.im==0.0);combine('*',n.render(),"x")}
@@ -172,9 +190,15 @@ object AdvancedMath {
                     '^'->{require(isX(n.a));val p=n.b.literal()?:error("power");require(p.isFinite());if(p== -1.0)"ln(abs(x))" else "(x^("+(p+1)+")/("+(p+1)+"))"}
                     else->error("operator")
                 }
-                is Call->{require(isX(n.a));when(n.name){
-                    "sin"->"(-cos(x))";"cos"->"sin(x)";"exp"->"exp(x)";"ln"->"(x*ln(x)-x)";"log"->"((x*ln(x)-x)/ln(10))";"sqrt"->"(2*x^1.5/3)";"tan"->"(-ln(abs(cos(x))))";else->error("unsupported integral")
-                }}
+                is Call->{
+                    val slope=affine(n.a)?.first?:throw IllegalArgumentException("non-affine argument")
+                    require(slope.isFinite()&&slope!=0.0)
+                    val a=n.a.render()
+                    val primitive=when(n.name){
+                        "sin"->"(-cos($a))";"cos"->"sin($a)";"exp"->"exp($a)";"ln"->"($a*ln($a)-$a)";"log"->"(($a*ln($a)-$a)/ln(10))";"sqrt"->"(2*($a)^1.5/3)";"tan"->"(-ln(abs(cos($a))))";else->error("unsupported integral")
+                    }
+                    combine('/',primitive,if(slope==1.0)"1" else slope.toString())
+                }
             }
             require(out.length<=8000&&steps.size<160);steps.add("integral "+n.render()+" = "+out);return out
         }

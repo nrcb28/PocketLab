@@ -856,4 +856,14 @@
     <string name="ux_lab_bool_hint">Variables A–D; ! negación, &amp; AND, ^ XOR, | OR, paréntesis. Prioridad en ese orden. Ejemplo !(A^B).</string>
     <string name="ux_lab_series">Series de Taylor de funciones elementales</string>
     <string name="ux_lab_series_hint">Primera línea: expresión. Segunda: centro racional y grado (0–16). Coeficientes exactos para operaciones racionales y composiciones admitidas: exp/sin/cos con argumento inicial 0, ln/sqrt con argumento inicial 1, potencias enteras. No cubre todos los centros ni demuestra convergencia. Usa exp(x)*sin(x) como ejemplo.</string>
+    <string name="ux_precision_integral">Integración adaptativa</string>
+    <string name="ux_precision_integral_hint">Primera línea: f(x). Segunda: a b tolerancia (1e-12 a 1e-2). Simpson adaptativo, máximo 100.000 evaluaciones. Usa funciones suaves; el error estimado no es una cota certificada.</string>
+    <string name="ux_precision_roots">Buscar varias raíces</string>
+    <string name="ux_precision_roots_hint">Primera línea: f(x). Segunda: a b divisiones (16–4096). Busca ceros muestreados y cambios de signo, y comprueba el residuo. Puede omitir raíces tangentes o muy próximas.</string>
+    <string name="ux_precision_eigen">Autovalores y autovectores · Jacobi</string>
+    <string name="ux_precision_eigen_hint">Matriz real simétrica de 1×1 a 8×8, una fila por línea. Muestra autovectores y residuo normalizado. No admite matrices generales.</string>
+    <string name="ux_precision_converged">Criterio numérico alcanzado</string>
+    <string name="ux_precision_not_converged">No se alcanzó el criterio: resultado no validado</string>
+    <string name="ux_precision_evaluations">Evaluaciones</string>
+    <string name="ux_precision_no_roots">No se encontraron raíces verificadas en la búsqueda; podrían existir otras.</string>
 </resources>

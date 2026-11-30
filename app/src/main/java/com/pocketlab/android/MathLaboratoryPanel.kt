@@ -20,9 +20,9 @@ private fun fmt(v:Double)=String.format(Locale.ROOT,"%.8g",v)
 private fun words(s:String)=s.trim().split(Regex("\\s+"))
 private data class LabOutput(val text:String,val mesh:List<List<Double?>>?=null)
 @Composable internal fun MathLaboratoryPanel(){
-    val modes=listOf(R.string.ux_lab_poly,R.string.ux_lab_taylor,R.string.ux_lab_surface,R.string.ux_lab_ode,R.string.ux_lab_inverse,R.string.ux_lab_eigen,R.string.ux_lab_graphs,R.string.ux_lab_fourier,R.string.ux_lab_laplace,R.string.ux_lab_linear,R.string.ux_lab_truth,R.string.ux_lab_base,R.string.ux_lab_mc,R.string.ux_lab_symbolic,R.string.ux_lab_bool_expr,R.string.ux_lab_series)
-    val hints=listOf(R.string.ux_lab_poly_hint,R.string.ux_lab_taylor_hint,R.string.ux_lab_surface_hint,R.string.ux_lab_ode_hint,R.string.ux_lab_inverse_hint,R.string.ux_lab_eigen_hint,R.string.ux_lab_graph_hint,R.string.ux_lab_fourier_hint,R.string.ux_lab_laplace_hint,R.string.ux_lab_linear_hint,R.string.ux_lab_truth_hint,R.string.ux_lab_base_hint,R.string.ux_lab_mc_hint,R.string.ux_lab_symbolic_hint,R.string.ux_lab_bool_hint,R.string.ux_lab_series_hint)
-    val examples=listOf("1 0 3","1 0 3\n1 2","x^2-y^2\n-2 2 -2 2","y\n0 1 1 100","2 1\n1 2","2 1 2","KRUSKAL A 0\nA B 2\nB C 3\nA C 9","1 0 -1 0 1 0 -1 0","1\n1 20","3 2 10\n1 1 4\n1 0 2","2 8","FF 16 10","100000 42","D\nx*sin(x)","!(A^B)","exp(x)*sin(x)\n0 5")
+    val modes=listOf(R.string.ux_lab_poly,R.string.ux_lab_taylor,R.string.ux_lab_surface,R.string.ux_lab_ode,R.string.ux_lab_inverse,R.string.ux_lab_eigen,R.string.ux_lab_graphs,R.string.ux_lab_fourier,R.string.ux_lab_laplace,R.string.ux_lab_linear,R.string.ux_lab_truth,R.string.ux_lab_base,R.string.ux_lab_mc,R.string.ux_lab_symbolic,R.string.ux_lab_bool_expr,R.string.ux_lab_series,R.string.ux_precision_integral,R.string.ux_precision_roots,R.string.ux_precision_eigen)
+    val hints=listOf(R.string.ux_lab_poly_hint,R.string.ux_lab_taylor_hint,R.string.ux_lab_surface_hint,R.string.ux_lab_ode_hint,R.string.ux_lab_inverse_hint,R.string.ux_lab_eigen_hint,R.string.ux_lab_graph_hint,R.string.ux_lab_fourier_hint,R.string.ux_lab_laplace_hint,R.string.ux_lab_linear_hint,R.string.ux_lab_truth_hint,R.string.ux_lab_base_hint,R.string.ux_lab_mc_hint,R.string.ux_lab_symbolic_hint,R.string.ux_lab_bool_hint,R.string.ux_lab_series_hint,R.string.ux_precision_integral_hint,R.string.ux_precision_roots_hint,R.string.ux_precision_eigen_hint)
+    val examples=listOf("1 0 3","1 0 3\n1 2","x^2-y^2\n-2 2 -2 2","y\n0 1 1 100","2 1\n1 2","2 1 2","KRUSKAL A 0\nA B 2\nB C 3\nA C 9","1 0 -1 0 1 0 -1 0","1\n1 20","3 2 10\n1 1 4\n1 0 2","2 8","FF 16 10","100000 42","D\nx*sin(x)","!(A^B)","exp(x)*sin(x)\n0 5","sin(x)\n0 3.141592653589793 1e-8","x^3-x\n-2 2 1000","2 1 0\n1 2 0\n0 0 4")
     var mode by rememberSaveable{mutableIntStateOf(0)}
     var input by rememberSaveable{mutableStateOf(examples[0])}
     var expanded by remember{mutableStateOf(false)}
@@ -37,6 +37,10 @@ private data class LabOutput(val text:String,val mesh:List<List<Double?>>?=null)
     val derivative=stringResource(R.string.ux_math_derivative)
     val integral=stringResource(R.string.ux_math_integral)
     val estimate=stringResource(R.string.ux_math_error_est)
+    val converged=stringResource(R.string.ux_precision_converged)
+    val notConverged=stringResource(R.string.ux_precision_not_converged)
+    val evaluations=stringResource(R.string.ux_precision_evaluations)
+    val noRoots=stringResource(R.string.ux_precision_no_roots)
     Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(8.dp)){
         Box{
             OutlinedButton(enabled=!working,onClick={expanded=true},modifier=Modifier.fillMaxWidth()){Text(stringResource(modes[mode])+" ▾")}
@@ -75,6 +79,9 @@ private data class LabOutput(val text:String,val mesh:List<List<Double?>>?=null)
                         13->{require(lines.size==2&&lines[0].uppercase(Locale.ROOT) in listOf("D","I"));val integrate=lines[0].uppercase(Locale.ROOT)=="I";val r=if(integrate)AdvancedMath.symbolicIntegral(lines[1])else AdvancedMath.symbolicDerivative(lines[1]);LabOutput(r.expression+(if(integrate)" + C" else "")+"\n\n"+r.steps.joinToString("\n"))}
                         14->{val r=BooleanLogic.table(raw);LabOutput(r.variables.joinToString(" ")+" → F\n"+r.rows.joinToString("\n"){it.first.toList().joinToString(" ")+" → "+if(it.second)"1" else "0"})}
                         15->{require(lines.size==2);val v=words(lines[1]);require(v.size==2);val center=SymbolicPolynomial.Q.parse(v[0]);val coeff=AdvancedMath.exactTaylor(lines[0],center,v[1].toInt());LabOutput(coeff.mapIndexed{i,c->"f^($i)(a)/$i! = $c"}.joinToString("\n")+"\nP(x) = "+SymbolicPolynomial.P.of(coeff).text("(x-($center))"))}
+                        16->{require(lines.size==2);val v=row(1);require(v.size==3);val r=PrecisionMath.integrate(AdvancedMath.Expression.parse(lines[0]),v[0],v[1],v[2]);LabOutput((if(r.converged)converged else notConverged)+"\nI ≈ "+fmt(r.value)+"\n"+estimate+": "+fmt(r.estimatedError)+"\n"+evaluations+": "+r.evaluations)}
+                        17->{require(lines.size==2);val v=row(1);require(v.size==3&&v[2]%1.0==0.0&&v[2] in 16.0..4096.0);val r=PrecisionMath.roots(AdvancedMath.Expression.parse(lines[0]),v[0],v[1],v[2].toInt());LabOutput(if(r.isEmpty())noRoots else r.joinToString("\n"){"x ≈ "+fmt(it.x)+" · |f(x)| = "+fmt(it.residual)})}
+                        18->{val r=PrecisionMath.eigenSymmetric(lines.indices.map(::row));LabOutput((if(r.converged)converged else notConverged)+"\n"+r.values.joinToString("\n"){ "λ = "+fmt(it.value)+" · v = ("+it.vector.joinToString(", ",transform=::fmt)+")"}+"\n"+ "residual = "+fmt(r.residual)+" · n = "+r.rotations)}
                         else->error("operation")
                     }
                 }}catch(e:CancellationException){throw e}catch(e:Exception){error=true}finally{working=false}
