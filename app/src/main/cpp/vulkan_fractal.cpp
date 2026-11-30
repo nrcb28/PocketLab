@@ -16,9 +16,11 @@ struct Resources {
     VkDescriptorSetLayout layout{}; VkDescriptorPool descriptors{}; VkPipelineLayout pipelineLayout{};
     VkShaderModule shader{}; VkPipeline pipeline{}; VkCommandPool commands{}; VkFence fence{};
     void* mapped{};
+    bool submitted{};
     ~Resources(){
         if(device){
-            vkDeviceWaitIdle(device);
+            // Wait before releasing in-flight resources on exceptional/timeout paths only.
+            if(submitted)vkDeviceWaitIdle(device);
             if(mapped)vkUnmapMemory(device,memory);
             if(fence)vkDestroyFence(device,fence,nullptr);
             if(commands)vkDestroyCommandPool(device,commands,nullptr);
@@ -122,7 +124,10 @@ Java_com_pocketlab_android_VulkanFractal_nativeRender(JNIEnv* env,jobject,jintAr
         check(vkEndCommandBuffer(cmd));
         VkFenceCreateInfo fi{VK_STRUCTURE_TYPE_FENCE_CREATE_INFO};check(vkCreateFence(r.device,&fi,nullptr,&r.fence));
         VkSubmitInfo submit{VK_STRUCTURE_TYPE_SUBMIT_INFO};submit.commandBufferCount=1;submit.pCommandBuffers=&cmd;
-        check(vkQueueSubmit(queue,1,&submit,r.fence));check(vkWaitForFences(r.device,1,&r.fence,VK_TRUE,10000000000ULL));
+        check(vkQueueSubmit(queue,1,&submit,r.fence));
+        r.submitted=true;
+        check(vkWaitForFences(r.device,1,&r.fence,VK_TRUE,10000000000ULL));
+        r.submitted=false; // Successful fence proves this one-shot submission is complete.
         std::vector<jint> steps(n);std::memcpy(steps.data(),r.mapped,bytes);
         for(auto step:steps)if(step<0||step>iterations)return nullptr;
         auto out=env->NewIntArray(static_cast<jsize>(n));if(!out)return nullptr;
