@@ -1076,4 +1076,27 @@
     <string name="ux_practice_reset">Reset practice</string>
     <string name="ux_practice_open_calc">Open advanced calculator</string>
     <string name="ux_practice_open_lab">Open math laboratory</string>
+    <string name="ux_practice_limit">Limits</string>
+    <string name="ux_practice_taylor">Taylor coefficients</string>
+    <string name="ux_practice_system">Systems of equations</string>
+    <string name="ux_practice_graph">Functions and graphs</string>
+    <string name="ux_practice_series">Sequences and sums</string>
+    <string name="ux_practice_vector">Vectors</string>
+    <string name="ux_practice_exam">Exam mode</string>
+    <string name="ux_practice_mixed">All topics</string>
+    <string name="ux_practice_questions">Number of questions</string>
+    <string name="ux_practice_start_exam">Start exam</string>
+    <string name="ux_practice_finish_exam">Finish exam</string>
+    <string name="ux_practice_exam_progress">Question %1$d of %2$d</string>
+    <string name="ux_practice_exam_result">Score: %1$d / %2$d</string>
+    <string name="ux_practice_review">Review answers</string>
+    <string name="ux_practice_unanswered">Unanswered</string>
+    <string name="ux_practice_progress">Progress by topic</string>
+    <string name="ux_practice_no_progress">No results yet.</string>
+    <string name="ux_practice_clear_progress">Clear progress</string>
+    <string name="ux_practice_photo">Solve from a photo</string>
+    <string name="ux_practice_practice">Free practice</string>
+    <string name="ux_practice_exam_notice">Hints and solutions are hidden until the exam ends. Unanswered questions count as incorrect.</string>
+    <string name="ux_practice_reset_confirm">Clear all saved progress?</string>
+    <string name="ux_practice_coefficient">Coefficient</string>
 </resources>
