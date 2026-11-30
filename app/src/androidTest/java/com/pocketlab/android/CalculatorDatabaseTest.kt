@@ -22,6 +22,7 @@ class CalculatorDatabaseTest{
             dao.saveFormula(FormulaRecord(title="Area",expression="pi*x^2"))
             val f=dao.formulas().single()
             assertEquals("pi*x^2",f.expression)
+            dao.removeHistory(history.first().id);assertEquals(99,dao.history().size);assertEquals("100",dao.history().first().result)
             dao.clearHistory();assertTrue(dao.history().isEmpty());assertEquals(1,dao.formulas().size)
             dao.removeFormula(f.id);assertTrue(dao.formulas().isEmpty())
         }finally{db.close()}

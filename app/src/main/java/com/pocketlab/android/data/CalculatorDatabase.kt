@@ -13,12 +13,13 @@ interface CalculatorDao {
     @Insert suspend fun insertHistory(record:CalculationRecord)
     @Query("DELETE FROM calculations WHERE id NOT IN (SELECT id FROM calculations ORDER BY id DESC LIMIT 100)") suspend fun trimHistory()
     @Query("DELETE FROM calculations") suspend fun clearHistory()
-    @Transaction suspend fun record(row:CalculationRecord){insertHistory(row);trimHistory()}
+    @Query("DELETE FROM calculations WHERE id=:id") suspend fun removeHistory(id:Long)
+    @Transaction suspend fun record(row:CalculationRecord){require(row.expression.length in 1..240&&row.x.length<=80&&row.y.length<=80&&row.result.length in 1..12000);insertHistory(row);trimHistory()}
     @Query("SELECT * FROM formulas ORDER BY id DESC LIMIT 50") suspend fun formulas():List<FormulaRecord>
     @Query("SELECT COUNT(*) FROM formulas") suspend fun formulaCount():Int
     @Insert suspend fun insertFormula(record:FormulaRecord)
     @Query("DELETE FROM formulas WHERE id=:id") suspend fun removeFormula(id:Long)
-    @Transaction suspend fun saveFormula(row:FormulaRecord){require(formulaCount()<50);insertFormula(row)}
+    @Transaction suspend fun saveFormula(row:FormulaRecord){require(row.title.isNotBlank()&&row.title.length<=80&&row.expression.isNotBlank()&&row.expression.length<=240);require(formulaCount()<50);insertFormula(row)}
 }
 // Independent database leaves sensor-session schema and existing data untouched.
 @Database(entities=[CalculationRecord::class,FormulaRecord::class],version=1,exportSchema=false)

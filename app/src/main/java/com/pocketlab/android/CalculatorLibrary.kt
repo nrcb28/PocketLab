@@ -43,7 +43,9 @@ import kotlinx.coroutines.launch
     var expanded by remember{mutableStateOf(false)}
     var history by remember{mutableStateOf(emptyList<CalculationRecord>())}
     var formulas by remember{mutableStateOf(emptyList<FormulaRecord>())}
-    var title by remember{mutableStateOf("")}
+    var title by rememberSaveable{mutableStateOf("")}
+    var query by rememberSaveable{mutableStateOf("")}
+    var selectedHistory by remember{mutableStateOf<CalculationRecord?>(null)}
     var failed by remember{mutableStateOf(false)}
     var confirm by remember{mutableStateOf(false)}
     var busy by remember{mutableStateOf(false)}
@@ -65,24 +67,34 @@ import kotlinx.coroutines.launch
         val row=FormulaRecord(title=title.trim(),expression=expression)
         change{dao.saveFormula(row);title=""}
     }){Text(stringResource(R.string.ux_calc_save))}
-    formulas.take(50).forEach{row->
+    OutlinedTextField(query,{query=it.take(80);historyLimit=10},label={Text(stringResource(R.string.ux_calc_search))},singleLine=true,modifier=Modifier.fillMaxWidth())
+    val needle=query.trim()
+    val filteredFormulas=remember(formulas,needle){formulas.filter{it.title.contains(needle,true)||it.expression.contains(needle,true)}}
+    val filteredHistory=remember(history,needle){history.filter{it.expression.contains(needle,true)||it.result.contains(needle,true)}}
+    filteredFormulas.forEach{row->
         Row(Modifier.fillMaxWidth()){
             TextButton(enabled=enabled&&!busy,onClick={onRestore(row.expression,null,null)},modifier=Modifier.weight(1f)){Text(row.title+" · "+row.expression,maxLines=2)}
             TextButton(enabled=!busy,onClick={change{dao.removeFormula(row.id)}}){Text("×")}
         }
     }
-    Text(stringResource(R.string.ux_math_history)+" ("+history.size+")",style=MaterialTheme.typography.titleMedium)
-    history.take(historyLimit).forEach{row->
+    Text(stringResource(R.string.ux_math_history)+" ("+filteredHistory.size+"/"+history.size+")",style=MaterialTheme.typography.titleMedium)
+    filteredHistory.take(historyLimit).forEach{row->key(row.id){
         OutlinedCard(Modifier.fillMaxWidth()){
             Column(Modifier.padding(8.dp)){
                 Text(row.result,maxLines=4)
                 TextButton(enabled=enabled&&!busy,onClick={onRestore(row.expression,row.x,row.y)}){Text(stringResource(R.string.ux_calc_restore))}
-                ShareCalculation(row.result)
+                TextButton(onClick={selectedHistory=row}){Text(stringResource(R.string.ux_calc_details))}
             }
         }
-    }
-    if(history.size>historyLimit)TextButton(onClick={historyLimit=(historyLimit+10).coerceAtMost(100)}){Text("+ 10")}
+    }}
+    if(filteredHistory.size>historyLimit)TextButton(onClick={historyLimit=(historyLimit+10).coerceAtMost(100)}){Text("+ 10")}
     TextButton(enabled=!busy&&history.isNotEmpty(),onClick={confirm=true}){Text(stringResource(R.string.ux_math_clear))}
+    selectedHistory?.let{row->
+        AlertDialog(onDismissRequest={selectedHistory=null},title={Text(row.expression)},text={Column{
+            Text(row.result,maxLines=16)
+            ShareCalculation(row.result)
+        }},confirmButton={TextButton(enabled=!busy,onClick={selectedHistory=null;change{dao.removeHistory(row.id)}}){Text(stringResource(R.string.ux_calc_delete_entry))}},dismissButton={TextButton(onClick={selectedHistory=null}){Text(stringResource(R.string.cancel))}})
+    }
     if(confirm)AlertDialog(onDismissRequest={confirm=false},title={Text(stringResource(R.string.ux_math_clear))},confirmButton={TextButton(onClick={confirm=false;change{dao.clearHistory()}}){Text(stringResource(R.string.ux_math_clear))}},dismissButton={TextButton(onClick={confirm=false}){Text(stringResource(R.string.cancel))}})
     if(failed)Text(stringResource(R.string.ux_calc_storage_error),color=MaterialTheme.colorScheme.error)
 }

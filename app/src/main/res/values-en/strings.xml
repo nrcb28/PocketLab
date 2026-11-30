@@ -963,4 +963,7 @@
     <string name="ux_calc_storage_error">Could not save or read local history.</string>
     <string name="ux_calc_steps">Symbolic solution steps</string>
     <string name="ux_calc_export">Export TXT</string>
+    <string name="ux_calc_search">Search calculations and formulas</string>
+    <string name="ux_calc_details">Calculation details</string>
+    <string name="ux_calc_delete_entry">Delete calculation</string>
 </resources>
