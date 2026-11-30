@@ -1,0 +1,24 @@
+name: Experimental Vulkan compute
+on:
+  pull_request:
+    paths:
+      - 'app/src/main/cpp/prototypes/vulkan_*'
+      - '.github/workflows/vulkan-prototype.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  software-vulkan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y libvulkan-dev mesa-vulkan-drivers glslang-tools
+      - name: Compile FP64 shader and test software compute
+        run: |
+          glslangValidator -V app/src/main/cpp/prototypes/vulkan_vector.comp -o /tmp/pocketlab-vector.spv
+          spirv-val /tmp/pocketlab-vector.spv
+          g++ -std=c++17 -O2 -Wall -Wextra -Wno-missing-field-initializers app/src/main/cpp/prototypes/vulkan_test.cpp -lvulkan -o /tmp/pocketlab-vulkan
+          ICD="$(find /usr/share/vulkan/icd.d -name 'lvp_icd*.json' -print -quit)"
+          test -f "$ICD"
+          VK_ICD_FILENAMES="$ICD" /tmp/pocketlab-vulkan /tmp/pocketlab-vector.spv
