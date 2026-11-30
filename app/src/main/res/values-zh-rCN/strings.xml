@@ -1077,4 +1077,27 @@
     <string name="ux_practice_reset">重置练习</string>
     <string name="ux_practice_open_calc">打开高级计算器</string>
     <string name="ux_practice_open_lab">打开数学实验室</string>
+    <string name="ux_practice_limit">极限</string>
+    <string name="ux_practice_taylor">泰勒系数</string>
+    <string name="ux_practice_system">方程组</string>
+    <string name="ux_practice_graph">函数和图像</string>
+    <string name="ux_practice_series">数列和求和</string>
+    <string name="ux_practice_vector">向量</string>
+    <string name="ux_practice_exam">考试模式</string>
+    <string name="ux_practice_mixed">全部主题</string>
+    <string name="ux_practice_questions">题目数量</string>
+    <string name="ux_practice_start_exam">开始考试</string>
+    <string name="ux_practice_finish_exam">结束考试</string>
+    <string name="ux_practice_exam_progress">第 %1$d / %2$d 题</string>
+    <string name="ux_practice_exam_result">得分：%1$d / %2$d</string>
+    <string name="ux_practice_review">查看答案</string>
+    <string name="ux_practice_unanswered">未作答</string>
+    <string name="ux_practice_progress">按主题查看进度</string>
+    <string name="ux_practice_no_progress">暂无结果。</string>
+    <string name="ux_practice_clear_progress">清除进度</string>
+    <string name="ux_practice_photo">拍照解题</string>
+    <string name="ux_practice_practice">自由练习</string>
+    <string name="ux_practice_exam_notice">考试结束前隐藏提示和解答。未作答计为错误。</string>
+    <string name="ux_practice_reset_confirm">清除所有已保存进度？</string>
+    <string name="ux_practice_coefficient">系数</string>
 </resources>
