@@ -1,0 +1,5 @@
+# Advanced mathematical systems
+Dense tensors: 1–6 axes, maximum 65536 elements, immutable shared reshape storage, defensive copies, checked dimensions before multiplication, row-major permutation, axis sum, addition and last/first-axis contraction limited to 16 million multiply-adds. Compensated sums; no sparse/GPU claim. Input text is additionally bounded by the existing laboratory editor.
+Coupled ODE: bounded classical RK4 API for up to eight real variables, UI supports two autonomous variables only; coarse/fine difference is not a certified error estimate or a stiff solver. Checks cancellation each derivative call.
+Symbolic integration: affine powers, reciprocal affine functions, hyperbolic functions and arctangent on domains where the real primitive exists. Not general integration. Unit tests use analytic references and numerical derivative checks.
+Pending: full LaTeX, structured visual equation editor, inverse transforms, spectral complex matrices, arbitrary precision transcendental functions, ordinary graph PNG, native fractals and Vulkan rendering. No physical validation or performance measurements.

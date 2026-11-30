@@ -227,8 +227,18 @@ object AdvancedMath {
                 is Binary->when(n.op){
                     '+','-'->combine(n.op,integrate(n.a),integrate(n.b))
                     '*'->when{n.a.constant()->combine('*',n.a.render(),integrate(n.b));n.b.constant()->combine('*',n.b.render(),integrate(n.a));else->error("unsupported integral")}
-                    '/'->when{n.b.constant()->{require(n.b.eval(0.0).real()!=0.0);combine('/',integrate(n.a),n.b.render())};n.a.constant()&&isX(n.b)->combine('*',n.a.render(),"ln(abs(x))");else->error("unsupported integral")}
-                    '^'->{require(isX(n.a));val p=n.b.literal()?:error("power");require(p.isFinite());if(p== -1.0)"ln(abs(x))" else "(x^("+(p+1)+")/("+(p+1)+"))"}
+                    '/'->when{n.b.constant()->{require(n.b.eval(0.0).real()!=0.0);combine('/',integrate(n.a),n.b.render())};n.a.constant()&&affine(n.b)?.first?.let{it.isFinite()&&it!=0.0}==true->{
+                        val slope=requireNotNull(affine(n.b)).first
+                        combine('/',combine('*',n.a.render(),"ln(abs("+n.b.render()+"))"),slope.toString())
+                    };else->error("unsupported integral")}
+                    '^'->{
+                        val slope=affine(n.a)?.first?:throw IllegalArgumentException("non-affine power")
+                        require(slope.isFinite()&&slope!=0.0)
+                        val p=n.b.literal()?:error("power");require(p.isFinite()&&abs(p)<=1e6)
+                        val arg=n.a.render()
+                        val primitive=if(p== -1.0)"ln(abs($arg))" else "(($arg)^("+(p+1)+")/("+(p+1)+"))"
+                        combine('/',primitive,slope.toString())
+                    }
                     else->error("operator")
                 }
                 is Call->{
@@ -236,7 +246,7 @@ object AdvancedMath {
                     require(slope.isFinite()&&slope!=0.0)
                     val a=n.a.render()
                     val primitive=when(n.name){
-                        "sin"->"(-cos($a))";"cos"->"sin($a)";"exp"->"exp($a)";"ln"->"($a*ln($a)-$a)";"log"->"(($a*ln($a)-$a)/ln(10))";"sqrt"->"(2*($a)^1.5/3)";"tan"->"(-ln(abs(cos($a))))";else->error("unsupported integral")
+                        "sin"->"(-cos($a))";"cos"->"sin($a)";"exp"->"exp($a)";"ln"->"($a*ln($a)-$a)";"log"->"(($a*ln($a)-$a)/ln(10))";"sqrt"->"(2*($a)^1.5/3)";"tan"->"(-ln(abs(cos($a))))";"sinh"->"cosh($a)";"cosh"->"sinh($a)";"tanh"->"ln(cosh($a))";"atan"->"($a*atan($a)-ln(1+($a)^2)/2)";else->error("unsupported integral")
                     }
                     combine('/',primitive,if(slope==1.0)"1" else slope.toString())
                 }

@@ -981,4 +981,8 @@
     <string name="ux_new_z_finite_hint">Complex z in first row; then one complex sample per row. Finite sequence.</string>
     <string name="ux_new_partial">Symbolic partial derivatives</string>
     <string name="ux_new_partial_hint">Expression in x and y; partial derivatives and steps for supported functions.</string>
+    <string name="ux_system_tensor">Multidimensional tensors</string>
+    <string name="ux_system_tensor_hint">CONTRACT or ADD, shape A, values A, shape B, values B. Also SUM (axis), PERMUTE (order) and RESHAPE (new shape): fourth row. Zero-based indices.</string>
+    <string name="ux_system_odesystem">Coupled differential systems</string>
+    <string name="ux_system_odesystem_hint">Two autonomous expressions dx/dt and dy/dt in x and y; third row start t, end t, steps; fourth row initial x, y. RK4 with step comparison.</string>
 </resources>
