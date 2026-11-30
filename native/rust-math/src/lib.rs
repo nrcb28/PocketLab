@@ -248,6 +248,23 @@ pub mod linalg {
         #[test] fn pivot_and_scale() { for scale in [1e-100,1.,1e100] { let mut a=[0.,scale,scale,scale]; let mut b=[scale,scale]; solve(&mut a,&mut b,2).unwrap(); assert!(b[0].abs()<1e-12); assert!((b[1]-1.).abs()<1e-12); } }
         #[test] fn singular_and_invalid() { assert_eq!(solve(&mut [1.,2.,2.,4.],&mut [1.,2.],2),Err(Error::Singular)); assert_eq!(solve(&mut [1.,1.,1.,1.+1e-14],&mut [1.,2.],2),Err(Error::Singular)); assert_eq!(multiply(&[f64::NAN],&[1.],&mut [0.],1,1,1),Err(Error::Invalid)); assert_eq!(multiply(&[],&[],&mut [],129,1,1),Err(Error::Invalid)); }
         #[test] fn max_dimension_identity() { let n=MAX_DIM; let mut a=vec![0.;n*n]; for i in 0..n {a[i*n+i]=1.;} let b:Vec<f64>=(0..n*n).map(|i|(i%17) as f64).collect(); let mut out=vec![0.;n*n]; multiply(&a,&b,&mut out,n,n,n).unwrap(); assert_eq!(out,b); let mut rhs:Vec<f64>=(0..n).map(|i|i as f64).collect(); let expected=rhs.clone(); solve(&mut a,&mut rhs,n).unwrap(); assert_eq!(rhs,expected); }
+        #[test] fn randomized_tile_and_fft_properties(){
+            let mut state=0x5eed_u64;
+            let mut next=||{state=state.wrapping_mul(6364136223846793005).wrapping_add(1);(state>>32) as u32};
+            for _ in 0..256 {
+                let m=1+(next() as usize%19);let k=1+(next() as usize%65);let n=1+(next() as usize%67);
+                let a:Vec<f64>=(0..m*k).map(|_|(next()%101) as f64/8.-6.).collect();
+                let b:Vec<f64>=(0..k*n).map(|_|(next()%101) as f64/8.-6.).collect();
+                let mut out=vec![0.;m*n];multiply(&a,&b,&mut out,m,k,n).unwrap();
+                for i in 0..m{for j in 0..n{assert_eq!(out[i*n+j],(0..k).fold(0.,|s,p|s+a[i*k+p]*b[p*n+j]));}}
+                let len=1usize<<(1+next()%10);
+                let mut re:Vec<f64>=(0..len).map(|_|(next()%101) as f64/8.-6.).collect();
+                let orig=re.clone();let mut im=vec![0.;len];
+                assert!(super::super::fft(&mut re,&mut im,false));
+                assert!(super::super::fft(&mut re,&mut im,true));
+                for i in 0..len{assert!((re[i]-orig[i]).abs()<1e-9&&im[i].abs()<1e-9);}
+            }
+        }
         #[test] fn ffi_lengths_and_partial_overlap(){
             let mut a=[1.,2.,3.,4.,5.,6.,7.,8.];
             let mut out=[91.;4];
