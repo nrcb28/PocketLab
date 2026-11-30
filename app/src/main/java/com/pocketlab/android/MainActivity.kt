@@ -83,7 +83,9 @@ class MainActivity:ComponentActivity(){
             MaterialTheme(colorScheme=if(dark)darkScheme else lightScheme){PocketLab(model,theme){next->theme=next;getSharedPreferences("appearance",Context.MODE_PRIVATE).edit().putString("theme",next).apply()}}
         }
     }
-    override fun onStart(){super.onStart();if(::model.isInitialized)model.onForeground()}
+    override fun onStart(){super.onStart();NativeMemoryMonitor.refresh(this);if(::model.isInitialized)model.onForeground()}
+    override fun onTrimMemory(level:Int){super.onTrimMemory(level);if(level>=10)NativeMemoryMonitor.pressure(true)}
+    override fun onLowMemory(){super.onLowMemory();NativeMemoryMonitor.pressure(true)}
     override fun onStop(){
         super.onStop()
         if(!isChangingConfigurations && ::model.isInitialized) model.onBackground()

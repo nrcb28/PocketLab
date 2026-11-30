@@ -87,10 +87,20 @@ pub mod linalg {
             return Err(Error::Invalid);
         }
         out.fill(0.0);
-        for i in 0..m {
-            let dst=&mut out[i*n..(i+1)*n];
-            for p in 0..k {
-                axpy(dst,&b[p*n..(p+1)*n],a[i*k+p]);
+        // 16x32x32 tiles bound the hot A/B/C working set to about 16 KiB.
+        // p still increases monotonically for each output, preserving summation order.
+        const ROW:usize=16;const INNER:usize=32;const COL:usize=32;
+        for ib in (0..m).step_by(ROW) {
+            for pb in (0..k).step_by(INNER) {
+                for jb in (0..n).step_by(COL) {
+                    let end=(jb+COL).min(n);
+                    for i in ib..(ib+ROW).min(m) {
+                        let dst=&mut out[i*n+jb..i*n+end];
+                        for p in pb..(pb+INNER).min(k) {
+                            axpy(dst,&b[p*n+jb..p*n+end],a[i*k+p]);
+                        }
+                    }
+                }
             }
         }
         if out.iter().all(|x|x.is_finite()) { Ok(()) } else { Err(Error::NonFinite) }

@@ -17,7 +17,7 @@ internal object MathDeviceCapabilities {
     fun snapshot(context:Context):MathExecutionPolicy.Device {
         val power=context.getSystemService(PowerManager::class.java)
         val thermal=runCatching{power?.currentThermalStatus}.getOrNull()?.takeIf{it in 0..6}
-        val saver=runCatching{power?.isPowerSaveMode?:true}.getOrDefault(true)
+        val saver=runCatching{power?.isPowerSaveMode?:true}.getOrDefault(true)||NativeMemoryMonitor.refresh(context)
         return MathExecutionPolicy.Device(BuildConfig.NATIVE_MATH_INCLUDED,BuildConfig.RUST_MATH_INCLUDED,
             thermal,saver,Runtime.getRuntime().availableProcessors().coerceAtLeast(1))
     }
