@@ -29,9 +29,9 @@ pub fn fft(re:&mut [f64],im:&mut [f64],inverse:bool)->bool {
 }
 // Checked metadata cannot establish pointer provenance or actual allocation size.
 // The FFI caller remains responsible for allocation validity and exclusive writable access.
-fn checked_range(p:*const f64,n:usize)->Option<(usize,usize)> {
+fn checked_range<T>(p:*const T,n:usize)->Option<(usize,usize)> {
     if p.is_null() || n==0 || !p.is_aligned() { return None; }
-    let bytes=n.checked_mul(std::mem::size_of::<f64>())?;
+    let bytes=n.checked_mul(std::mem::size_of::<T>())?;
     if bytes>isize::MAX as usize { return None; }
     let start=p.addr();
     Some((start,start.checked_add(bytes)?))
@@ -347,5 +347,67 @@ pub mod linalg {
             assert_eq!(out,[7.,10.,15.,22.]);
         }
         #[test] fn ffi_guards() { let mut a=[1.,2.,3.,4.]; let p=a.as_mut_ptr(); assert_eq!(unsafe{pocketlab_rust_solve(p,4,p,2,2)},1); assert_eq!(unsafe{pocketlab_rust_matmul(p,4,p,4,p,4,2,2,2)},1); assert_eq!(unsafe{pocketlab_rust_solve(std::ptr::null_mut(),4,p,2,2)},1); }
+    }
+}
+
+pub mod sparse {
+    /// Canonical CSR SpMV. No heap allocation, no unchecked indexing.
+    pub fn multiply(offsets:&[i32],indices:&[i32],values:&[f64],x:&[f64],out:&mut [f64])->bool{
+        let rows=out.len();let cols=x.len();let nnz=values.len();
+        if !(1..=1_000_000).contains(&rows)||!(1..=1_000_000).contains(&cols)||nnz>1_000_000||
+            offsets.len()!=rows+1||indices.len()!=nnz||offsets[0]!=0||offsets[rows]!=nnz as i32||
+            values.iter().chain(x).any(|v|!v.is_finite()||v.abs()>1e100){return false}
+        // Validate all structure before any writes.
+        for r in 0..rows{
+            let lo=offsets[r];let hi=offsets[r+1];
+            if lo<0||hi<lo||hi as usize>nnz{return false}
+            let row=&indices[lo as usize..hi as usize];
+            if row.iter().any(|&j|j<0||j as usize>=cols)||row.windows(2).any(|w|w[0]>=w[1]){return false}
+        }
+        for r in 0..rows{
+            let mut sum=0.;let mut c=0.;
+            for i in offsets[r] as usize..offsets[r+1] as usize{
+                let v=values[i]*x[indices[i] as usize]-c;let t=sum+v;c=(t-sum)-v;sum=t;
+            }
+            if !sum.is_finite(){return false}
+            out[r]=sum;
+        }
+        true
+    }
+}
+/// # Safety
+/// Caller owns valid initialized buffers for all counts and exclusive output.
+#[no_mangle]
+pub unsafe extern "C" fn pocketlab_rust_csr(offsets:*const i32,ol:usize,indices:*const i32,il:usize,values:*const f64,vl:usize,x:*const f64,xl:usize,out:*mut f64,yl:usize)->i32{
+    if !(1..=1_000_000).contains(&yl)||!(1..=1_000_000).contains(&xl)||ol!=yl+1||il!=vl||vl>1_000_000{return 1}
+    let (Some(a),Some(b),Some(c))=(checked_range(offsets,ol),checked_range(x,xl),checked_range(out,yl))else{return 1};
+    if overlaps(a,c)||overlaps(b,c){return 1}
+    let (idx,val)=if vl==0{(&[][..],&[][..])}else{
+        let (Some(d),Some(e))=(checked_range(indices,il),checked_range(values,vl))else{return 1};
+        if overlaps(d,c)||overlaps(e,c){return 1}
+        (unsafe{std::slice::from_raw_parts(indices,il)},unsafe{std::slice::from_raw_parts(values,vl)})
+    };
+    let offsets=unsafe{std::slice::from_raw_parts(offsets,ol)};
+    let x=unsafe{std::slice::from_raw_parts(x,xl)};
+    let out=unsafe{std::slice::from_raw_parts_mut(out,yl)};
+    if sparse::multiply(offsets,idx,val,x,out){0}else{2}
+}
+#[cfg(test)]
+mod sparse_tests{
+    use super::*;
+    #[test]fn ffi_csr_valid_and_malformed(){
+        let o=[0,1,3];let i=[0,0,1];let a=[2.,3.,4.];let x=[5.,6.];let mut y=[0.;2];
+        assert_eq!(unsafe{pocketlab_rust_csr(o.as_ptr(),3,i.as_ptr(),3,a.as_ptr(),3,x.as_ptr(),2,y.as_mut_ptr(),2)},0);
+        assert_eq!(y,[10.,39.]);
+        let bad=[0,4,3];
+        assert_eq!(unsafe{pocketlab_rust_csr(bad.as_ptr(),3,i.as_ptr(),3,a.as_ptr(),3,x.as_ptr(),2,y.as_mut_ptr(),2)},2);
+        assert_eq!(y,[10.,39.]);
+        assert_eq!(unsafe{pocketlab_rust_csr(o.as_ptr(),2,i.as_ptr(),3,a.as_ptr(),3,x.as_ptr(),2,y.as_mut_ptr(),2)},1);
+    }
+    #[test]fn large_csr(){
+        let n=100_000;let offsets:Vec<i32>=(0..=n).map(|i|i as i32).collect();
+        let indices:Vec<i32>=(0..n).map(|i|i as i32).collect();
+        let a=vec![2.;n];let x=vec![3.;n];let mut y=vec![0.;n];
+        assert!(sparse::multiply(&offsets,&indices,&a,&x,&mut y));assert!(y.iter().all(|v|*v==6.));
     }
 }

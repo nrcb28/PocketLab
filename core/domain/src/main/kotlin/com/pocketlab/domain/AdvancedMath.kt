@@ -92,13 +92,13 @@ object AdvancedMath {
     private class Parser(source:String){
         private val s=source.replace('−','-').replace('×','*').replace('÷','/').replace("π","pi").lowercase(java.util.Locale.ROOT)
         private var p=0;private var nodes=0
-        init{require(s.length in 1..240)}
+        init{require(s.length in 1..4096)}
         fun parse():Node{val n=expr(0);skip();require(p==s.length);return n}
         private fun skip(){while(p<s.length&&s[p].isWhitespace())p++}
         private fun take(c:Char):Boolean{skip();if(p<s.length&&s[p]==c){p++;return true};return false}
-        private fun add(n:Node):Node{require(++nodes<=160);return n}
+        private fun add(n:Node):Node{require(++nodes<=1024);return n}
         private fun expr(depth:Int):Node{
-            require(depth<=32);var n=product(depth+1)
+            require(depth<=96);var n=product(depth+1)
             while(true)n=when{take('+')->add(Binary('+',n,product(depth+1)));take('-')->add(Binary('-',n,product(depth+1)));else->return n}
         }
         private fun product(depth:Int):Node{
@@ -114,7 +114,7 @@ object AdvancedMath {
             skip();return p<s.length&&(s[p]=='('||s[p] in 'a'..'z')
         }
         private fun unary(depth:Int):Node{
-            require(depth<=64)
+            require(depth<=128)
             if(take('+'))return unary(depth+1)
             if(take('-'))return add(Neg(unary(depth+1)))
             val n=atom(depth+1)

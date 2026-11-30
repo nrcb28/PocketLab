@@ -8,7 +8,7 @@ object SpectralMath {
     data class Svd(val singularValues:DoubleArray,val u:List<DoubleArray>,val v:List<DoubleArray>,val converged:Boolean,val sweeps:Int,val relativeResidual:Double)
     fun svd(rows:List<List<Double>>,maxSweeps:Int=60,check:()->Unit={}):Svd{
         val m=rows.size;val n=rows.firstOrNull()?.size?:0
-        require(m in 1..128&&n in 1..32&&m>=n&&maxSweeps in 1..100)
+        require(m in 1..8192&&n in 1..512&&m>=n&&maxSweeps in 1..100&&m.toLong()*n<=1048576L&&m.toLong()*n*n<=300000000L)
         require(rows.all{it.size==n&&it.all{v->v.isFinite()&&abs(v)<=1e100}})
         val scale=rows.maxOf{r->r.maxOf{abs(it)}}.let{if(it==0.0)1.0 else it}
         val a=Array(n){j->DoubleArray(m){i->rows[i][j]/scale}}
@@ -22,9 +22,11 @@ object SpectralMath {
             for(i in x.indices){val l=x[i];val r=y[i];x[i]=c*l-s*r;y[i]=s*l+c*r}
         }
         var done=false;var sweeps=0
-        for(k in 0 until maxSweeps){
+        val sweepBudget=minOf(maxSweeps,(300000000L/(m.toLong()*n*n)).toInt().coerceAtLeast(1))
+        for(k in 0 until sweepBudget){
             check();var changed=false
             for(p in 0 until n)for(q in p+1 until n){
+                if(q%16==0)check()
                 val aa=dot(a[p],a[p]);val bb=dot(a[q],a[q]);val ab=dot(a[p],a[q])
                 if(aa==0.0||bb==0.0||abs(ab)<=1e-13*sqrt(aa)*sqrt(bb))continue
                 val tau=(bb-aa)/(2*ab)

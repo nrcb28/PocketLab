@@ -8,7 +8,7 @@ class SparseMatrix private constructor(val rows:Int,val cols:Int,private val off
     val nonzeros:Int get()=data.size
     companion object{
         fun fromEntries(rows:Int,cols:Int,entries:List<Entry>):SparseMatrix{
-            require(rows in 1..4096&&cols in 1..4096&&entries.size<=65536)
+            require(rows in 1..1000000&&cols in 1..1000000&&entries.size<=1000000)
             require(entries.all{it.row in 0 until rows&&it.col in 0 until cols&&it.value.isFinite()&&abs(it.value)<=1e100})
             val sorted=entries.sortedWith(compareBy<Entry>{it.row}.thenBy{it.col})
             val offsets=IntArray(rows+1);val indices=IntArray(sorted.size);val data=DoubleArray(sorted.size)
@@ -46,6 +46,9 @@ class SparseMatrix private constructor(val rows:Int,val cols:Int,private val off
         }
         return SparseMatrix(cols,rows,start,outIndex,out)
     }
+    data class Csr(val offsets:IntArray,val indices:IntArray,val values:DoubleArray)
+    fun csr()=Csr(offsets.copyOf(),indices.copyOf(),data.copyOf())
+    fun diagonal():DoubleArray{require(rows==cols);return DoubleArray(rows){r->var v=0.0;for(i in offsets[r] until offsets[r+1])if(indices[i]==r){v=data[i];break};v}}
     fun entries():List<Entry> = buildList{
         for(r in 0 until rows)for(i in offsets[r] until offsets[r+1])add(Entry(r,this@SparseMatrix.indices[i],data[i]))
     }

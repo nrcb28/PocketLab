@@ -22,3 +22,7 @@ jobs:
           ICD="$(find /usr/share/vulkan/icd.d -name 'lvp_icd*.json' -print -quit)"
           test -f "$ICD"
           VK_ICD_FILENAMES="$ICD" /tmp/pocketlab-vulkan /tmp/pocketlab-vector.spv
+          glslangValidator -V app/src/main/cpp/prototypes/vulkan_fractal.comp -o /tmp/pocketlab-fractal.spv
+          spirv-val /tmp/pocketlab-fractal.spv
+          g++ -std=c++17 -O2 -ffp-contract=off -Wall -Wextra -Wno-missing-field-initializers app/src/main/cpp/prototypes/vulkan_fractal_test.cpp -lvulkan -o /tmp/pocketlab-vulkan-fractal
+          VK_ICD_FILENAMES="$ICD" /tmp/pocketlab-vulkan-fractal /tmp/pocketlab-fractal.spv
