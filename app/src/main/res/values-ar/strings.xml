@@ -888,7 +888,7 @@
     <string name="ux_kernel_poly_fit">Polynomial regression</string>
     <string name="ux_kernel_poly_fit_hint">First line: degree 0–8. Remaining lines: x y pairs. QR fit with normalized variable z=(x-center)/scale; 2–512 observations.</string>
     <string name="ux_kernel_fft">FFT and inverse</string>
-    <string name="ux_kernel_fft_hint">First line FFT or IFFT. Remaining lines: one real sample or real imaginary pair per line. Power-of-two length up to 16384; text editor may limit size. Unnormalized complex FFT; IFFT divides by N.</string>
+    <string name="ux_kernel_fft_hint">First line FFT or IFFT. Remaining lines: one real sample or real imaginary pair per line. Power-of-two length up to 16384; text editor may limit size. Unnormalized complex FFT; IFFT divides by N. Optional: FFT RUST, FFT CPP or FFT KOTLIN; if unavailable, the actual backend is shown.</string>
     <string name="ux_kernel_conv">Linear convolution</string>
     <string name="ux_kernel_conv_hint">Two lines of space-separated real samples. Up to 4096 per signal within editor limits. Zero-padded FFT; approximate result.</string>
     <string name="ux_kernel_gradient">Gradient and partial derivatives</string>
@@ -927,4 +927,5 @@
     <string name="ux_bench_pass">Parity passed</string>
     <string name="ux_bench_fail">Parity failed</string>
     <string name="ux_bench_batch">Parallel batch: operations / workers · time</string>
+    <string name="ux_kernel_rust_backend">FFT backend: native Rust (JNI)</string>
 </resources>

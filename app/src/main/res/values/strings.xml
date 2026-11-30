@@ -887,7 +887,7 @@
     <string name="ux_kernel_poly_fit">Regresión polinómica</string>
     <string name="ux_kernel_poly_fit_hint">Primera línea: grado 0–8. Resto: pares x y. Ajuste QR con variable normalizada z=(x-centro)/escala; 2–512 observaciones.</string>
     <string name="ux_kernel_fft">FFT e inversa</string>
-    <string name="ux_kernel_fft_hint">Primera línea FFT o IFFT. Resto: una muestra real o un par real imaginario por línea. Longitud potencia de dos, máximo 16384; el editor de texto puede limitar el tamaño. Salida compleja sin normalizar en FFT; IFFT divide por N.</string>
+    <string name="ux_kernel_fft_hint">Primera línea FFT o IFFT. Resto: una muestra real o un par real imaginario por línea. Longitud potencia de dos, máximo 16384; el editor de texto puede limitar el tamaño. Salida compleja sin normalizar en FFT; IFFT divide por N. Opcionalmente: FFT RUST, FFT CPP o FFT KOTLIN; si el motor no está disponible se indica el motor realmente utilizado.</string>
     <string name="ux_kernel_conv">Convolución lineal</string>
     <string name="ux_kernel_conv_hint">Dos líneas de muestras reales separadas por espacios. Hasta 4096 por señal dentro del límite del editor. FFT con relleno de ceros; resultado aproximado.</string>
     <string name="ux_kernel_gradient">Gradiente y derivadas parciales</string>
@@ -926,4 +926,5 @@
     <string name="ux_bench_pass">Paridad correcta</string>
     <string name="ux_bench_fail">Paridad no validada</string>
     <string name="ux_bench_batch">Lote paralelo: operaciones / trabajadores · tiempo</string>
+    <string name="ux_kernel_rust_backend">Motor FFT: Rust nativo (JNI)</string>
 </resources>

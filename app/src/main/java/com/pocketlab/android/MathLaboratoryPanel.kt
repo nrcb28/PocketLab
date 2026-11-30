@@ -53,6 +53,7 @@ private data class LabOutput(val text:String,val mesh:List<List<Double?>>?=null,
     val domainWarning=stringResource(R.string.ux_opt_domain)
     val statuses=Simplex.Status.entries.map{stringResource(when(it){Simplex.Status.OPTIMAL->R.string.ux_opt_optimal;Simplex.Status.UNBOUNDED->R.string.ux_opt_unbounded;Simplex.Status.ITERATION_LIMIT->R.string.ux_precision_not_converged;Simplex.Status.NUMERICAL_FAILURE->R.string.ux_precision_not_converged})}
     val nativeBackend=stringResource(R.string.ux_kernel_native_backend)
+    val rustBackend=stringResource(R.string.ux_kernel_rust_backend)
     val managedBackend=stringResource(R.string.ux_kernel_managed_backend)
     Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(8.dp)){
         Box{
@@ -103,7 +104,21 @@ private data class LabOutput(val text:String,val mesh:List<List<Double?>>?=null,
                         24->{val a=lines.indices.map(::row);require(a.all{it.size>=2});val r=DenseMath.leastSquares(a.map{it.dropLast(1)},a.map{it.last()});LabOutput(r.coefficients.mapIndexed{i,v->"x"+(i+1)+" = "+fmt(v)}.joinToString("\n")+"\nRMS = "+fmt(r.residualRms))}
                         25->{val r=SingularValues.decompose(lines.indices.map(::row));LabOutput((if(r.converged)converged else notConverged)+"\n"+r.components.joinToString("\n"){"σ = "+fmt(it.sigma)+"\nu = "+(it.left?.joinToString(" ",transform=::fmt)?:"—")+"\nv = "+it.right.joinToString(" ",transform=::fmt)}+"\nresidual = "+fmt(r.relativeResidual))}
                         26->{require(lines.size>=3);val degree=lines[0].trim().toInt();val points=lines.drop(1).map{val v=words(it).map(String::toDouble);require(v.size==2);v[0] to v[1]};val r=DenseMath.polynomialFit(points,degree);LabOutput("z = (x - "+fmt(r.center)+") / "+fmt(r.scale)+"\n"+r.coefficients.mapIndexed{i,v->"c"+i+" = "+fmt(v)}.joinToString("\n")+"\nRMS = "+fmt(r.residualRms))}
-                        27->{require(lines.size>=3&&lines[0].trim().uppercase(Locale.ROOT) in listOf("FFT","IFFT"));val a=lines.drop(1).map{words(it).map(String::toDouble).also{v->require(v.size in 1..2)}};val run=NativeFft.transform(DoubleArray(a.size){a[it][0]},DoubleArray(a.size){a[it].getOrElse(1){0.0}},lines[0].trim().uppercase(Locale.ROOT)=="IFFT");val r=run.values;LabOutput((if(run.native)nativeBackend else managedBackend)+"\n"+(0 until minOf(r.re.size,512)).joinToString("\n"){i->"k="+i+" · Re="+fmt(r.re[i])+" · Im="+fmt(r.im[i])}+(if(r.re.size>512)"\n"+outputTruncated else ""))}
+                        27->{
+                            require(lines.size>=3)
+                            val options=words(lines[0].uppercase(Locale.ROOT))
+                            require(options.size in 1..2&&options[0] in listOf("FFT","IFFT"))
+                            val requested=options.getOrElse(1){"AUTO"};require(requested in listOf("AUTO","KOTLIN","CPP","RUST"))
+                            val a=lines.drop(1).map{words(it).map(String::toDouble).also{v->require(v.size in 1..2)}}
+                            val re=DoubleArray(a.size){a[it][0]};val im=DoubleArray(a.size){a[it].getOrElse(1){0.0}};val inv=options[0]=="IFFT"
+                            val selected=when(requested){
+                                "RUST"->NativeFft.exactBackend(re,im,inv,true)?.let{it to rustBackend}
+                                "CPP","AUTO"->NativeFft.exactBackend(re,im,inv,false)?.let{it to nativeBackend}
+                                else->null
+                            }
+                            val (r,backend)=selected?: (FastSignalMath.transform(re,im,inv) to managedBackend)
+                            LabOutput(backend+"\n"+(0 until minOf(r.re.size,512)).joinToString("\n"){i->"k="+i+" · Re="+fmt(r.re[i])+" · Im="+fmt(r.im[i])}+(if(r.re.size>512)"\n"+outputTruncated else ""))
+                        }
                         28->{require(lines.size==2);val r=FastSignalMath.convolution(row(0).toDoubleArray(),row(1).toDoubleArray());LabOutput("n = "+r.size+"\n"+r.take(512).joinToString(" ",transform=::fmt)+(if(r.size>512)"\n"+outputTruncated else ""))}
                         29->{require(lines.size==2);val v=row(1);require(v.size==2);val r=CalculusKernels.gradient(AdvancedMath.Expression.parse(lines[0]),v[0],v[1]);LabOutput("∂f/∂x ≈ "+fmt(r.dx)+"\n∂f/∂y ≈ "+fmt(r.dy))}
                         30->{require(lines.size==2);val v=row(1);require(v.size==1);val r=CalculusKernels.finiteLimit(AdvancedMath.Expression.parse(lines[0]),v[0]);LabOutput((if(r.converged)converged else notConverged)+"\nL− ≈ "+(r.left?.let(::fmt)?:"—")+"\nL+ ≈ "+(r.right?.let(::fmt)?:"—")+"\nL ≈ "+(r.estimate?.let(::fmt)?:"—"))}
