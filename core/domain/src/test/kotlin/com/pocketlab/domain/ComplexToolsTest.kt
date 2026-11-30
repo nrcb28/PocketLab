@@ -58,4 +58,10 @@ class ComplexToolsTest {
         assertTrue(c.maxResidual<=1e-12)
         assertThrows(IllegalArgumentException::class.java){ComplexTools.quadratic(z(0.0),z(1.0),z(1.0))}
     }
+    @Test fun largeComplexAnglesDoNotOverflowWhenDoubling(){
+        val t=z(Double.MAX_VALUE,1000.0).tan()
+        close(z(0.0,1.0),t)
+        val h=z(1000.0,Double.MAX_VALUE).tanh()
+        close(z(1.0),h)
+    }
 }

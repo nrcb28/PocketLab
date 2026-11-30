@@ -1,6 +1,11 @@
 package com.pocketlab.android
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -23,13 +28,18 @@ private fun fmtMath(n:Double)=String.format(Locale.ROOT,"%.10g",n)
 private fun complexText(z:AdvancedMath.Z):String=if(z.im==0.0)fmtMath(z.re) else fmtMath(z.re)+(if(z.im<0)" − " else " + ")+fmtMath(abs(z.im))+"i"
 private data class MathPlot(val a:Double,val b:Double,val lo:Double,val hi:Double,val first:List<AdvancedMath.Point>,val second:List<AdvancedMath.Point>)
 private data class GraphView(val edges:List<WeightedGraphs.Edge>,val path:WeightedGraphs.Path?,val directed:Boolean)
-private data class MathOutput(val text:String?=null,val plot:MathPlot?=null,val graph:GraphView?=null)
+private data class MathOutput(val text:String?=null,val plot:MathPlot?=null,val graph:GraphView?=null,val answer:String?=null)
 @Composable private fun MathField(text:String,change:(String)->Unit,label:String,limit:Int=240,multi:Boolean=false){
     OutlinedTextField(text,{change(it.take(limit))},label={Text(label)},singleLine=!multi,minLines=if(multi)3 else 1,modifier=Modifier.fillMaxWidth())
 }
 @Composable internal fun AdvancedMathPanel(){
     var tab by rememberSaveable{mutableIntStateOf(0)}
-    var expression by rememberSaveable{mutableStateOf("(2+3*i)/(1-i)")}
+    var editor by rememberSaveable(stateSaver=TextFieldValue.Saver){mutableStateOf(TextFieldValue("(2+3*i)/(1-i)",TextRange(13)))}
+    val expression=editor.text
+    var showVariables by rememberSaveable{mutableStateOf(false)}
+    var showTools by rememberSaveable{mutableStateOf(false)}
+    var showKeypad by rememberSaveable{mutableStateOf(true)}
+    var answer by rememberSaveable{mutableStateOf<String?>(null)}
     var x by rememberSaveable{mutableStateOf("2")}
     var y by rememberSaveable{mutableStateOf("0")}
     var rootDegree by rememberSaveable{mutableStateOf("3")}
@@ -53,7 +63,7 @@ private data class MathOutput(val text:String?=null,val plot:MathPlot?=null,val 
     var result by remember{mutableStateOf<String?>(null)}
     var plot by remember{mutableStateOf<MathPlot?>(null)}
     var graph by remember{mutableStateOf<GraphView?>(null)}
-    var history by remember{mutableStateOf<List<String>>(emptyList())}
+    var history by rememberSaveable{mutableStateOf(arrayListOf<String>())}
     var error by remember{mutableStateOf(false)}
     var working by remember{mutableStateOf(false)}
     val scope=rememberCoroutineScope()
@@ -65,14 +75,17 @@ private data class MathOutput(val text:String?=null,val plot:MathPlot?=null,val 
     val costLabel=stringResource(R.string.ux_math_distance)
     val estimateLabel=stringResource(R.string.ux_math_error_est)
     fun clear(){job?.cancel();result=null;plot=null;graph=null;error=false}
+    fun key(token:String){val e=CalculatorEditor.key(editor.text,editor.selection.start,editor.selection.end,token);editor=TextFieldValue(e.text,TextRange(e.cursor));clear()}
     fun run(action:()->MathOutput){
         if(working)return
         working=true;result=null;plot=null;graph=null;error=false
         job=scope.launch{
             try{
                 val out=withContext(Dispatchers.Default){action()}
+                ensureActive()
                 result=out.text;plot=out.plot;graph=out.graph
-                out.text?.let{history=(listOf(it)+history).take(12)}
+                out.answer?.let{answer=it}
+                out.text?.let{history=ArrayList((listOf(it.take(2000))+history).take(8))}
             }catch(e:CancellationException){throw e}
             catch(e:Exception){error=true}
             finally{working=false}
@@ -81,30 +94,39 @@ private data class MathOutput(val text:String?=null,val plot:MathPlot?=null,val 
     Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(8.dp)){
         Text(stringResource(R.string.ux_math_local),style=MaterialTheme.typography.bodySmall)
         val labels=listOf(R.string.ux_math_expr,R.string.ux_math_graph,R.string.ux_math_calculus,R.string.ux_math_matrix,R.string.ux_math_network)
-        labels.forEachIndexed{index,id->FilterChip(selected=tab==index,enabled=!working,onClick={clear();tab=index},label={Text(stringResource(id))})}
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)){labels.forEachIndexed{index,id->FilterChip(selected=tab==index,enabled=!working,onClick={clear();tab=index},label={Text(stringResource(id))})}}
         when(tab){
             0->{
                 Text(stringResource(R.string.ux_math_syntax),style=MaterialTheme.typography.bodySmall)
-                MathField(expression,{expression=it;clear()},stringResource(R.string.ux_math_expr))
-                MathField(x,{x=it;clear()},"x ∈ ℂ",80)
-                MathField(y,{y=it;clear()},"y ∈ ℂ",80)
-                listOf(listOf("7","8","9","/"),listOf("4","5","6","*"),listOf("1","2","3","-"),listOf("0",".","i","+"),listOf("(",")","^","pi"),listOf("sin(","cos(","sqrt(","⌫")).forEach{keys->
+                OutlinedTextField(editor,{next->if(next.text.length<=240){val changed=next.text!=editor.text;editor=next;if(changed)clear()}},enabled=!working,
+                    label={Text(stringResource(R.string.ux_math_expr))},minLines=2,maxLines=4,modifier=Modifier.fillMaxWidth(),
+                    supportingText={Text(expression.length.toString()+" / 240")})
+                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp)){
+                    OutlinedButton(enabled=!working,onClick={key("AC")},modifier=Modifier.weight(1f)){Text("AC")}
+                    OutlinedButton(enabled=!working&&answer!=null,onClick={answer?.let{key(it)}},modifier=Modifier.weight(1f)){Text("Ans")}
+                    OutlinedButton(enabled=!working,onClick={showKeypad=!showKeypad},modifier=Modifier.weight(1f)){Text(if(showKeypad)"123 ▴" else "123 ▾")}
+                }
+                if(showKeypad)listOf(listOf("7","8","9","/"),listOf("4","5","6","*"),listOf("1","2","3","-"),listOf("0",".","i","+"),listOf("(",")","^","pi"),listOf("sin(","cos(","sqrt(","⌫")).forEach{keys->
                     Row(horizontalArrangement=Arrangement.spacedBy(4.dp),modifier=Modifier.fillMaxWidth()){
-                        keys.forEach{token->OutlinedButton(enabled=!working,onClick={
-                            expression=if(token=="⌫")expression.dropLast(1)else (expression+token).take(240);clear()
-                        },modifier=Modifier.weight(1f),contentPadding=PaddingValues(2.dp)){Text(token)}}
+                        keys.forEach{token->OutlinedButton(enabled=!working,onClick={key(token)},modifier=Modifier.weight(1f),contentPadding=PaddingValues(2.dp)){Text(token)}}
                     }
                 }
-                Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                    FilterChip(selected=!degrees,onClick={degrees=false;clear()},enabled=!working,label={Text("arg · rad")})
-                    FilterChip(selected=degrees,onClick={degrees=true;clear()},enabled=!working,label={Text("arg · °")})
+                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)){
+                    FilterChip(selected=showVariables,onClick={showVariables=!showVariables},label={Text("x, y ∈ ℂ")})
+                    FilterChip(selected=degrees,onClick={degrees=!degrees;clear()},enabled=!working,label={Text(if(degrees)"arg · °" else "arg · rad")})
                 }
-                Button(enabled=!working,onClick={val exp=expression;val at=x;val yInput=y;val deg=degrees;run{
+                if(showVariables){
+                    MathField(x,{x=it;clear()},"x ∈ ℂ",80)
+                    MathField(y,{y=it;clear()},"y ∈ ℂ",80)
+                }
+                Button(enabled=!working&&expression.isNotBlank(),onClick={val exp=expression;val at=x;val yInput=y;val deg=degrees;run{
                     val z=AdvancedMath.Expression.parse(exp).complexAt(AdvancedMath.Expression.parse(at).complex(),AdvancedMath.Expression.parse(yInput).complex())
                     val polar=runCatching{ComplexTools.polar(z)}.getOrNull()
                     val angle=polar?.radians?.let{if(deg)it*180/PI else it}
-                    MathOutput(text=exp+" = "+complexText(z)+"\n|z| = "+(polar?.modulus?.let(::fmtMath)?:"—")+"\narg(z) = "+(angle?.let(::fmtMath)?:"—")+(if(angle==null)"" else if(deg)"°" else " rad")+"\nconj(z) = "+complexText(z.conjugate()))
-                }}){Text(stringResource(R.string.ux_math_run))}
+                    MathOutput(text=exp+" = "+complexText(z)+"\n|z| = "+(polar?.modulus?.let(::fmtMath)?:"—")+"\narg(z) = "+(angle?.let(::fmtMath)?:"—")+(if(angle==null)"" else if(deg)"°" else " rad")+"\nconj(z) = "+complexText(z.conjugate()),answer="("+z.re.toString()+"+("+z.im.toString()+")*i)")
+                }},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.ux_math_run))}
+                OutlinedButton(onClick={showTools=!showTools},modifier=Modifier.fillMaxWidth()){Text("CAS · √z · az²+bz+c "+(if(showTools)"▴" else "▾"))}
+                if(showTools){
                 MathField(rootDegree,{rootDegree=it;clear()},"n ∈ [1,64]",2)
                 OutlinedButton(enabled=!working,onClick={val exp=expression;val at=x;val yInput=y;val n=rootDegree;run{
                     val z=AdvancedMath.Expression.parse(exp).complexAt(AdvancedMath.Expression.parse(at).complex(),AdvancedMath.Expression.parse(yInput).complex())
@@ -122,7 +144,7 @@ private data class MathOutput(val text:String?=null,val plot:MathPlot?=null,val 
                     val restrictions=r.exclusions.joinToString("\n"){ "("+it+") ≠ 0" }
                     MathOutput(text=exp+" = "+r.expression+"\n= "+factored+(if(restrictions.isEmpty())"" else "\n"+restrictions))
                 }}){Text("CAS · x")}
-
+                }
             }
             1->{
                 Text(stringResource(R.string.ux_math_graph_hint),style=MaterialTheme.typography.bodySmall)
@@ -174,13 +196,13 @@ private data class MathOutput(val text:String?=null,val plot:MathPlot?=null,val 
         }
         if(working){LinearProgressIndicator(Modifier.fillMaxWidth());Text(stringResource(R.string.ux_math_processing));TextButton(onClick={job?.cancel()}){Text(stringResource(R.string.cancel))}}
         if(error)Text(stringResource(R.string.ux_math_invalid),color=MaterialTheme.colorScheme.error)
-        result?.let{value->OutlinedCard(Modifier.fillMaxWidth()){Column(Modifier.padding(12.dp)){Text(stringResource(R.string.ux_math_result),style=MaterialTheme.typography.titleMedium);Text(value,style=MaterialTheme.typography.bodyLarge);TextButton(onClick={clipboard.setText(AnnotatedString(value))}){Text(stringResource(R.string.copy_result))}}}}
+        result?.let{value->OutlinedCard(Modifier.fillMaxWidth()){Column(Modifier.padding(12.dp)){Text(stringResource(R.string.ux_math_result),style=MaterialTheme.typography.titleMedium);SelectionContainer{Text(value,style=MaterialTheme.typography.bodyLarge)};TextButton(onClick={clipboard.setText(AnnotatedString(value))}){Text(stringResource(R.string.copy_result))}}}}
         plot?.let{FunctionCanvas(it)}
         graph?.let{GraphCanvas(it)}
         if(history.isNotEmpty()){
             Text(stringResource(R.string.ux_math_history),style=MaterialTheme.typography.titleMedium)
-            history.take(5).forEach{Text(it,style=MaterialTheme.typography.bodySmall)}
-            TextButton(onClick={history=emptyList();clear()}){Text(stringResource(R.string.ux_math_clear))}
+            history.take(5).forEach{entry->OutlinedCard(Modifier.fillMaxWidth()){Column(Modifier.padding(8.dp)){Text(entry,style=MaterialTheme.typography.bodySmall,maxLines=4);TextButton(onClick={clipboard.setText(AnnotatedString(entry))}){Text(stringResource(R.string.copy_result))}}}}
+            TextButton(onClick={history=arrayListOf();clear()}){Text(stringResource(R.string.ux_math_clear))}
         }
     }
 }
