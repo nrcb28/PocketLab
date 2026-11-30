@@ -50,7 +50,7 @@ object PhotoTaskRouter {
     fun detect(raw:String):Route?{
         var text=normalize(raw);if(text.isBlank())return null
         // Explicit equation requests or a standalone equality; no assumed values.
-        text=text.replace(Regex("^(resuelve|resolver|solve)(\\s+(la\\s+)?ecuaci[oó]n|\\s+the\\s+equation)?\\s*[:]?\\s+",RegexOption.IGNORE_CASE),"")
+        text=text.replace(Regex("^(resuelve|resolver|solve)(\\s+(la\\s+)?ecuaci[oó]n|\\s+the\\s+equation)?(?:\\s*:\\s*|\\s+)",RegexOption.IGNORE_CASE),"")
         if(text.count{it=='='}==1&&!text.contains('\n')){
             val parts=text.split('=')
             if(parts.all(::expression)&&runCatching{

@@ -1030,4 +1030,10 @@
     <string name="ux_photo_expression_hint">Expresión numérica real o compleja, sin variables libres.</string>
     <string name="ux_photo_graph">Gráfica de función desde texto</string>
     <string name="ux_photo_graph_hint">Primera fila f(x), segunda fila extremos del intervalo. La sugerencia por defecto es -10 a 10.</string>
+    <string name="ux_visual_equation">Ecuaciones polinómicas paso a paso</string>
+    <string name="ux_visual_equation_hint">Ecuación en x con igualdad, grado máximo 16. Soluciones exactas en grados 1 y 2; aproximadas en grados superiores.</string>
+    <string name="ux_visual_definite">Integral definida desde texto</string>
+    <string name="ux_visual_definite_hint">Primera fila función de x; segunda y tercera fila límites constantes, por ejemplo 0 y pi. Cuadratura adaptativa.</string>
+    <string name="ux_visual_candidate">Posibles fórmulas reconstruidas: selecciona solo si coincide con la imagen.</string>
+    <string name="ux_visual_all_real">Identidad: todos los números reales son solución.</string>
 </resources>

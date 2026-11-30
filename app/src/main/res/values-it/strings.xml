@@ -1031,4 +1031,10 @@
     <string name="ux_photo_expression_hint">Real or complex numeric expression without free variables.</string>
     <string name="ux_photo_graph">Function graph from text</string>
     <string name="ux_photo_graph_hint">First row f(x), second row interval endpoints. Default suggestion is -10 to 10.</string>
+    <string name="ux_visual_equation">Stepwise polynomial equations</string>
+    <string name="ux_visual_equation_hint">Equation in x with equality, degree up to 16. Exact forms for degrees 1 and 2; higher degrees approximate.</string>
+    <string name="ux_visual_definite">Definite integral from text</string>
+    <string name="ux_visual_definite_hint">First row function of x; second and third rows constant bounds, e.g. 0 and pi. Adaptive quadrature.</string>
+    <string name="ux_visual_candidate">Possible reconstructed formulas: choose only if matching the image.</string>
+    <string name="ux_visual_all_real">Identity: all real numbers are solutions.</string>
 </resources>
