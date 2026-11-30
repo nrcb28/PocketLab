@@ -103,4 +103,94 @@ class NativeMathIntegrationTest {
             results.forEach{it.get()}
         }finally{pool.shutdownNow()}
     }
+
+    // Do not use an absolute floor of 1.0: it would hide complete loss of tiny signals.
+    private fun assertScaled(expected:FastSignalMath.ComplexBuffer,actual:FastSignalMath.ComplexBuffer,scale:Double){
+        assertEquals(expected.re.size,actual.re.size)
+        assertEquals(expected.im.size,actual.im.size)
+        assertTrue(scale.isFinite()&&scale>0.0)
+        for(i in expected.re.indices){
+            assertTrue("Nonfinite output at bin "+i,actual.re[i].isFinite()&&actual.im[i].isFinite())
+            val error=hypot((actual.re[i]-expected.re[i])/scale,(actual.im[i]-expected.im[i])/scale)
+            assertTrue("Scaled error at bin "+i+": "+error,error<=1e-9)
+        }
+    }
+    private fun backends(re:DoubleArray,im:DoubleArray,inverse:Boolean):List<FastSignalMath.ComplexBuffer>{
+        val outputs=mutableListOf(FastSignalMath.transform(re,im,inverse),NativeFft.transform(re,im,inverse).values)
+        if(BuildConfig.NATIVE_MATH_INCLUDED)outputs.add(required(re,im,inverse,false))
+        if(BuildConfig.RUST_MATH_INCLUDED)outputs.add(required(re,im,inverse,true))
+        return outputs
+    }
+    @Test fun analyticSpectraAcrossDynamicRange(){
+        // Constant complex signal and a quarter-period shifted impulse have exact spectra.
+        for(n in listOf(4,64,1024,16384))for(amplitude in listOf(1e-100,1.0,1e100))for(inverse in listOf(false,true)){
+            val factor=if(inverse)1.0/n else 1.0
+            val re=DoubleArray(n){amplitude};val im=DoubleArray(n){-0.5*amplitude}
+            val dc=FastSignalMath.ComplexBuffer(DoubleArray(n),DoubleArray(n))
+            dc.re[0]=amplitude*n*factor;dc.im[0]=-0.5*amplitude*n*factor
+            for(out in backends(re,im,inverse))assertScaled(dc,out,amplitude*n*factor)
+            val impulseRe=DoubleArray(n);val impulseIm=DoubleArray(n)
+            impulseRe[n/4]=amplitude
+            val expected=FastSignalMath.ComplexBuffer(DoubleArray(n),DoubleArray(n))
+            for(k in 0 until n){
+                val a=amplitude*factor
+                when(k%4){
+                    0->expected.re[k]=a
+                    1->expected.im[k]=if(inverse)a else -a
+                    2->expected.re[k]=-a
+                    3->expected.im[k]=if(inverse)-a else a
+                }
+            }
+            for(out in backends(impulseRe,impulseIm,inverse))assertScaled(expected,out,amplitude*factor)
+        }
+    }
+    @Test fun allSupportedLengthsPreserveEnergy(){
+        for(power in 1..14){
+            val n=1 shl power
+            val random=java.util.Random(0x504f434bL+n)
+            val re=DoubleArray(n){random.nextDouble()*2.0-1.0}
+            val im=DoubleArray(n){random.nextDouble()*2.0-1.0}
+            val energy=re.indices.sumOf{re[it]*re[it]+im[it]*im[it]}
+            for(out in backends(re,im,false)){
+                val transformed=out.re.indices.sumOf{out.re[it]*out.re[it]+out.im[it]*out.im[it]}/n
+                assertTrue("Parseval mismatch for length "+n,abs(transformed-energy)/energy<=1e-9)
+            }
+        }
+    }
+    @Test fun publicAndExactBackendsRejectBoundaryViolations(){
+        val invalid=listOf(
+            DoubleArray(0) to DoubleArray(0),DoubleArray(1) to DoubleArray(1),
+            DoubleArray(3) to DoubleArray(3),DoubleArray(4) to DoubleArray(2),
+            DoubleArray(32768) to DoubleArray(32768),
+            doubleArrayOf(Double.POSITIVE_INFINITY,0.0) to DoubleArray(2),
+            DoubleArray(2) to doubleArrayOf(Double.NEGATIVE_INFINITY,0.0),
+            DoubleArray(2) to doubleArrayOf(Double.NaN,0.0),
+            doubleArrayOf(Math.nextUp(1e100),0.0) to DoubleArray(2),
+            DoubleArray(2) to doubleArrayOf(-Math.nextUp(1e100),0.0)
+        )
+        for((re,im) in invalid)for(inverse in listOf(false,true)){
+            assertThrows(IllegalArgumentException::class.java){FastSignalMath.transform(re,im,inverse)}
+            assertThrows(IllegalArgumentException::class.java){NativeFft.transform(re,im,inverse)}
+            for(rust in listOf(false,true))assertThrows(IllegalArgumentException::class.java){
+                NativeFft.exactBackend(re,im,inverse,rust)
+            }
+        }
+    }
+    @Test fun returnedBuffersStayIndependentAcrossCalls(){
+        val re=doubleArrayOf(1.0,-2.0,3.0,4.0)
+        val im=doubleArrayOf(0.0,1.0,-1.0,2.0)
+        val original=backends(re,im,false)
+        val snapshots=original.map{FastSignalMath.ComplexBuffer(it.re.copyOf(),it.im.copyOf())}
+        val later=backends(DoubleArray(4){it*0.25},DoubleArray(4),true)
+        for(i in original.indices){
+            assertNotSame(original[i].re,later[i].re)
+            assertNotSame(original[i].im,later[i].im)
+            later[i].re.fill(Double.NaN);later[i].im.fill(Double.NaN)
+            assertArrayEquals(snapshots[i].re,original[i].re,0.0)
+            assertArrayEquals(snapshots[i].im,original[i].im,0.0)
+        }
+        assertArrayEquals(doubleArrayOf(1.0,-2.0,3.0,4.0),re,0.0)
+        assertArrayEquals(doubleArrayOf(0.0,1.0,-1.0,2.0),im,0.0)
+    }
+
 }
