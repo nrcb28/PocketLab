@@ -38,6 +38,8 @@ dependencies {
         implementation("com.google.mlkit:genai-prompt:1.0.0-beta4")
         implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
     }
+    // Bundled Latin OCR works independently of the optional generative model.
+    implementation("com.google.mlkit:text-recognition:16.0.1")
     implementation(libs.camera.core)
     implementation(libs.camera.camera2)
     implementation(libs.camera.lifecycle)
