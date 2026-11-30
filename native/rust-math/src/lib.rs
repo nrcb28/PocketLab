@@ -87,17 +87,18 @@ pub mod linalg {
             return Err(Error::Invalid);
         }
         out.fill(0.0);
-        // 16x32x32 tiles bound the hot A/B/C working set to about 16 KiB.
-        // p still increases monotonically for each output, preserving summation order.
-        const ROW:usize=16;const INNER:usize=32;const COL:usize=32;
-        for ib in (0..m).step_by(ROW) {
-            for pb in (0..k).step_by(INNER) {
-                for jb in (0..n).step_by(COL) {
-                    let end=(jb+COL).min(n);
-                    for i in ib..(ib+ROW).min(m) {
+        // Shape-dependent bounded tiles; no timing or cache-size claim.
+        // The inner index remains monotonic for each result.
+        let (row,inner,col)=tile_shape(m,k,n);
+        let kernel=select_kernel();
+        for ib in (0..m).step_by(row) {
+            for pb in (0..k).step_by(inner) {
+                for jb in (0..n).step_by(col) {
+                    let end=(jb+col).min(n);
+                    for i in ib..(ib+row).min(m) {
                         let dst=&mut out[i*n+jb..i*n+end];
-                        for p in pb..(pb+INNER).min(k) {
-                            axpy(dst,&b[p*n+jb..p*n+end],a[i*k+p]);
+                        for p in pb..(pb+inner).min(k) {
+                            axpy_with(kernel,dst,&b[p*n+jb..p*n+end],a[i*k+p]);
                         }
                     }
                 }
@@ -108,23 +109,58 @@ pub mod linalg {
     fn scalar_axpy(dst:&mut [f64], src:&[f64], v:f64) {
         for (d,s) in dst.iter_mut().zip(src) { *d += v * *s; }
     }
-    // Both 64-bit Android ABIs guarantee their respective baseline vector ISA.
-    // ARMv7 and other targets retain the scalar implementation.
-    fn axpy(dst:&mut [f64], src:&[f64], v:f64) {
-        assert_eq!(dst.len(),src.len());
+    fn tile_shape(m:usize,k:usize,n:usize)->(usize,usize,usize){
+        if m<=8&&k<=32&&n<=32 {(m,k,n)}
+        else if n<=8 {(32,k.min(64),n)}
+        else if m<=4 {(m,k.min(32),n.min(64))}
+        else {(16,32,32)}
+    }
+    #[derive(Clone,Copy,Debug,PartialEq,Eq)]
+    enum Kernel {
+        Scalar,
+        #[cfg(all(target_arch="aarch64",not(miri)))] Neon,
+        #[cfg(all(target_arch="x86_64",not(miri)))] Sse2,
+        #[cfg(all(target_arch="x86_64",not(miri)))] Avx2,
+    }
+    fn select_kernel()->Kernel{
         #[cfg(all(target_arch="aarch64",not(miri)))]
-        if std::arch::is_aarch64_feature_detected!("neon") {
-            // SAFETY: NEON detected, equally sized disjoint slices, bounded pair loads.
-            unsafe { neon_axpy(dst,src,v); }
-            return;
-        }
+        if std::arch::is_aarch64_feature_detected!("neon"){return Kernel::Neon}
         #[cfg(all(target_arch="x86_64",not(miri)))]
-        if std::arch::is_x86_feature_detected!("sse2") {
-            // SAFETY: SSE2 detected, equally sized disjoint slices, unaligned pair loads.
-            unsafe { sse2_axpy(dst,src,v); }
-            return;
+        {
+            if std::arch::is_x86_feature_detected!("avx2"){return Kernel::Avx2}
+            if std::arch::is_x86_feature_detected!("sse2"){return Kernel::Sse2}
         }
-        scalar_axpy(dst,src,v);
+        Kernel::Scalar
+    }
+    fn axpy_with(kernel:Kernel,dst:&mut [f64],src:&[f64],v:f64){
+        assert_eq!(dst.len(),src.len());
+        match kernel{
+            Kernel::Scalar=>scalar_axpy(dst,src,v),
+            #[cfg(all(target_arch="aarch64",not(miri)))]
+            Kernel::Neon=>unsafe{neon_axpy(dst,src,v)},
+            #[cfg(all(target_arch="x86_64",not(miri)))]
+            Kernel::Sse2=>unsafe{sse2_axpy(dst,src,v)},
+            #[cfg(all(target_arch="x86_64",not(miri)))]
+            Kernel::Avx2=>unsafe{avx2_axpy(dst,src,v)},
+        }
+    }
+    #[cfg(test)]
+    fn axpy(dst:&mut [f64],src:&[f64],v:f64){axpy_with(select_kernel(),dst,src,v)}
+    #[cfg(all(target_arch="x86_64",not(miri)))]
+    #[target_feature(enable="avx2")]
+    unsafe fn avx2_axpy(dst:&mut [f64],src:&[f64],v:f64){
+        use std::arch::x86_64::*;
+        let lanes=dst.len()/4*4;
+        let vv=_mm256_set1_pd(v);
+        for j in (0..lanes).step_by(4){
+            // Runtime AVX2 check, unaligned loads, full four-lane chunks only.
+            unsafe{
+                let x=_mm256_loadu_pd(src.as_ptr().add(j));
+                let y=_mm256_loadu_pd(dst.as_ptr().add(j));
+                _mm256_storeu_pd(dst.as_mut_ptr().add(j),_mm256_add_pd(y,_mm256_mul_pd(vv,x)));
+            }
+        }
+        scalar_axpy(&mut dst[lanes..],&src[lanes..],v);
     }
     #[cfg(all(target_arch="aarch64",not(miri)))]
     #[target_feature(enable="neon")]
@@ -230,6 +266,36 @@ pub mod linalg {
                     axpy(&mut actual[1..n+1],&src[1..n+1],-0.375);
                     assert_eq!(actual,expected,"length {n}, scale {scale}");
                 }
+            }
+        }
+        #[test] fn each_available_simd_matches_independent_scalar(){
+            let mut kernels=vec![Kernel::Scalar];
+            #[cfg(all(target_arch="x86_64",not(miri)))]
+            {
+                if std::arch::is_x86_feature_detected!("sse2"){kernels.push(Kernel::Sse2);}
+                if std::arch::is_x86_feature_detected!("avx2"){kernels.push(Kernel::Avx2);}
+            }
+            #[cfg(all(target_arch="aarch64",not(miri)))]
+            if std::arch::is_aarch64_feature_detected!("neon"){kernels.push(Kernel::Neon);}
+            for kernel in kernels{
+                for n in 0..=128{
+                    let src:Vec<f64>=(0..n+2).map(|i|(i as f64-13.)*0.125).collect();
+                    let mut actual=vec![42.;n+2];let mut expected=actual.clone();
+                    for i in 1..n+1{expected[i]+=src[i]*(-0.75);}
+                    axpy_with(kernel,&mut actual[1..n+1],&src[1..n+1],-0.75);
+                    assert_eq!(actual,expected,"kernel {kernel:?}, n {n}");
+                }
+            }
+        }
+        #[test] fn adaptive_tiles_against_independent_dot_products(){
+            for(m,k,n)in [(3,21,5),(128,128,3),(3,127,128),(65,33,65),(128,128,128)]{
+                let a:Vec<f64>=(0..m*k).map(|i|((i%17) as f64-8.)/16.).collect();
+                let b:Vec<f64>=(0..k*n).map(|i|((i%13) as f64-6.)/8.).collect();
+                let mut out=vec![0.;m*n];multiply(&a,&b,&mut out,m,k,n).unwrap();
+                for i in 0..m{for j in 0..n{
+                    let exact:i64=(0..k).map(|p|(((i*k+p)%17) as i64-8)*(((p*n+j)%13) as i64-6)).sum();
+                    assert_eq!(out[i*n+j],exact as f64/128.);
+                }}
             }
         }
         #[test] fn rectangular_odd_columns_reference() {
