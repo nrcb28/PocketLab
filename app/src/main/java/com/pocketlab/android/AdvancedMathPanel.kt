@@ -85,6 +85,13 @@ private data class MathOutput(val text:String?=null,val plot:MathPlot?=null,val 
                 MathField(x,{x=it;clear()},stringResource(R.string.ux_math_x),30)
                 Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){listOf("pi","i","^","sqrt(").forEach{token->OutlinedButton(enabled=!working,onClick={expression=(expression+token).take(240);clear()},contentPadding=PaddingValues(8.dp)){Text(token)}}}
                 Button(enabled=!working,onClick={val exp=expression;val at=x;run{val z=AdvancedMath.Expression.parse(exp).complex(at.toDouble());MathOutput(text=exp+" = "+complexText(z))}}){Text(stringResource(R.string.ux_math_run))}
+                OutlinedButton(enabled=!working,onClick={val exp=expression;run{
+                    val r=AdvancedMath.simplifyRational(exp)
+                    val factored=if(r.denominator=="1")r.factoredNumerator else "("+r.factoredNumerator+")/("+r.factoredDenominator+")"
+                    val restrictions=r.exclusions.joinToString("\n"){ "("+it+") ≠ 0" }
+                    MathOutput(text=exp+" = "+r.expression+"\n= "+factored+(if(restrictions.isEmpty())"" else "\n"+restrictions))
+                }}){Text("CAS · x")}
+
             }
             1->{
                 Text(stringResource(R.string.ux_math_graph_hint),style=MaterialTheme.typography.bodySmall)
