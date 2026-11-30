@@ -196,13 +196,16 @@ private data class LabOutput(val text:String,val mesh:List<List<Double?>>?=null,
                     58->{
                         require(lines.size==2);val task=currentCoroutineContext()
                         val h=words(lines[0]);val v=row(1);require(v.size==5&&v[3]%1==0.0&&v[4]%1==0.0&&v[3] in 64.0..512.0&&v[4] in 16.0..512.0)
-                        val julia=when(h[0].uppercase(Locale.ROOT)){
+                        val useGpu=h[0].uppercase(Locale.ROOT).startsWith("GPU_")
+                        val julia=when(h[0].uppercase(Locale.ROOT).removePrefix("GPU_")){
                             "MANDELBROT"->{require(h.size==1);null}
                             "JULIA"->{require(h.size==2);AdvancedMath.Expression.parse(h[1]).complex()}
                             else->error("fractal")
                         }
-                        val r=FractalMath.render(julia,v[0],v[1],v[2],v[3].toInt(),v[4].toInt()){task.ensureActive()}
-                        LabOutput(h[0]+" · "+r.width+" × "+r.height+"\nN = "+v[4].toInt()+"\nX = "+fmt(v[0])+" · Y = "+fmt(v[1])+" · Δ = "+fmt(v[2]),raster=r)
+                        val preview=if(useGpu)GpuFractal.render(julia,v[0],v[1],v[2],v[3].toInt(),v[4].toInt())else null
+                        task.ensureActive()
+                        val r=preview?:FractalMath.render(julia,v[0],v[1],v[2],v[3].toInt(),v[4].toInt()){task.ensureActive()}
+                        LabOutput((if(preview!=null)"GPU FP32 · " else "CPU FP64 · ")+h[0]+" · "+r.width+" × "+r.height+"\nN = "+v[4].toInt()+"\nX = "+fmt(v[0])+" · Y = "+fmt(v[1])+" · Δ = "+fmt(v[2]),raster=r)
                     }
                     59->{
                         require(lines.size==3);val task=currentCoroutineContext()

@@ -973,7 +973,7 @@
     <string name="ux_new_decimal_complex">Complejos de precisión decimal</string>
     <string name="ux_new_decimal_complex_hint">Operación +, -, * o / y cifras (16 a 200); dos filas con parte real e imaginaria decimales.</string>
     <string name="ux_new_fractal">Fractales Mandelbrot y Julia</string>
-    <string name="ux_new_fractal_hint">MANDELBROT o JULIA c; segunda fila centro X, centro Y, ancho, resolución (64 a 512), iteraciones (16 a 512).</string>
+    <string name="ux_new_fractal_hint">MANDELBROT o JULIA c; GPU_MANDELBROT o GPU_JULIA c para vista previa FP32 si es compatible. Segunda fila centro X, Y, ancho, resolución 64 a 512, iteraciones 16 a 512.</string>
     <string name="ux_new_laplace_finite">Laplace de intervalo finito</string>
     <string name="ux_new_laplace_finite_hint">Expresión f(x), valor complejo s y tiempo final T en tres filas. Aproximación de intervalo finito.</string>
     <string name="ux_new_z_finite">Transformada Z finita</string>
@@ -1046,4 +1046,9 @@
     <string name="ux_next_physics_hint">Velocidad media, fuerza de Newton o voltaje de Ohm; cantidades explícitas en unidades SI.</string>
     <string name="ux_next_contrast">Mejorar perspectiva y contraste en la próxima imagen</string>
     <string name="ux_next_blocks">Bloques detectados: selecciona un ejercicio para revisarlo.</string>
+    <string name="ux_neural_photo">Reconocimiento neuronal local (opcional)</string>
+    <string name="ux_neural_unavailable">Modelo visual no disponible o no preparado. Se conserva el OCR normal; revisa el modelo local en el asistente.</string>
+    <string name="ux_neural_review">Transcripción propuesta por IA. Puede contener errores; compárala con la foto.</string>
+    <string name="ux_neural_use">Usar transcripción editable</string>
+    <string name="ux_matrix_candidate">Posibles matrices detectadas. Revisa las filas y elige una operación.</string>
 </resources>
