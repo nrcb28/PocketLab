@@ -32,7 +32,15 @@ object PhotoTaskRouter {
         require(text.length<=6000)
         return text.replace("\r\n","\n").replace('\r','\n')
             .replace('−','-').replace('×','*').replace('÷','/').replace("π","pi")
-            .replace("²","^2").replace("³","^3").trim()
+            .replace('·','*').replace('⋅','*').replace('＋','+').replace('＝','=')
+            .replace('（','(').replace('）',')')
+            .replace(Regex("[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]+")){m->
+                val map="⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺";val ascii="0123456789-+"
+                val exponent=m.value.map{ascii[map.indexOf(it)]}.joinToString("")
+                if(exponent.length==1&&exponent[0].isDigit())"^"+exponent else "^("+exponent+")"
+            }.replace(Regex("√\\s*\\("),"sqrt(")
+            .replace(Regex("√\\s*([0-9]+(?:\\.[0-9]+)?)")){m->"sqrt("+m.groupValues[1]+")"}
+            .trim()
     }
     private fun expression(s:String):Boolean{
         if(s.isBlank()||s.length>240||s.contains('\n'))return false
@@ -49,6 +57,8 @@ object PhotoTaskRouter {
     }
     fun detect(raw:String):Route?{
         var text=normalize(raw);if(text.isBlank())return null
+        // Accept an explicit request for a sign relation in either language.
+        text=text.replace(Regex("^(?:resuelve|resolver|solve)\\s+(?:(?:la|the)\\s+)?(?:inecuaci[oó]n|desigualdad|inequality)(?:\\s*:\\s*|\\s+)",RegexOption.IGNORE_CASE),"")
         // Explicit equation requests or a standalone equality; no assumed values.
         text=text.replace(Regex("^(resuelve|resolver|solve)(\\s+(la\\s+)?ecuaci[oó]n|\\s+the\\s+equation)?(?:\\s*:\\s*|\\s+)",RegexOption.IGNORE_CASE),"")
         if(text.count{it=='='}==1&&!text.contains('\n')){

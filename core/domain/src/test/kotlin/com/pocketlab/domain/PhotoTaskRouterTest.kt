@@ -20,4 +20,9 @@ class PhotoTaskRouterTest{
    assertNull(PhotoTaskRouter.detect("Cholesky:\n1 2\n3"))
    assertThrows(IllegalArgumentException::class.java){PhotoTaskRouter.detect("1".repeat(6001))}
  }
+ @Test fun extendedUnicodeNormalization(){
+    assertEquals("x^(12)-x^(-2)",PhotoTaskRouter.normalize("x¹²−x⁻²"))
+    assertEquals("sqrt(25)+2*3",PhotoTaskRouter.normalize("√25＋2·3"))
+    assertEquals(PhotoTaskRouter.Tool.RELATION,PhotoTaskRouter.detect("Resuelve la inecuación: x²≤4")?.tool)
+ }
 }
