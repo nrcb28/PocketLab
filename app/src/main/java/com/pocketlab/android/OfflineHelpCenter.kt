@@ -26,8 +26,8 @@ internal fun matchesSearch(query:String,vararg fields:String):Boolean {
     return tokens.all{it in haystack}
 }
 
-internal val scienceToolLabels=listOf(R.string.tool_calculator,R.string.tool_converter,R.string.tool_formulas,R.string.tool_stopwatch,R.string.tool_metronome,R.string.wave_generator,R.string.optical_distance,R.string.advanced_statistics,R.string.camera_lab,R.string.camera_inspection,R.string.video_lab,R.string.optical_extra,R.string.camera_controls,R.string.archive_verify,R.string.ux_math_advanced)
-internal val scienceToolHelp=listOf(R.string.ux_tool_calculator,R.string.ux_tool_converter,R.string.ux_tool_formulas,R.string.ux_tool_stopwatch,R.string.ux_tool_metronome,R.string.ux_tool_wave,R.string.ux_tool_distance,R.string.ux_tool_stats,R.string.ux_tool_camera,R.string.ux_tool_inspection,R.string.ux_tool_video,R.string.ux_tool_optics,R.string.ux_tool_controls,R.string.ux_tool_archive,R.string.ux_math_help)
+internal val scienceToolLabels=listOf(R.string.tool_calculator,R.string.tool_converter,R.string.tool_formulas,R.string.tool_stopwatch,R.string.tool_metronome,R.string.wave_generator,R.string.optical_distance,R.string.advanced_statistics,R.string.camera_lab,R.string.camera_inspection,R.string.video_lab,R.string.optical_extra,R.string.camera_controls,R.string.archive_verify,R.string.ux_math_advanced,R.string.ux_math_lab)
+internal val scienceToolHelp=listOf(R.string.ux_tool_calculator,R.string.ux_tool_converter,R.string.ux_tool_formulas,R.string.ux_tool_stopwatch,R.string.ux_tool_metronome,R.string.ux_tool_wave,R.string.ux_tool_distance,R.string.ux_tool_stats,R.string.ux_tool_camera,R.string.ux_tool_inspection,R.string.ux_tool_video,R.string.ux_tool_optics,R.string.ux_tool_controls,R.string.ux_tool_archive,R.string.ux_math_help,R.string.ux_math_lab_help)
 
 internal fun Instrument.exampleId():Int=when(this){
     Instrument.ACCELEROMETER->R.string.ux_example_accelerometer

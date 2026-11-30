@@ -54,3 +54,6 @@ Cambios sobre validation/alpha11: navegación compacta, contraste de barras del 
 
 ## Beta09 — advanced local mathematics
 - AdvancedMathTest covers precedence, complex arithmetic, derivatives, integrals, bisection, invalid expressions, graph gaps, singular linear systems and Dijkstra. Inputs and computational bounds are explicit, no code evaluation. Test graph ranges and discontinuities; numerical methods are approximate and do not guarantee all singularities or convergence. Test UI cancellation and transient history. No network or AI dependency.
+
+## Beta10 mathematics laboratory
+- Exact rational polynomial differentiation/integration and Taylor about rational centers, not general CAS. RK4 scalar first-order ODE; normalized 3D wireframe; inverse up to 8x8; eigenpairs of symmetric 2x2 only. DFT unnormalized bins; finite-window Laplace; bounded two-variable linear program; truth mask, integer bases and seeded Monte Carlo. BFS/DFS, Prim/Kruskal forests and Floyd-Warshall. Historical regression on equally weighted block means, not raw samples. Test each example, invalid input, cancellation and graph visibility. Beta09 complex test failed on signed-zero branch; canonicalize zero argument for principal log.

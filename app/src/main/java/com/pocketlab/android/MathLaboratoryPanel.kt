@@ -1,0 +1,122 @@
+package com.pocketlab.android
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
+import com.pocketlab.domain.*
+import com.pocketlab.android.data.SessionStore
+import kotlinx.coroutines.*
+import java.util.Locale
+import kotlin.math.*
+
+private fun fmt(v:Double)=String.format(Locale.ROOT,"%.8g",v)
+private fun words(s:String)=s.trim().split(Regex("\\s+"))
+private data class LabOutput(val text:String,val mesh:List<List<Double?>>?=null)
+@Composable internal fun MathLaboratoryPanel(){
+    val modes=listOf(R.string.ux_lab_poly,R.string.ux_lab_taylor,R.string.ux_lab_surface,R.string.ux_lab_ode,R.string.ux_lab_inverse,R.string.ux_lab_eigen,R.string.ux_lab_graphs,R.string.ux_lab_fourier,R.string.ux_lab_laplace,R.string.ux_lab_linear,R.string.ux_lab_truth,R.string.ux_lab_base,R.string.ux_lab_mc)
+    val hints=listOf(R.string.ux_lab_poly_hint,R.string.ux_lab_taylor_hint,R.string.ux_lab_surface_hint,R.string.ux_lab_ode_hint,R.string.ux_lab_inverse_hint,R.string.ux_lab_eigen_hint,R.string.ux_lab_graph_hint,R.string.ux_lab_fourier_hint,R.string.ux_lab_laplace_hint,R.string.ux_lab_linear_hint,R.string.ux_lab_truth_hint,R.string.ux_lab_base_hint,R.string.ux_lab_mc_hint)
+    val examples=listOf("1 0 3","1 0 3\n1 2","x^2-y^2\n-2 2 -2 2","y\n0 1 1 100","2 1\n1 2","2 1 2","KRUSKAL A 0\nA B 2\nB C 3\nA C 9","1 0 -1 0 1 0 -1 0","1\n1 20","3 2 10\n1 1 4\n1 0 2","2 8","FF 16 10","100000 42")
+    var mode by rememberSaveable{mutableIntStateOf(0)}
+    var input by rememberSaveable{mutableStateOf(examples[0])}
+    var expanded by remember{mutableStateOf(false)}
+    var output by remember{mutableStateOf<LabOutput?>(null)}
+    var error by remember{mutableStateOf(false)}
+    var working by remember{mutableStateOf(false)}
+    val scope=rememberCoroutineScope()
+    var job by remember{mutableStateOf<Job?>(null)}
+    val clipboard=LocalClipboardManager.current
+    val components=stringResource(R.string.ux_lab_components)
+    val noSolution=stringResource(R.string.ux_lab_no_solution)
+    val derivative=stringResource(R.string.ux_math_derivative)
+    val integral=stringResource(R.string.ux_math_integral)
+    val estimate=stringResource(R.string.ux_math_error_est)
+    Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(8.dp)){
+        Box{
+            OutlinedButton(enabled=!working,onClick={expanded=true},modifier=Modifier.fillMaxWidth()){Text(stringResource(modes[mode])+" ▾")}
+            DropdownMenu(expanded=expanded,onDismissRequest={expanded=false}){modes.forEachIndexed{i,id->DropdownMenuItem(text={Text(stringResource(id))},onClick={mode=i;input=examples[i];output=null;error=false;expanded=false})}}
+        }
+        Text(stringResource(hints[mode]),style=MaterialTheme.typography.bodyMedium)
+        OutlinedTextField(input,{input=it.take(6000);output=null;error=false},label={Text(stringResource(R.string.ux_lab_input))},enabled=!working,minLines=3,modifier=Modifier.fillMaxWidth())
+        OutlinedButton(enabled=!working,onClick={input=examples[mode];output=null;error=false}){Text(stringResource(R.string.ux_lab_example))}
+        Button(enabled=!working&&input.isNotBlank(),onClick={
+            val raw=input;val op=mode;working=true;error=false;output=null
+            job=scope.launch{
+                try{output=withContext(Dispatchers.Default){
+                    val lines=raw.lineSequence().filter{it.isNotBlank()}.toList()
+                    fun row(i:Int)=words(lines[i]).map(String::toDouble)
+                    fun tokens()=words(raw)
+                    when(op){
+                        0->{val p=SymbolicPolynomial.P.parse(raw);val steps=SymbolicPolynomial.derivativeSteps(p).joinToString("\n"){it.input+" → "+it.output};val ints=SymbolicPolynomial.integralSteps(p).joinToString("\n"){it.input+" → "+it.output};LabOutput("f(x) = "+p.text()+"\nf′(x) = "+p.derivative().text()+"\n"+steps+"\n∫ f(x) dx = "+p.integral().text()+" + C\n"+ints)}
+                        1->{val p=SymbolicPolynomial.P.parse(lines[0]);val args=words(lines[1]);require(args.size==2);val center=SymbolicPolynomial.Q.parse(args[0]);val degree=args[1].toInt();val coeff=p.taylor(center,degree);LabOutput(coeff.mapIndexed{i,c->"f^($i)(a)/$i! = $c"}.joinToString("\n")+"\nP(x) = "+SymbolicPolynomial.P.of(coeff).text("(x-($center))"))}
+                        2->{val v=row(1);require(v.size==4);val mesh=MathLaboratory.surface(AdvancedMath.Expression.parse(lines[0]),v[0],v[1],v[2],v[3]);val all=mesh.flatten().filterNotNull();require(all.isNotEmpty());LabOutput("z min = "+fmt(all.min())+"\nz max = "+fmt(all.max()),mesh)}
+                        3->{val v=row(1);require(v.size==4&&v[3]%1.0==0.0&&v[3] in 1.0..2000.0);val points=MathLaboratory.ode(AdvancedMath.Expression.parse(lines[0]),v[0],v[1],v[2],v[3].toInt());LabOutput("y("+fmt(points.last().x)+") ≈ "+fmt(points.last().y)+"\n"+points.filterIndexed{i,_->i%max(1,points.size/12)==0||i==points.lastIndex}.joinToString("\n"){fmt(it.x)+" → "+fmt(it.y)})}
+                        4->LabOutput(MathLaboratory.inverse(lines.indices.map(::row)).joinToString("\n"){it.joinToString("  ",transform=::fmt)})
+                        5->{val v=row(0);require(v.size==3);LabOutput(MathLaboratory.eigenSymmetric2(v[0],v[1],v[2]).joinToString("\n"){ "λ = "+fmt(it.value)+" · v = ("+it.vector.joinToString(", ",transform=::fmt)+")"})}
+                        6->{val h=words(lines[0]);require(h.size==3&&h[2] in listOf("0","1"));val dir=h[2]=="1";val edges=lines.drop(1).map{line->val s=words(line);require(s.size==3);WeightedGraphs.Edge(s[0],s[1],s[2].toDouble())}
+                            val result=when(h[0].uppercase(Locale.ROOT)){
+                                "BFS","DFS"->GraphAlgorithms.traversal(edges,h[1],dir,h[0].uppercase(Locale.ROOT)=="DFS").joinToString(" → ")
+                                "PRIM","KRUSKAL"->{require(!dir);val forest=if(h[0].uppercase(Locale.ROOT)=="PRIM")GraphAlgorithms.prim(edges)else GraphAlgorithms.kruskal(edges);forest.edges.joinToString("\n"){it.from+" – "+it.to+": "+fmt(it.weight)}+"\nΣ = "+fmt(forest.weight)+"\n"+components+": "+forest.components}
+                                "FLOYD"->{val r=GraphAlgorithms.floyd(edges,dir);r.nodes.joinToString("  ")+"\n"+r.values.mapIndexed{i,v->r.nodes[i]+": "+v.joinToString("  "){it?.let(::fmt)?:"∞"}}.joinToString("\n")}
+                                else->error("algorithm")
+                            };LabOutput(result)}
+                        7->LabOutput(MathLaboratory.dft(tokens().map(String::toDouble)).joinToString("\n"){"k="+it.k+" · Re="+fmt(it.re)+" · Im="+fmt(it.im)+" · |F|="+fmt(it.magnitude)})
+                        8->{val v=row(1);require(v.size==2);val r=MathLaboratory.laplace(AdvancedMath.Expression.parse(lines[0]),v[0],v[1]);LabOutput("L_T ≈ "+fmt(r.value)+"\n"+estimate+": "+fmt(r.difference))}
+                        9->{val v=row(0);require(v.size==3);val constraints=lines.drop(1).map{val s=words(it).map(String::toDouble);require(s.size==3);MathLaboratory.Constraint(s[0],s[1],s[2])};val p=MathLaboratory.linearMax(v[0],v[1],v[2],constraints);LabOutput(if(p==null)noSolution else "x = "+fmt(p.x)+"\ny = "+fmt(p.y)+"\nmax = "+fmt(v[0]*p.x+v[1]*p.y))}
+                        10->{val v=tokens();require(v.size==2);LabOutput(MathLaboratory.truth(v[0].toInt(),v[1].toInt()).joinToString("\n"){it.first+" → "+if(it.second)"1" else "0"})}
+                        11->{val v=tokens();require(v.size==3);LabOutput(MathLaboratory.base(v[0],v[1].toInt(),v[2].toInt()))}
+                        else->{val v=tokens();require(v.size==2);val r=MathLaboratory.monteCarloPi(v[0].toInt(),v[1].toInt());LabOutput("π ≈ "+fmt(r.estimate)+"\nSE = "+fmt(r.standardError)+"\nn = "+r.n)}
+                    }
+                }}catch(e:CancellationException){throw e}catch(e:Exception){error=true}finally{working=false}
+            }
+        }){Text(stringResource(R.string.ux_math_run))}
+        if(working){LinearProgressIndicator(Modifier.fillMaxWidth());TextButton(onClick={job?.cancel()}){Text(stringResource(R.string.cancel))}}
+        if(error)Text(stringResource(R.string.ux_math_invalid),color=MaterialTheme.colorScheme.error)
+        output?.let{r->
+            OutlinedCard(Modifier.fillMaxWidth()){Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){Text(r.text);TextButton(onClick={clipboard.setText(AnnotatedString(r.text))}){Text(stringResource(R.string.copy_result))}}}
+            r.mesh?.let{SurfaceCanvas(it)}
+        }
+    }
+}
+@Composable private fun SurfaceCanvas(mesh:List<List<Double?>>){
+    val valid=mesh.flatten().filterNotNull()
+    val lo=valid.minOrNull()?:return;val hi=valid.maxOrNull()?:return
+    val color=MaterialTheme.colorScheme.primary
+    Text(stringResource(R.string.ux_lab_surface_label))
+    Canvas(Modifier.fillMaxWidth().height(270.dp)){
+        val n=mesh.size
+        fun p(i:Int,j:Int):Offset?{val z=mesh[j][i]?:return null;val x=i.toFloat()/(n-1)-.5f;val y=j.toFloat()/(n-1)-.5f;val h=if(hi==lo)0f else ((z-lo)/(hi-lo)-.5).toFloat()
+            return Offset(size.width*(.5f+.42f*(x-y)),size.height*(.5f+.24f*(x+y)-.42f*h))}
+        for(j in 0 until n)for(i in 0 until n){val a=p(i,j)?:continue;if(i+1<n)p(i+1,j)?.let{drawLine(color,a,it,1.3f)};if(j+1<n)p(i,j+1)?.let{drawLine(color.copy(alpha=.65f),a,it,1.3f)}}
+    }
+}
+@Composable internal fun SensorFitPanel(data:SessionStore.SessionDetail){
+    var selected by rememberSaveable(data.id){mutableIntStateOf(0)}
+    var result by remember(data.id){mutableStateOf<MeasurementStatistics.Regression?>(null)}
+    var n by remember(data.id){mutableIntStateOf(0)}
+    var failed by remember(data.id){mutableStateOf(false)}
+    val streams=data.streams.filter{!it.spectrum&&it.instrument !in setOf(Instrument.COMPASS,Instrument.GPS,Instrument.BLE,Instrument.COLOR,Instrument.INCLINATION)}
+    if(streams.isEmpty())return
+    var expanded by remember{mutableStateOf(false)}
+    val s=streams[selected.coerceIn(streams.indices)]
+    OutlinedCard(Modifier.fillMaxWidth()){Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
+        Text(stringResource(R.string.ux_lab_fit),style=MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.ux_lab_fit_hint),style=MaterialTheme.typography.bodySmall)
+        Box{
+            OutlinedButton(onClick={expanded=true}){Text(s.instrument?.let{stringResource(it.labelId())}?:s.name)}
+            DropdownMenu(expanded=expanded,onDismissRequest={expanded=false}){streams.forEachIndexed{i,item->DropdownMenuItem(text={Text(item.instrument?.let{stringResource(it.labelId())}?:item.name)},onClick={selected=i;expanded=false;result=null;failed=false})}}
+        }
+        Button(onClick={
+            val points=s.buckets.filter(HistoricalAnalysis::valid).map{((it.startNs/2.0+it.endNs/2.0)/1e9) to it.mean}
+            n=points.size;result=runCatching{MeasurementStatistics.regress(points)}.getOrNull();failed=result==null
+        }){Text(stringResource(R.string.ux_lab_fit_run))}
+        if(failed)Text(stringResource(R.string.ux_lab_fit_invalid))
+        result?.let{r->Text(stringResource(R.string.ux_lab_fit_blocks)+": "+n);Text(stringResource(R.string.ux_lab_fit_slope)+": "+fmt(r.slope)+" "+s.unit+"/s");Text(stringResource(R.string.ux_lab_fit_intercept)+": "+fmt(r.intercept)+" "+s.unit);Text("R² = "+(r.rSquared?.let(::fmt)?:"—"));Text(stringResource(R.string.ux_lab_fit_rms)+": "+fmt(r.residualRms))}
+    }}
+}

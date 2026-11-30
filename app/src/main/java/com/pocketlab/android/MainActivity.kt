@@ -693,6 +693,7 @@ class MainActivity:ComponentActivity(){
             Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){listOf(1,10,60).forEach{n->FilterChip(selected=speed==n,onClick={speed=n},label={Text(n.toString()+"×")})}}
             if(!data.complete)Text(stringResource(R.string.recoverable),color=MaterialTheme.colorScheme.tertiary)
             HistoricalWindowPanel(data,position)
+            SensorFitPanel(data)
             data.streams.forEach{s->
                 HorizontalDivider()
                 Text((s.instrument?.let{stringResource(it.labelId())}?:s.name)+" · "+s.unit,style=MaterialTheme.typography.titleMedium)
