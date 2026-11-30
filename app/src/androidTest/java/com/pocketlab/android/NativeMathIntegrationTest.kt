@@ -366,4 +366,27 @@ class NativeMathIntegrationTest {
             android.util.Log.i("PocketLabMemory","complete scratch="+end.joinToString(","))
         }finally{NativeMemoryMonitor.pressure(false)}
     }
+
+    @Test fun alignedPoolReuseAndPressureEviction(){
+        if(!BuildConfig.RUST_MATH_INCLUDED)return
+        try{
+            NativeMemoryMonitor.pressure(true)
+            assertEquals(0L,requireNotNull(NativeMemoryMonitor.poolStats())[0])
+            NativeMemoryMonitor.pressure(false)
+            val a=DoubleArray(128*128){1.0};val b=DoubleArray(128*128){2.0}
+            val before=requireNotNull(NativeMemoryMonitor.poolStats())
+            repeat(3){
+                val result=NativeLinearAlgebra.multiply(a,b,128,128,128)
+                assertEquals(NativeLinearAlgebra.Status.SUCCESS,result.status)
+                assertTrue(result.values.all{it==256.0})
+                result.values.fill(Double.NaN)
+            }
+            val after=requireNotNull(NativeMemoryMonitor.poolStats())
+            assertEquals(393216L,after[0])
+            assertTrue(after[2]>=before[2]+2)
+            assertEquals(0L,requireNotNull(NativeMemoryMonitor.stats())[0])
+            NativeMemoryMonitor.pressure(true)
+            assertEquals(0L,requireNotNull(NativeMemoryMonitor.poolStats())[0])
+        }finally{NativeMemoryMonitor.pressure(false)}
+    }
 }
