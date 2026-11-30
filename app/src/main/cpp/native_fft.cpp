@@ -121,3 +121,30 @@ Java_com_pocketlab_android_NativeMemoryMonitor_nativePoolStats(JNIEnv* env,jobje
     env->SetLongArrayRegion(result,0,3,values);
     return env->ExceptionCheck()?nullptr:result;
 }
+
+extern "C" JNIEXPORT jdoubleArray JNICALL
+Java_com_pocketlab_android_NativeSparseMath_nativeMultiply(JNIEnv* env,jobject,jintArray offsets,jintArray indices,jdoubleArray values,jdoubleArray x) noexcept {
+#if defined(POCKETLAB_RUST)
+    if(!offsets||!indices||!values||!x)return nullptr;
+    const auto ol=env->GetArrayLength(offsets),il=env->GetArrayLength(indices),vl=env->GetArrayLength(values),xl=env->GetArrayLength(x);
+    if(ol<2||ol>1000001||il<0||il>1000000||il!=vl||xl<1||xl>1000000)return nullptr;
+    const auto yl=ol-1;
+    const auto bytes=(static_cast<std::size_t>(ol)+static_cast<std::size_t>(il))*sizeof(jint)+(static_cast<std::size_t>(vl)+static_cast<std::size_t>(xl)+static_cast<std::size_t>(yl))*sizeof(double);
+    try{
+        pocketlab::MemoryBudget::Lease lease(mathBudget,bytes);
+        if(!lease)return nullptr;
+        static_assert(sizeof(jint)==sizeof(std::int32_t));
+        std::vector<jint> o(static_cast<std::size_t>(ol)),i(static_cast<std::size_t>(il));
+        std::vector<double> a(static_cast<std::size_t>(vl)),v(static_cast<std::size_t>(xl)),y(static_cast<std::size_t>(yl));
+        env->GetIntArrayRegion(offsets,0,ol,o.data());if(env->ExceptionCheck())return nullptr;
+        if(il){env->GetIntArrayRegion(indices,0,il,i.data());if(env->ExceptionCheck())return nullptr;}
+        if(vl){env->GetDoubleArrayRegion(values,0,vl,a.data());if(env->ExceptionCheck())return nullptr;}
+        env->GetDoubleArrayRegion(x,0,xl,v.data());if(env->ExceptionCheck())return nullptr;
+        if(pocketlab_rust_csr(o.data(),o.size(),i.data(),i.size(),a.data(),a.size(),v.data(),v.size(),y.data(),y.size())!=0)return nullptr;
+        auto out=env->NewDoubleArray(yl);if(!out||env->ExceptionCheck())return nullptr;
+        env->SetDoubleArrayRegion(out,0,yl,y.data());return env->ExceptionCheck()?nullptr:out;
+    }catch(...){return nullptr;}
+#else
+    (void)env;(void)offsets;(void)indices;(void)values;(void)x;return nullptr;
+#endif
+}

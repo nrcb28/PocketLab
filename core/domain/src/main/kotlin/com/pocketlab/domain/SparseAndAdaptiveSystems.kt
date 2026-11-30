@@ -46,6 +46,8 @@ class SparseMatrix private constructor(val rows:Int,val cols:Int,private val off
         }
         return SparseMatrix(cols,rows,start,outIndex,out)
     }
+    data class Csr(val offsets:IntArray,val indices:IntArray,val values:DoubleArray)
+    fun csr()=Csr(offsets.copyOf(),indices.copyOf(),data.copyOf())
     fun diagonal():DoubleArray{require(rows==cols);return DoubleArray(rows){r->var v=0.0;for(i in offsets[r] until offsets[r+1])if(indices[i]==r){v=data[i];break};v}}
     fun entries():List<Entry> = buildList{
         for(r in 0 until rows)for(i in offsets[r] until offsets[r+1])add(Entry(r,this@SparseMatrix.indices[i],data[i]))
