@@ -368,6 +368,62 @@ object AdvancedMath {
         return RationalSimplification(r.a.text(),r.b.text(),exclusions.values.map{it.text()},factor(r.a),factor(r.b))
     }
 
+
+    /** Forward-mode automatic differentiation on the real differentiable subset. */
+    data class AutomaticGradient(val value:Double,val dx:Double,val dy:Double)
+    fun automaticGradient(source:String,x:Double,y:Double=0.0):AutomaticGradient {
+        require(x.isFinite()&&y.isFinite())
+        fun dual(v:Double,dx:Double,dy:Double):AutomaticGradient {
+            require(v.isFinite()&&dx.isFinite()&&dy.isFinite()){"nonfinite derivative"}
+            return AutomaticGradient(v,dx,dy)
+        }
+        fun chain(a:AutomaticGradient,v:Double,d:Double)=dual(v,d*a.dx,d*a.dy)
+        fun eval(n:Node):AutomaticGradient=when(n){
+            is Literal->{require(n.n.im==0.0);dual(n.n.re,0.0,0.0)}
+            is Variable->if(n.second)dual(y,0.0,1.0)else dual(x,1.0,0.0)
+            is Neg->{val a=eval(n.a);chain(a,-a.value,-1.0)}
+            is Binary->{
+                val a=eval(n.a);val b=eval(n.b);val u=a.value;val v=b.value
+                when(n.op){
+                    '+'->dual(u+v,a.dx+b.dx,a.dy+b.dy)
+                    '-'->dual(u-v,a.dx-b.dx,a.dy-b.dy)
+                    '*'->dual(u*v,a.dx*v+u*b.dx,a.dy*v+u*b.dy)
+                    '/'->{require(v!=0.0);val q=u/v;dual(q,(a.dx-q*b.dx)/v,(a.dy-q*b.dy)/v)}
+                    '^'->{
+                        if(n.b.constant()){
+                            require(u>0.0||(v%1.0==0.0&&(u!=0.0||v>=1.0)))
+                            if(v==0.0)dual(1.0,0.0,0.0)
+                            else if(v==1.0)a else chain(a,u.pow(v),v*u.pow(v-1.0))
+                        }else{
+                            require(u>0.0)
+                            val p=u.pow(v)
+                            dual(p,p*(b.dx*ln(u)+v*a.dx/u),p*(b.dy*ln(u)+v*a.dy/u))
+                        }
+                    }
+                    else->error("operator")
+                }
+            }
+            is Call->{
+                val a=eval(n.a);val v=a.value
+                when(n.name){
+                    "sin"->chain(a,sin(v),cos(v))
+                    "cos"->chain(a,cos(v),-sin(v))
+                    "tan"->{val c=cos(v);require(abs(c)>1e-14);chain(a,tan(v),1/(c*c))}
+                    "exp"->{val e=exp(v);chain(a,e,e)}
+                    "ln"->{require(v>0);chain(a,ln(v),1/v)}
+                    "log"->{require(v>0);chain(a,log10(v),1/v/ln(10.0))}
+                    "sqrt"->{require(v>0);val s=sqrt(v);chain(a,s,0.5/s)}
+                    "abs"->{require(v!=0.0);chain(a,abs(v),v.sign)}
+                    "asin"->{require(abs(v)<1);chain(a,asin(v),1/sqrt(1-v*v))}
+                    "acos"->{require(abs(v)<1);chain(a,acos(v),-1/sqrt(1-v*v))}
+                    "atan"->chain(a,atan(v),1/(1+v*v))
+                    else->throw IllegalArgumentException("unsupported derivative function")
+                }
+            }
+        }
+        return eval(Parser(source).parse())
+    }
+
     data class Point(val x:Double,val y:Double?)
     fun plot(f:Expression,a:Double,b:Double,n:Int=401):List<Point>{
         require(a.isFinite()&&b.isFinite()&&a<b&&abs(a)<=1e6&&abs(b)<=1e6&&n in 2..2001)
