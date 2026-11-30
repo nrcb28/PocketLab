@@ -39,4 +39,12 @@ class LargeScienceTest{
    val s=StiffScalar.solve("-1000*y",0.0,1.0,1.0,32)
    assertTrue(abs(s.value)<1e-10)
  }
+ @Test fun streamingMatrixInputAndExport(){
+   val input=MatrixStreams.read(java.io.StringReader("DENSE 2 2 2\n1,2,3,4\n5,6,7,8"),1024)
+   val out=LargeLinearMath.multiply(input.a,input.b,input.m,input.k,input.n)
+   assertArrayEquals(doubleArrayOf(19.0,22.0,43.0,50.0),out,0.0)
+   val writer=java.io.StringWriter();MatrixStreams.write(writer,2,2,out)
+   assertEquals("19.0,22.0\n43.0,50.0\n",writer.toString())
+   assertThrows(IllegalArgumentException::class.java){MatrixStreams.read(java.io.StringReader("DENSE 8192 8192 8192"),1024)}
+ }
 }

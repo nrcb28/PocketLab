@@ -85,6 +85,7 @@ private data class LabOutput(val text:String,val mesh:List<List<Double?>>?=null,
             },confirmButton={TextButton(onClick={expanded=false}){Text(stringResource(R.string.cancel))}})
         }
         Text(stringResource(hints[mode]),style=MaterialTheme.typography.bodyMedium)
+        if(mode==73)LargeMatrixFileTool()
         OutlinedTextField(input,{input=it.take(6000);output=null;error=false},label={Text(stringResource(R.string.ux_lab_input))},enabled=!working,minLines=3,modifier=Modifier.fillMaxWidth())
         OutlinedButton(enabled=!working,onClick={input=examples[mode];output=null;error=false}){Text(stringResource(R.string.ux_lab_example))}
         Button(enabled=!working&&input.isNotBlank(),onClick={
