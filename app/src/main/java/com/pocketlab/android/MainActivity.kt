@@ -3,6 +3,9 @@ package com.pocketlab.android
 import android.Manifest
 import android.content.pm.PackageManager
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
 import android.content.res.Configuration
 import android.os.Bundle
 import android.os.Build
@@ -18,6 +21,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -29,6 +34,9 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.core.view.WindowCompat
+import androidx.activity.compose.BackHandler
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
@@ -47,7 +55,7 @@ private val Secondary=Color(0xFFA58BFF)
 private val Warning=Color(0xFFF4C274)
 private val ErrorColor=Color(0xFFEF6475)
 private val darkScheme=darkColorScheme(primary=Primary,secondary=Secondary,background=Bg,surface=SurfaceColor,error=ErrorColor,onBackground=Color(0xFFE7EEF7),onSurface=Color(0xFFE7EEF7),onPrimary=Bg)
-private val lightScheme=lightColorScheme(primary=Color(0xFF006C60),secondary=Color(0xFF56439B),background=Color(0xFFF3F6F8),surface=Color(0xFFFFFFFF),onBackground=Color(0xFF18232D),onSurface=Color(0xFF18232D),error=Color(0xFFBA253D))
+private val lightScheme=lightColorScheme(primary=Color(0xFF006C60),onPrimary=Color.White,primaryContainer=Color(0xFFD8F3EB),onPrimaryContainer=Color(0xFF004D42),secondary=Color(0xFF56439B),secondaryContainer=Color(0xFFEDE5FA),onSecondaryContainer=Color(0xFF493284),tertiary=Color(0xFF146782),tertiaryContainer=Color(0xFFD9F0FA),onTertiaryContainer=Color(0xFF124B62),background=Color(0xFFF4F7F9),surface=Color.White,onBackground=Color(0xFF18232D),onSurface=Color(0xFF18232D),surfaceVariant=Color(0xFFE4ECEC),onSurfaceVariant=Color(0xFF435254),outline=Color(0xFF748684),outlineVariant=Color(0xFFD9E2E2),error=Color(0xFFBA253D))
 
 class MainActivity:ComponentActivity(){
     private lateinit var model:PocketLabViewModel
@@ -66,6 +74,12 @@ class MainActivity:ComponentActivity(){
         setContent {
             var theme by remember{mutableStateOf(getSharedPreferences("appearance",Context.MODE_PRIVATE).getString("theme","system")?:"system")}
             val dark=when(theme){"dark"->true;"light"->false;else->isSystemInDarkTheme()}
+            SideEffect {
+                WindowCompat.getInsetsController(window,window.decorView).apply {
+                    isAppearanceLightStatusBars=!dark
+                    isAppearanceLightNavigationBars=!dark
+                }
+            }
             MaterialTheme(colorScheme=if(dark)darkScheme else lightScheme){PocketLab(model,theme){next->theme=next;getSharedPreferences("appearance",Context.MODE_PRIVATE).edit().putString("theme",next).apply()}}
         }
     }
@@ -82,20 +96,37 @@ class MainActivity:ComponentActivity(){
         fun toggleFavorite(i:Instrument){favorites=if(i.name in favorites)favorites-i.name else favorites+i.name;prefs.edit().putStringSet("favorites",favorites).apply()}
         val ui by vm.ui.collectAsStateWithLifecycle()
         val history by vm.history.collectAsStateWithLifecycle()
+        val autoCal by vm.autoCalibration.collectAsStateWithLifecycle()
+        val extendedCal by vm.extended.collectAsStateWithLifecycle()
+        val profiles by vm.profileHistory.collectAsStateWithLifecycle()
+        val lastCalibration by vm.lastCalibrationChange.collectAsStateWithLifecycle()
+        val verificationDates by vm.verificationDates.collectAsStateWithLifecycle()
+        val eco by vm.eco.collectAsStateWithLifecycle()
         val detail by vm.detail.collectAsStateWithLifecycle()
         val fileBusy by vm.fileBusy.collectAsStateWithLifecycle()
+        val notice by vm.notice.collectAsStateWithLifecycle()
         val devices by vm.bleDevices.collectAsStateWithLifecycle()
         val scanning by vm.bleScanning.collectAsStateWithLifecycle()
         val selectedDevice by vm.bleSelected.collectAsStateWithLifecycle()
-        var showBle by rememberSaveable{mutableStateOf(false)}
+        var advanced by remember{mutableStateOf(prefs.getBoolean("advanced_mode",false))}
+        fun chooseMode(value:Boolean){advanced=value;prefs.edit().putBoolean("advanced_mode",value).apply()}
+        fun openPermissions(){runCatching{startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+packageName)))}}
+        var shortcuts by remember{mutableStateOf(prefs.getStringSet("quick_modules",setOf("1","2","5","10")).orEmpty().mapNotNull{it.toIntOrNull()}.filter{it in 1..10}.take(4).toSet())}
+        fun setShortcuts(value:Set<Int>){shortcuts=value;prefs.edit().putStringSet("quick_modules",value.map{it.toString()}.toSet()).apply()}
+        var requirementsVersion by remember{mutableIntStateOf(0)}
+        var scienceTab by rememberSaveable{mutableIntStateOf(0)}
+        var categoryFilter by rememberSaveable{mutableIntStateOf(0)}
         var deleteId by rememberSaveable{mutableStateOf<String?>(null)}
         var query by rememberSaveable{mutableStateOf("")}
+        var sessionFilter by rememberSaveable{mutableIntStateOf(0)}
+        var sortSamples by rememberSaveable{mutableStateOf(false)}
         var instrumentQuery by rememberSaveable{mutableStateOf("")}
         var availableOnly by rememberSaveable{mutableStateOf(false)}
         var showDiagnostics by rememberSaveable{mutableStateOf(false)}
         var page by rememberSaveable{mutableIntStateOf(0)}
-        var showSettings by rememberSaveable{mutableStateOf(false)}
-        var showHardware by rememberSaveable{mutableStateOf(false)}
+        var showTour by rememberSaveable{mutableStateOf(!prefs.getBoolean("tour_seen",false))}
+        var homeQuery by rememberSaveable{mutableStateOf("")}
+        fun dismissTour(){showTour=false;prefs.edit().putBoolean("tour_seen",true).apply()}
         var selectedNames by rememberSaveable{mutableStateOf(arrayListOf<String>())}
         val selected=selectedNames.map{Instrument.valueOf(it)}.toSet()
         val defaultName=stringResource(R.string.default_experiment)
@@ -120,6 +151,14 @@ class MainActivity:ComponentActivity(){
         var reportId by rememberSaveable{mutableStateOf<String?>(null)}
         fun granted(permission:String)=checkSelfPermission(permission)==PackageManager.PERMISSION_GRANTED
         fun blePermissions()=if(Build.VERSION.SDK_INT>=31)listOf(Manifest.permission.BLUETOOTH_SCAN,Manifest.permission.BLUETOOTH_CONNECT) else listOf(Manifest.permission.ACCESS_FINE_LOCATION)
+        fun requirement(i:Instrument):Int=when(i){
+            Instrument.AUDIO_LEVEL,Instrument.AUDIO_SPECTRUM->if(granted(Manifest.permission.RECORD_AUDIO))R.string.ux_diag_ready else R.string.ux_diag_permission
+            Instrument.GPS->if(granted(Manifest.permission.ACCESS_FINE_LOCATION))R.string.ux_diag_gps else R.string.ux_diag_permission
+            Instrument.COLOR->if(granted(Manifest.permission.CAMERA))R.string.ux_diag_ready else R.string.ux_diag_permission
+            Instrument.BLE->if(!blePermissions().all{granted(it)})R.string.ux_diag_permission else if(selectedDevice==null)R.string.ux_diag_ble else R.string.ux_diag_ready
+            Instrument.WIFI->R.string.ux_diag_wifi
+            else->R.string.ux_diag_ready
+        }
         val scanPermission=rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()){_->
             if(blePermissions().all{granted(it)})vm.scanBle()else message=getString(R.string.permission_denied)
         }
@@ -158,6 +197,7 @@ class MainActivity:ComponentActivity(){
                 pendingNames=ArrayList(set.map{it.name});pendingRecord=record;pendingTitle=title;pendingDuration=plan.durationSeconds;pendingDescription=plan.description;pendingTags=ArrayList(plan.tags);permissions.launch(required.distinct().toTypedArray())
             }else vm.start(set,record,title,plan)
         }
+        LaunchedEffect(history){compareIds=ArrayList(compareIds.filter{id->history.any{it.id==id}})}
         val busy=ui.state in setOf(SessionState.PREPARING,SessionState.RECORDING,SessionState.PAUSED,SessionState.STOPPING,SessionState.SAVING)
         val canStart=ui.ready&&!busy&&!ui.transitioning&&!fileBusy&&!scanning
         if(showPartialPermissions){
@@ -175,24 +215,64 @@ class MainActivity:ComponentActivity(){
                 dismissButton={TextButton(onClick={showPartialPermissions=false;permittedNames=arrayListOf()}){Text(stringResource(R.string.cancel))}})
         }
         deleteId?.let{id->AlertDialog(onDismissRequest={deleteId=null},title={Text(stringResource(R.string.delete_session))},text={Text(stringResource(R.string.delete_warning))},confirmButton={TextButton(onClick={deleteId=null;vm.delete(id)}){Text(stringResource(R.string.delete))}},dismissButton={TextButton(onClick={deleteId=null}){Text(stringResource(R.string.cancel))}})}
+        if(showTour)WelcomeTour(::dismissTour){dismissTour();focusedName=null;page=1}
+        BackHandler(enabled=page!=0||focusedName!=null){
+            when {
+                page==1&&focusedName!=null -> focusedName=null
+                page!=0 -> {page=0;focusedName=null}
+                else -> focusedName=null
+            }
+        }
+        val listState=rememberLazyListState()
+        LaunchedEffect(page,focusedName){listState.scrollToItem(0);if(page!=7){vm.cancelAutoCalibration();vm.cancelExtendedCalibration()}}
+        fun preparePreset(preset:ExperimentPreset,usable:Set<Instrument>){
+            if(!canStart||usable.isEmpty())return
+            selectedNames=ArrayList(usable.map{it.name});durationInput=preset.durationSeconds.toString();name=getString(preset.labelId());descriptionInput=getString(preset.instructionsId()).take(1000);focusedName=null;page=2
+        }
+        fun openModule(destination:Int){focusedName=null;if(destination==5)scienceTab=0;page=destination}
+        val allModules=listOf(
+            HomeModule(R.string.explore,R.string.ux_start_measure,R.drawable.ic_ux_measure,1),
+            HomeModule(R.string.ux_create_experiment,R.string.ux_start_studio,R.drawable.ic_ux_create,2,1),
+            HomeModule(R.string.science_tools,R.string.ux_start_science,R.drawable.ic_ux_tools,5,2),
+            HomeModule(R.string.radio_tools,R.string.ux_start_network,R.drawable.ic_ux_network,4),
+            HomeModule(R.string.nav_sessions,R.string.ux_start_history,R.drawable.ic_ux_history,3,1),
+            HomeModule(R.string.external_devices,R.string.ux_start_ble,R.drawable.ic_ux_ble,8,2),
+            HomeModule(R.string.settings,R.string.ux_start_settings,R.drawable.ic_ux_settings,7),
+            HomeModule(R.string.hardware_details,R.string.ux_start_hardware,R.drawable.ic_ux_hardware,6,2),
+            HomeModule(R.string.ux_help_center,R.string.ux_help_center_desc,R.drawable.ic_ux_help,9,1),
+            HomeModule(R.string.ux_advisor,R.string.ux_advisor_desc,R.drawable.ic_ux_atom,10,1)
+        )
+        val compactNav=LocalDensity.current.fontScale>1.3f
+        val navIcons=listOf(R.drawable.ic_ux_home,R.drawable.ic_ux_measure,R.drawable.ic_ux_create,R.drawable.ic_ux_history,R.drawable.ic_ux_network)
+        CompositionLocalProvider(LocalAdvancedMode provides advanced){
         Scaffold(containerColor=MaterialTheme.colorScheme.background,bottomBar={
             NavigationBar(containerColor=MaterialTheme.colorScheme.surface){
-                listOf(stringResource(R.string.nav_home),stringResource(R.string.nav_instruments),stringResource(R.string.nav_studio),stringResource(R.string.nav_sessions),stringResource(R.string.radio_tools)).forEachIndexed{i,label->
-                    NavigationBarItem(selected=page==i,onClick={page=i},icon={Text(listOf("⌂","∿","⊕","▤","⌁")[i],fontSize=22.sp)},label={Text(label,fontSize=10.sp)})
+                listOf(stringResource(R.string.nav_home),stringResource(R.string.ux_nav_measure),stringResource(R.string.ux_nav_create),stringResource(R.string.ux_nav_sessions),stringResource(R.string.radio_tools)).forEachIndexed{i,label->
+                    NavigationBarItem(selected=page==i,onClick={page=i;if(i==1)focusedName=null},icon={LabIcon(navIcons[i],label,Modifier.size(24.dp),LocalContentColor.current)},label={Text(label,maxLines=1,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.labelSmall)},alwaysShowLabel=!compactNav)
                 }
             }
         }){padding->
-            LazyColumn(Modifier.fillMaxSize().padding(padding),contentPadding=PaddingValues(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
+            LazyColumn(Modifier.fillMaxSize().padding(padding),state=listState,contentPadding=PaddingValues(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
                 item{
-                    Text("POCKETLAB",color=MaterialTheme.colorScheme.primary,style=MaterialTheme.typography.labelLarge)
-                    Text(listOf(stringResource(R.string.title_home),stringResource(R.string.nav_instruments),stringResource(R.string.title_studio),stringResource(R.string.nav_sessions),stringResource(R.string.radio_tools),stringResource(R.string.science_tools))[page],style=MaterialTheme.typography.headlineMedium)
-                    Text(stringResource(R.string.offline)+" · ANDROID · "+stringResource(ui.state.labelId()),color=if(ui.state==SessionState.RECORDING)MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.secondary,style=MaterialTheme.typography.labelMedium)
+                    Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                        LabIcon(R.drawable.ic_ux_atom,modifier=Modifier.size(30.dp))
+                        Text("POCKETLAB",color=MaterialTheme.colorScheme.primary,style=MaterialTheme.typography.titleLarge,modifier=Modifier.weight(1f))
+                        IconButton(onClick={page=9}){LabIcon(R.drawable.ic_ux_help,stringResource(R.string.ux_help_center))}
+                    }
+                    Text(listOf(stringResource(R.string.title_home),stringResource(R.string.nav_instruments),stringResource(R.string.title_studio),stringResource(R.string.nav_sessions),stringResource(R.string.radio_tools),stringResource(R.string.science_tools),stringResource(R.string.hardware_details),stringResource(R.string.settings),stringResource(R.string.external_devices),stringResource(R.string.ux_help_center),stringResource(R.string.ux_advisor))[page.coerceIn(0,10)],style=MaterialTheme.typography.headlineMedium)
+                    Text(stringResource(R.string.ux_local_mode)+" · "+stringResource(ui.state.labelId()),color=if(ui.state==SessionState.RECORDING)MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.secondary,style=MaterialTheme.typography.labelMedium)
                 }
-                item{Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                    HealthTile(stringResource(R.string.battery),ui.batteryPercent?.let{it.toString()+" %"}?:"—",Modifier.weight(1f))
-                    HealthTile(stringResource(R.string.thermal),stringResource(thermalLabel(ui.thermalStatus)),Modifier.weight(1f))
+                if(page==0)item{Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                    HealthTile(stringResource(R.string.battery),ui.batteryPercent?.let{it.toString()+" %"}?:"—",Modifier.weight(1f),R.drawable.ic_ux_battery)
+                    HealthTile(stringResource(R.string.thermal),stringResource(thermalLabel(ui.thermalStatus)),Modifier.weight(1f),R.drawable.ic_ux_thermal)
                 }}
-                message?.let{err->item{Text(err,color=MaterialTheme.colorScheme.error)}}
+                if(page==0)item{HelpCard(R.string.ux_health_info)}
+                notice?.let{id->item{OutlinedCard(Modifier.fillMaxWidth()){Row(Modifier.padding(12.dp),verticalAlignment=Alignment.CenterVertically){Text(stringResource(id),modifier=Modifier.weight(1f));TextButton(onClick=vm::clearNotice){Text(stringResource(R.string.ux_clear_message))}}}}}
+                message?.let{err->item{OutlinedCard(Modifier.fillMaxWidth()){Column(Modifier.padding(12.dp)){
+                    Text(err,color=MaterialTheme.colorScheme.error)
+                    TextButton(onClick={openPermissions()}){Text(stringResource(R.string.ux_open_android_settings))}
+                    TextButton(onClick={page=9}){Text(stringResource(R.string.ux_help_center))}
+                }}}}
                 ui.error?.let{err->item{Card(colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surface)){Column(Modifier.padding(12.dp)){
                     Text(stringResource(if(err.startsWith("E011"))R.string.thermal_pause else R.string.technical_error),color=MaterialTheme.colorScheme.error)
                     TextButton(onClick={showDiagnostics=!showDiagnostics}){Text(stringResource(R.string.diagnostics))}
@@ -204,20 +284,32 @@ class MainActivity:ComponentActivity(){
                 }
                 when(page){
                     0->{
-                        item{Card(colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surface)){Column(Modifier.padding(16.dp)){
-                            Text(stringResource(R.string.hardware_inventory),style=MaterialTheme.typography.titleLarge)
-                            Text("${vm.inventory.count{it.available}} / ${vm.inventory.size}",color=MaterialTheme.colorScheme.primary,style=MaterialTheme.typography.displaySmall)
-                            Text(stringResource(R.string.available),color=MaterialTheme.colorScheme.primary)
-                            Text(stringResource(R.string.hardware_hint))
-                        }}}
-                        item{OutlinedButton(onClick={showHardware=!showHardware}){Text(stringResource(R.string.hardware_details))}}
-                        if(showHardware)item{HardwareInventoryPanel()}
-                        item{OutlinedButton(onClick={showSettings=!showSettings}){Text(stringResource(if(showSettings)R.string.close_settings else R.string.settings))}}
-                        if(showSettings)item{
-                            SettingsPanel(ui.settings,canStart,vm.inventory,vm::updateSettings)
-                            ThemePanel(theme,setTheme)
-                            LanguagePanel(canStart,getSharedPreferences("ui_language",Context.MODE_PRIVATE).getString("tag","").orEmpty(),::chooseLanguage)
-                        }
+                        item{Card(onClick={page=6},modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(22.dp),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surface)){
+                            Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+                                Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
+                                    IconTile(R.drawable.ic_ux_hardware)
+                                    Text(stringResource(R.string.hardware_inventory),style=MaterialTheme.typography.titleLarge,modifier=Modifier.weight(1f))
+                                    LabIcon(R.drawable.ic_ux_chevron)
+                                }
+                                Text("${vm.inventory.count{it.available}} / ${vm.inventory.size} · "+stringResource(R.string.available),color=MaterialTheme.colorScheme.primary,style=MaterialTheme.typography.headlineMedium)
+                                LinearProgressIndicator(progress={if(vm.inventory.isEmpty())0f else vm.inventory.count{it.available}.toFloat()/vm.inventory.size},modifier=Modifier.fillMaxWidth())
+                                Text(stringResource(R.string.hardware_hint),style=MaterialTheme.typography.bodySmall)
+                            }
+                        }}
+                        if(!advanced)item{WelcomeCard{showTour=true}}
+                        item{ModePanel(advanced,::chooseMode)}
+                        item{Text(stringResource(R.string.ux_start_title),style=MaterialTheme.typography.titleLarge)}
+                        item{OutlinedTextField(homeQuery,{homeQuery=it.take(100)},label={Text(stringResource(R.string.ux_global_search))},singleLine=true,modifier=Modifier.fillMaxWidth())}
+                        val modules=allModules.filter{matchesSearch(homeQuery,getString(it.title),getString(it.description))}
+                        if(homeQuery.isBlank())item{ShortcutPanel(allModules,shortcuts,::setShortcuts,::openModule)}
+                        val sensorResults=if(homeQuery.isBlank())emptyList() else vm.inventory.filter{d->matchesSearch(homeQuery,getString(d.instrument.labelId()),d.instrument.name,getString(d.instrument.guideId()))}
+                        val toolResults=if(homeQuery.isBlank())emptyList() else scienceToolLabels.indices.filter{matchesSearch(homeQuery,getString(scienceToolLabels[it]),getString(scienceToolHelp[it]))}
+                        if(modules.isEmpty()&&sensorResults.isEmpty()&&toolResults.isEmpty())item{Text(stringResource(R.string.no_results))}
+                        if(modules.isNotEmpty())item{HomeModules(modules,::openModule)}
+                        if(sensorResults.isNotEmpty())item{Text(stringResource(R.string.ux_global_instruments),style=MaterialTheme.typography.titleLarge)}
+                        items(sensorResults,key={"search-sensor-"+it.instrument.name}){d->OutlinedCard(onClick={focusedName=d.instrument.name;page=1},modifier=Modifier.fillMaxWidth()){Column(Modifier.padding(12.dp)){Text(stringResource(d.instrument.labelId()),style=MaterialTheme.typography.titleMedium);Text(if(d.available)d.instrument.unit else stringResource(R.string.ux_global_unavailable))}}}
+                        if(toolResults.isNotEmpty())item{Text(stringResource(R.string.ux_global_tools),style=MaterialTheme.typography.titleLarge)}
+                        items(toolResults,key={"search-tool-"+it}){index->OutlinedCard(onClick={scienceTab=index;page=5},modifier=Modifier.fillMaxWidth()){Column(Modifier.padding(12.dp)){Text(stringResource(scienceToolLabels[index]),style=MaterialTheme.typography.titleMedium);Text(stringResource(scienceToolHelp[index]),style=MaterialTheme.typography.bodySmall,maxLines=2)}}}
                         if(favorites.isNotEmpty()){
                             item{Text(stringResource(R.string.favorites),style=MaterialTheme.typography.titleLarge)}
                             items(vm.inventory.filter{it.instrument.name in favorites},key={"favorite-"+it.instrument.name}){d->
@@ -227,10 +319,25 @@ class MainActivity:ComponentActivity(){
                             }
                         }
                         if(ui.readings.isNotEmpty())items(ui.readings.keys.toList(),key={"reading-"+it.name}){i->ReadingCard(i,ui.readings[i],ui.settings)}
-                        item{Button(onClick={page=1},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.explore))}}
-                        item{OutlinedButton(onClick={page=5},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.science_tools))}}
-                        item{OutlinedButton(onClick={showBle=!showBle},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.external_devices))}}
-                        if(showBle)item{
+
+                    }
+                    6->{item{HardwareInventoryPanel()};item{
+                        val version=requirementsVersion
+                        key(version){AvailabilityPanel(vm.inventory,::requirement,{requirementsVersion++},::openPermissions){i->focusedName=i.name;page=1}}
+                    }}
+                    10->{item{AssistantPanel(ui.readings,availableInstruments,canStart,{i->focusedName=i.name;page=1},::preparePreset)}}
+                    7->{item{ModePanel(advanced,::chooseMode)};item{ShortcutPanel(allModules,shortcuts,::setShortcuts,::openModule)};item{
+                        Text(stringResource(R.string.ux_permissions_status),style=MaterialTheme.typography.titleLarge)
+                        Text(stringResource(R.string.ux_permissions_status_desc))
+                        OutlinedButton(onClick={openPermissions()}){Text(stringResource(R.string.ux_open_android_settings))}
+                    };item{AutoCalibrationPanel(ui.settings,vm.inventory,canStart,autoCal,vm::beginAutoCalibration,vm::cancelAutoCalibration,vm::applyAutoCalibration,vm::updateSettings)};item{ExtendedCalibrationPanel(extendedCal,ui.settings,vm.inventory,canStart,vm::selectExtended,vm::captureExtended,vm::cancelExtendedCalibration,vm::applyExtendedCalibration)};item{CalibrationHistoryPanel(profiles,lastCalibration,canStart,vm::restoreCalibrationProfile)};item{VerificationPanel(verificationDates,vm.inventory)};item{EnergyPanel(eco,vm::setEco)};item{BuildInfoPanel()};item{
+                        SettingsPanel(ui.settings,canStart,vm.inventory,vm::updateSettings)
+                        ThemePanel(theme,setTheme)
+                        LanguagePanel(canStart,getSharedPreferences("ui_language",Context.MODE_PRIVATE).getString("tag","").orEmpty(),::chooseLanguage)
+                    }}
+                    9->{item{OfflineHelpCenter({i->focusedName=i.name;page=1},{index->scienceTab=index;page=5},{destination->focusedName=null;page=destination},{openPermissions()})}}
+                    8->{
+                        item{
                             Card(colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surface)){
                                 Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
                                     Text(stringResource(R.string.external_devices),style=MaterialTheme.typography.titleLarge)
@@ -242,21 +349,33 @@ class MainActivity:ComponentActivity(){
                                 }
                             }
                         }
+
                     }
                     1->{
                         if(focused!=null){
                             item{OutlinedButton(onClick={focusedName=null}){Text(stringResource(R.string.back_catalog))}}
                             item{FilterChip(selected=focused.name in favorites,onClick={toggleFavorite(focused)},label={Text(stringResource(if(focused.name in favorites)R.string.remove_favorite else R.string.add_favorite))})}
-                            item{InstrumentGuide(focused,vm.inventory.firstOrNull{it.instrument==focused},ui.settings)}
+                            if(!advanced)item{HelpCard(R.string.ux_measure_help,true)}
                             item{ReadingCard(focused,ui.readings[focused],ui.settings)}
                             item{Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
                                 Button(enabled=canStart&&focused in availableInstruments,onClick={start(setOf(focused),false,getString(focused.labelId()))}){Text(stringResource(R.string.measure))}
                                 OutlinedButton(enabled=canStart&&focused in availableInstruments,onClick={start(setOf(focused),true,getString(focused.labelId()))}){Text(stringResource(R.string.record))}
                             }}
+                            item{InstrumentGuide(focused,vm.inventory.firstOrNull{it.instrument==focused},ui.settings)}
+                            item{OutlinedCard(Modifier.fillMaxWidth()){Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+                                Text(stringResource(R.string.ux_advisor),style=MaterialTheme.typography.titleMedium)
+                                AdvisorFindings(ui.readings[focused])
+                            }}}
                         }else {
+                            item{HelpCard(R.string.ux_catalog_intro,true)}
                             item{OutlinedTextField(instrumentQuery,{instrumentQuery=it},label={Text(stringResource(R.string.search_instruments))},singleLine=true,modifier=Modifier.fillMaxWidth())}
                             item{FilterChip(selected=availableOnly,onClick={availableOnly=!availableOnly},label={Text(stringResource(R.string.available_only))})}
-                            val filtered=vm.inventory.filter{d->(!availableOnly||d.available)&&(instrumentQuery.isBlank()||getString(d.instrument.labelId()).contains(instrumentQuery,true)||d.instrument.name.contains(instrumentQuery,true)||getString(d.instrument.guideId()).contains(instrumentQuery,true))}
+                            val categories=listOf(0,R.string.ux_filter_motion,R.string.ux_filter_environment,R.string.ux_filter_audio,R.string.ux_filter_connection,R.string.ux_filter_optical)
+                            item{var open by remember{mutableStateOf(false)};Box{
+                                OutlinedButton(onClick={open=true},modifier=Modifier.fillMaxWidth()){Text(stringResource(if(categoryFilter==0)R.string.ux_filter_all else categoryFilter))}
+                                DropdownMenu(expanded=open,onDismissRequest={open=false}){categories.forEach{id->DropdownMenuItem(text={Text(stringResource(if(id==0)R.string.ux_filter_all else id))},onClick={categoryFilter=id;open=false})}}
+                            }}
+                            val filtered=vm.inventory.filter{d->(!availableOnly||d.available)&&(categoryFilter==0||d.instrument.categoryId()==categoryFilter)&&matchesSearch(instrumentQuery,getString(d.instrument.labelId()),d.instrument.name,getString(d.instrument.guideId()),getString(d.instrument.stepsId()))}
                             if(filtered.isEmpty())item{Text(stringResource(R.string.no_results))}
                             items(filtered,key={it.instrument.name}){d->
                             Card(onClick={focusedName=d.instrument.name},colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surface)){
@@ -272,11 +391,10 @@ class MainActivity:ComponentActivity(){
                     }
                     2->{
                         item{OutlinedTextField(value=name,onValueChange={name=it},label={Text(stringResource(R.string.experiment_name))},enabled=!busy,modifier=Modifier.fillMaxWidth(),singleLine=true)}
-                        item{Text(stringResource(R.string.studio_hint))}
-                        item{PresetPanel(availableInstruments,canStart){preset,usable->
-                            selectedNames=ArrayList(usable.map{it.name});durationInput=preset.durationSeconds.toString()
-                        }}
-                        item{OutlinedTextField(durationInput,{durationInput=it.take(5)},label={Text(stringResource(R.string.planned_duration))},isError=studioPlan==null,enabled=!busy,singleLine=true,modifier=Modifier.fillMaxWidth())}
+                        item{HelpCard(R.string.ux_studio_intro,true)}
+                        item{Text(stringResource(R.string.studio_hint),style=MaterialTheme.typography.bodySmall)}
+                        item{RecommendedExperiments(availableInstruments,canStart,::preparePreset)}
+                        item{OutlinedTextField(durationInput,{durationInput=it.take(5)},label={Text(stringResource(R.string.planned_duration))},supportingText={Text(stringResource(R.string.ux_duration_help))},isError=studioPlan==null,enabled=!busy,singleLine=true,modifier=Modifier.fillMaxWidth())}
                         item{OutlinedTextField(descriptionInput,{descriptionInput=it.take(1000)},label={Text(stringResource(R.string.experiment_description))},enabled=!busy,modifier=Modifier.fillMaxWidth())}
                         item{OutlinedTextField(tagsInput,{tagsInput=it.take(409)},label={Text(stringResource(R.string.experiment_tags))},enabled=!busy,singleLine=true,modifier=Modifier.fillMaxWidth())}
                         items(vm.inventory){d->
@@ -286,19 +404,35 @@ class MainActivity:ComponentActivity(){
                                 Column(Modifier.weight(1f)){Text(stringResource(d.instrument.labelId()));Text(if(d.available)d.instrument.unit else stringResource(R.string.unavailable),color=if(d.available)MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.tertiary)}
                             }
                         }
+                        item{ProtocolPanel(name,selected,studioPlan,availableInstruments,canStart){p->
+                            name=p.title;selectedNames=ArrayList(p.instruments.map{it.name});durationInput=p.plan.durationSeconds.toString();descriptionInput=p.plan.description;tagsInput=p.plan.tags.joinToString(",")
+                        }}
                         item{Button(enabled=canStart && selected.isNotEmpty()&&studioPlan!=null,onClick={studioPlan?.let{start(selected,true,name,it)}},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.start_experiment))}}
                         items(ui.readings.keys.toList()){i->ReadingCard(i,ui.readings[i],ui.settings)}
                     }
-                    5->{item{OutlinedButton(onClick={page=0}){Text(stringResource(R.string.nav_home))}};item{ScienceToolsPanel(canStart)}}
+                    5->{item{OutlinedButton(onClick={page=0}){Text(stringResource(R.string.nav_home))}};item{ScienceToolsPanel(canStart,scienceTab)}}
                     4->{item{RadioPanel(canStart)}}
                     3->{
+                        item{HelpCard(R.string.ux_sessions_intro,true)}
                         if(history.isEmpty())item{Text(stringResource(R.string.empty_sessions))}
                         item{OutlinedTextField(query,{query=it},label={Text(stringResource(R.string.search_sessions))},singleLine=true,modifier=Modifier.fillMaxWidth())}
+                        item{Column(verticalArrangement=Arrangement.spacedBy(4.dp)){
+                            Text(stringResource(R.string.ux_hist_filter),style=MaterialTheme.typography.titleMedium)
+                            listOf(R.string.ux_hist_all,R.string.ux_hist_complete,R.string.ux_hist_incomplete).forEachIndexed{index,id->FilterChip(selected=sessionFilter==index,onClick={sessionFilter=index},label={Text(stringResource(id))})}
+                            FilterChip(selected=sortSamples,onClick={sortSamples=!sortSamples},label={Text(stringResource(R.string.ux_hist_sort))})
+                            Text(stringResource(R.string.ux_hist_compare_hint),style=MaterialTheme.typography.bodySmall)
+                            Text(stringResource(R.string.ux_hist_selected)+": "+compareIds.size+"/2")
+                            compareIds.forEach{id->history.firstOrNull{it.id==id}?.let{Text(it.title,style=MaterialTheme.typography.bodySmall)}}
+                            if(compareIds.isNotEmpty())TextButton(onClick={compareIds=arrayListOf()}){Text(stringResource(R.string.ux_hist_clear))}
+                        }}
+                        val visibleSessions=history.filter{(!busy||it.complete)&&(sessionFilter==0||(sessionFilter==1&&it.complete)||(sessionFilter==2&&!it.complete))&&matchesSearch(query,it.title,it.id)}.let{rows->if(sortSamples)rows.sortedByDescending{it.sampleCount}else rows}
+                        item{Text(stringResource(R.string.ux_hist_count)+": "+visibleSessions.size)}
+                        if(visibleSessions.isEmpty()&&history.isNotEmpty())item{Text(stringResource(R.string.ux_hist_empty))}
                         if(fileBusy)item{LinearProgressIndicator(Modifier.fillMaxWidth())}
                         detail?.let{data->item{SessionDetailCard(data,vm::closeDetail)}}
                         item{Button(enabled=compareIds.size==2&&!busy&&!fileBusy,onClick={vm.compare(compareIds[0],compareIds[1])}){Text(stringResource(R.string.compare_sessions)+" ("+compareIds.size+"/2)")}}
                         comparison?.let{pair->item{ComparisonCard(pair,vm::closeComparison)}}
-                        items(history.filter{(!busy||it.complete)&&it.title.contains(query,ignoreCase=true)},key={it.id}){s->
+                        items(visibleSessions,key={it.id}){s->
                             Card(colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surface)){
                                 Column(Modifier.fillMaxWidth().padding(16.dp)){
                                     Row(verticalAlignment=Alignment.CenterVertically){
@@ -319,6 +453,7 @@ class MainActivity:ComponentActivity(){
                 }
             }
         }
+        }
     }
 }
 
@@ -331,6 +466,7 @@ class MainActivity:ComponentActivity(){
             Text(if(ui.state==SessionState.RECORDING)"● "+stringResource(R.string.acquiring) else stringResource(ui.state.labelId()),color=MaterialTheme.colorScheme.tertiary)
             Text(String.format(Locale.ROOT,"%02d:%02d:%02d",seconds/3600,seconds/60%60,seconds%60),fontFamily=FontFamily.Monospace,fontSize=28.sp)
             Text(stringResource(R.string.active_duration),style=MaterialTheme.typography.bodySmall)
+            HelpCard(R.string.ux_session_controls)
             ui.limitNs?.let{limit->
                 LinearProgressIndicator(progress={(ui.activeElapsedNs.toDouble()/limit).toFloat().coerceIn(0f,1f)},modifier=Modifier.fillMaxWidth())
                 Text(stringResource(R.string.planned_duration_short)+": "+limit/1_000_000_000+" s")
@@ -351,6 +487,8 @@ class MainActivity:ComponentActivity(){
     }
 }
 @Composable private fun ReadingCard(i:Instrument,r:Reading?,settings:AcquisitionSettings){
+    val advanced=LocalAdvancedMode.current
+    var technical by rememberSaveable(i.name,advanced){mutableStateOf(advanced)}
     Card(colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surface)){
         Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
             Text(stringResource(i.labelId()),style=MaterialTheme.typography.titleLarge)
@@ -368,9 +506,17 @@ class MainActivity:ComponentActivity(){
             }else if(i==Instrument.GPS){Text(String.format(Locale.ROOT,"Lat %.6f° · Lon %.6f°",r.values[0],r.values[1]));Text(stringResource(R.string.gps_precision),color=MaterialTheme.colorScheme.tertiary)}
             else if(r.values.size in 2..3)Text(r.values.mapIndexed{index,v->"${listOf("X","Y","Z")[index]}: ${String.format(Locale.ROOT,"%.2f",v)}"}.joinToString("   "),fontFamily=FontFamily.Monospace)
             Text(stringResource(R.string.samples)+": "+r.count+" · "+stringResource(R.string.quality)+": "+stringResource(r.quality.labelId())+(r.rate?.let{" · %.1f Hz".format(Locale.ROOT,it)}?:""))
-            Text(stringResource(R.string.sequence_gaps)+": "+r.dropped,style=MaterialTheme.typography.bodySmall)
-            r.statistics?.let { st -> Text(statsLabel(st),style=MaterialTheme.typography.bodySmall) }
-            r.audioRate?.let { fs -> Text("PCM: "+fs+" Hz · "+stringResource(if(r.estimated)R.string.estimated_time else R.string.audio_clock)) }
+            if(!advanced){
+                Text(stringResource(R.string.ux_interpretation),style=MaterialTheme.typography.titleSmall)
+                Text(stringResource(when(r.quality){SampleQuality.LOW,SampleQuality.UNRELIABLE->R.string.ux_quality_caution;SampleQuality.UNKNOWN->R.string.ux_quality_unknown;else->R.string.ux_quality_ok}),style=MaterialTheme.typography.bodyMedium)
+            }
+            TextButton(onClick={technical=!technical}){Text(stringResource(if(technical)R.string.ux_hide_details else R.string.ux_show_details))}
+            if(technical){
+                Text(stringResource(R.string.sequence_gaps)+": "+r.dropped,style=MaterialTheme.typography.bodySmall)
+                r.statistics?.let { st -> Text(statsLabel(st),style=MaterialTheme.typography.bodySmall) }
+                r.audioRate?.let { fs -> Text("PCM: "+fs+" Hz · "+stringResource(if(r.estimated)R.string.estimated_time else R.string.audio_clock)) }
+            }
+            HelpCard(R.string.ux_graph_help)
             if(r.clipped)Text(stringResource(R.string.clipping),color=MaterialTheme.colorScheme.tertiary)
             if(i!=Instrument.AUDIO_SPECTRUM){
                 var window by rememberSaveable(i.name){mutableIntStateOf(180)}
@@ -378,8 +524,19 @@ class MainActivity:ComponentActivity(){
                 Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){listOf(45,90,180).forEach{n->FilterChip(selected=window==n,onClick={window=n},label={Text(n.toString())})}}
                 Text(stringResource(R.string.plot_recent_samples),style=MaterialTheme.typography.bodySmall)
                 FilterChip(selected=zero,onClick={zero=!zero},label={Text(stringResource(R.string.plot_include_zero))})
-                Plot(r.graph.takeLast(window),zero)
+                val visible=r.graph.takeLast(window)
+                var inspect by rememberSaveable(i.name){mutableStateOf(false)}
+                var cursor by rememberSaveable(i.name){mutableFloatStateOf(1f)}
+                FilterChip(selected=inspect,onClick={inspect=!inspect},label={Text(stringResource(R.string.ux_cursor))})
+                Plot(visible,zero,if(inspect)cursor else null)
+                if(inspect){
+                    Text(stringResource(R.string.ux_cursor_desc),style=MaterialTheme.typography.bodySmall)
+                    Slider(cursor,{cursor=it},enabled=visible.isNotEmpty())
+                    val point=LabAdvisor.sampleAt(visible,cursor)
+                    Text(point?.let{stringResource(R.string.ux_cursor_sample)+" "+(it.first+1)+"/"+visible.size+" · "+String.format(Locale.ROOT,"%.4g",it.second)+" "+i.unit}?:stringResource(R.string.ux_cursor_empty))
+                }
             }else Plot(r.graph)
+            Text(stringResource(if(i==Instrument.AUDIO_SPECTRUM)R.string.ux_graph_axis_fft else R.string.ux_graph_axis_samples),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
             if(i.supportsDisplayFilter&&settings.displayFilter!=DisplayFilter.NONE)Text(stringResource(R.string.filter_visual),style=MaterialTheme.typography.bodySmall)
             if(i==Instrument.WIFI)Text(stringResource(R.string.wifi_hint),color=MaterialTheme.colorScheme.tertiary)
             if(i==Instrument.AUDIO_LEVEL){
@@ -399,19 +556,25 @@ class MainActivity:ComponentActivity(){
         }
     }
 }
-@Composable private fun Plot(values:List<Float>,includeZero:Boolean=false){
-    val points=values.filter{it.isFinite()}
+@Composable private fun Plot(values:List<Float>,includeZero:Boolean=false,cursor:Float?=null){
+    val points=values
+    val finite=points.filter{it.isFinite()}
     val trace=MaterialTheme.colorScheme.primary
-    val lo=points.minOrNull()?.let{if(includeZero)minOf(it,0f)else it}
-    val hi=points.maxOrNull()?.let{if(includeZero)maxOf(it,0f)else it}
+    val grid=MaterialTheme.colorScheme.outlineVariant
+    val cursorColor=MaterialTheme.colorScheme.secondary
+    val lo=finite.minOrNull()?.let{if(includeZero)minOf(it,0f)else it}
+    val hi=finite.maxOrNull()?.let{if(includeZero)maxOf(it,0f)else it}
     if(lo!=null&&hi!=null)Text(String.format(Locale.ROOT,"%.4g … %.4g",lo,hi),style=MaterialTheme.typography.bodySmall)
     val description=stringResource(R.string.signal_graph)
     Canvas(Modifier.fillMaxWidth().height(130.dp).semantics{contentDescription=description}){
-        for(k in 0..4){val y=size.height*k/4;drawLine(Color(0xFF354454),Offset(0f,y),Offset(size.width,y),1f)}
+        for(k in 0..4){val y=size.height*k/4;drawLine(grid,Offset(0f,y),Offset(size.width,y),1f)}
         if(points.size<2)return@Canvas
         val low=lo?:return@Canvas;val high=hi?:return@Canvas;val range=(high.toDouble()-low).coerceAtLeast(1e-12)
         fun pos(index:Int)=Offset(index*size.width/(points.size-1),if(high==low) size.height/2 else size.height-((points[index].toDouble()-low)/range).toFloat()*(size.height-8f)-4f)
-        for(index in 1 until points.size)drawLine(trace,pos(index-1),pos(index),2f,StrokeCap.Round)
+        for(index in 1 until points.size)if(points[index-1].isFinite()&&points[index].isFinite())drawLine(trace,pos(index-1),pos(index),2f,StrokeCap.Round)
+        cursor?.let{fraction->LabAdvisor.sampleAt(points,fraction)?.let{(index,_)->
+            val p=pos(index);drawLine(cursorColor,Offset(p.x,0f),Offset(p.x,size.height),2f);drawCircle(cursorColor,5f,p)
+        }}
     }
 }
 
@@ -428,6 +591,7 @@ class MainActivity:ComponentActivity(){
     Card(colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surface)){
         Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
             Text(stringResource(R.string.acquisition_settings),style=MaterialTheme.typography.titleLarge)
+            HelpCard(R.string.ux_calibration_help,true)
             Text(stringResource(R.string.fft_size))
             listOf(listOf(1024,2048),listOf(4096,8192)).forEach{row->
                 Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
@@ -450,6 +614,8 @@ class MainActivity:ComponentActivity(){
             }){Text(stringResource(R.string.save_acquisition))}
             HorizontalDivider()
             Text(stringResource(R.string.manual_correction))
+            Text(stringResource(R.string.ux_scale_current)+": "+(cfg.accelerometerScale?.joinToString(" / "){String.format(Locale.ROOT,"%.4f",it)}?:stringResource(R.string.ux_scale_identity)))
+            Text(stringResource(R.string.ux_scale_reset_note),style=MaterialTheme.typography.bodySmall)
             Text(stringResource(R.string.offset_hint))
             calibratable.forEach{i->
                 FilterChip(selected=selected==i,onClick={selected=i},enabled=enabled,label={Text(stringResource(i.labelId()))})
@@ -460,7 +626,7 @@ class MainActivity:ComponentActivity(){
                     runCatching{
                         val all=cfg.offsets.toMutableMap()
                         if(offsets.isBlank())all.remove(selected)else all[selected]=offsets.split(",").map{it.trim().toFloat()}
-                        cfg.copy(offsets=all)
+                        cfg.copy(offsets=all,accelerometerScale=if(selected==Instrument.ACCELEROMETER)null else cfg.accelerometerScale)
                     }.onSuccess{problem=null;save(it)}.onFailure{problem=R.string.invalid_calibration}
                 }){Text(stringResource(R.string.save_profile))}
             }
@@ -526,6 +692,8 @@ class MainActivity:ComponentActivity(){
             }
             Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){listOf(1,10,60).forEach{n->FilterChip(selected=speed==n,onClick={speed=n},label={Text(n.toString()+"×")})}}
             if(!data.complete)Text(stringResource(R.string.recoverable),color=MaterialTheme.colorScheme.tertiary)
+            HistoricalWindowPanel(data,position)
+            SensorFitPanel(data)
             data.streams.forEach{s->
                 HorizontalDivider()
                 Text((s.instrument?.let{stringResource(it.labelId())}?:s.name)+" · "+s.unit,style=MaterialTheme.typography.titleMedium)
@@ -595,9 +763,10 @@ internal fun Instrument.labelId():Int=when(this){
     }
 }
 
-@Composable private fun HealthTile(label:String,value:String,modifier:Modifier=Modifier){
+@Composable private fun HealthTile(label:String,value:String,modifier:Modifier=Modifier,icon:Int=R.drawable.ic_ux_hardware){
     Card(modifier,colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surface)){
         Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
+            IconTile(icon,if(icon==R.drawable.ic_ux_thermal)1 else 0)
             Text(label,style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.secondary)
             Text(value,style=MaterialTheme.typography.titleMedium)
         }
@@ -660,11 +829,14 @@ private fun SampleQuality.labelId():Int=when(this){
 }
 @Composable private fun ComparisonCard(pair:Pair<com.pocketlab.android.data.SessionStore.SessionDetail,com.pocketlab.android.data.SessionStore.SessionDetail>,close:()->Unit){
     val (a,b)=pair
+    var overlay by rememberSaveable(a.id,b.id){mutableStateOf(true)}
     Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surface)){
         Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
             Text(stringResource(R.string.compare_sessions),style=MaterialTheme.typography.titleLarge)
             Text("A · "+a.title);Text("B · "+b.title)
             Text(stringResource(R.string.compare_hint),style=MaterialTheme.typography.bodySmall)
+            FilterChip(selected=overlay,onClick={overlay=!overlay},label={Text(stringResource(if(overlay)R.string.ux_overlay_shared else R.string.ux_overlay_separate))})
+            Text(stringResource(R.string.ux_overlay_warning),style=MaterialTheme.typography.bodySmall)
             val common=a.streams.filter{it.instrument!=null}.mapNotNull{left->b.streams.firstOrNull{it.instrument==left.instrument&&it.unit==left.unit}?.let{left to it}}
             if(common.isEmpty())Text(stringResource(R.string.no_common))
             common.forEach{(left,right)->
@@ -676,10 +848,17 @@ private fun SampleQuality.labelId():Int=when(this){
                 right.stats?.let{Text(statsLabel(it))}
                 val meanDelta=left.stats?.let{l->right.stats?.let{r->r.mean-l.mean}}
                 meanDelta?.takeIf{it.isFinite()}?.let{Text("Δ B − A · "+stringResource(R.string.mean)+": "+String.format(Locale.ROOT,"%.4g",it)+" "+left.unit)}
+                // Ratio comparisons are restricted to quantities with an interpretable zero.
+                if(left.instrument in setOf(Instrument.LIGHT,Instrument.PRESSURE,Instrument.HUMIDITY,Instrument.VIBRATION)){
+                    val delta=left.stats?.let{l->right.stats?.let{r->HistoricalAnalysis.difference(l.mean,r.mean)}}
+                    if(delta!=null){Text(delta.percent?.let{stringResource(R.string.ux_hist_relative)+": "+String.format(Locale.ROOT,"%+.2f %%",it)}?:stringResource(R.string.ux_hist_relative_zero));Text(stringResource(R.string.ux_hist_relative_limit),style=MaterialTheme.typography.bodySmall)}
+                }
                 if(left.damaged||right.damaged||!a.complete||!b.complete)Text(stringResource(R.string.recoverable),color=MaterialTheme.colorScheme.error)
-                if(left.buckets.isNotEmpty()&&right.buckets.isNotEmpty())OverlayPlot(left.buckets,right.buckets,maxOf(a.durationNs,b.durationNs))
-                else if(left.buckets.isNotEmpty())TimelinePlot(left.buckets,a.durationNs,0f)
-                else if(right.buckets.isNotEmpty())TimelinePlot(right.buckets,b.durationNs,0f)
+                if(overlay&&left.buckets.isNotEmpty()&&right.buckets.isNotEmpty())OverlayPlot(left.buckets,right.buckets,maxOf(a.durationNs,b.durationNs))
+                else {
+                    if(left.buckets.isNotEmpty()){Text("A");TimelinePlot(left.buckets,a.durationNs,0f)}
+                    if(right.buckets.isNotEmpty()){Text("B");TimelinePlot(right.buckets,b.durationNs,0f)}
+                }
             }
             OutlinedButton(onClick=close){Text(stringResource(R.string.close_analysis))}
         }

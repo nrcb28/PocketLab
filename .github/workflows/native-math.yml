@@ -1,0 +1,70 @@
+name: Native math validation
+on:
+  pull_request:
+  workflow_dispatch:
+concurrency:
+  group: native-math-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Native FFT host sanitizers
+        run: |
+          g++ -std=c++17 -O1 -g -Wall -Wextra -Wconversion -fsanitize=address,undefined -fno-omit-frame-pointer -Iapp/src/main/cpp app/src/main/cpp/tests/fft_test.cpp -o /tmp/pocketlab-native-test
+          /tmp/pocketlab-native-test
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: bash scripts/setup_android_ci.sh
+      - name: Install native Android tools
+        run: sdkmanager --sdk_root="$ANDROID_HOME" "ndk;27.2.12479018" "cmake;3.22.1"
+      - name: Test and cross-compile Rust kernels
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          cargo test --manifest-path native/rust-math/Cargo.toml
+          bash scripts/build_rust_math.sh
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+      - name: Build native Full APK
+        run: gradle -PpocketlabNativeMath=true -PpocketlabRustMath=true -PpocketlabLocalAi=true :core:domain:test :app:lintDebug :app:assembleDebug --stacktrace
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Validate actual JNI execution on Android
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: gradle -PpocketlabNativeMath=true -PpocketlabRustMath=true -PpocketlabLocalAi=true -Pandroid.testInstrumentationRunnerArguments.class=com.pocketlab.android.NativeMathIntegrationTest :app:connectedDebugAndroidTest --stacktrace
+      - name: Check APK and included ABIs
+        run: |
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose app/build/outputs/apk/debug/app-debug.apk
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            unzip -l app/build/outputs/apk/debug/app-debug.apk | grep "lib/$abi/libpocketlab_math.so"
+          done
+          cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/pocketlab-full-native-debug.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pocketlab-full-native
+          path: app/build/outputs/apk/debug/pocketlab-full-native-debug.apk
+      - name: Upload native instrumentation diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pocketlab-native-test-reports
+          if-no-files-found: ignore
+          path: |
+            app/build/reports/androidTests/
+            app/build/outputs/androidTest-results/

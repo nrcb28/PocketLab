@@ -1,0 +1,106 @@
+package com.pocketlab.android
+
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.pocketlab.domain.FastSignalMath
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.util.concurrent.Callable
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import kotlin.math.*
+
+/** Test the Android JNI bridge itself, not just host-side implementations. */
+@RunWith(AndroidJUnit4::class)
+class NativeMathIntegrationTest {
+    private fun reference(re:DoubleArray,im:DoubleArray,inverse:Boolean):FastSignalMath.ComplexBuffer{
+        val n=re.size
+        val outR=DoubleArray(n);val outI=DoubleArray(n)
+        val sign=if(inverse)1.0 else -1.0
+        for(k in 0 until n){
+            for(j in 0 until n){
+                val angle=sign*2*PI*k*j/n
+                val c=cos(angle);val s=sin(angle)
+                outR[k]+=c*re[j]-s*im[j];outI[k]+=s*re[j]+c*im[j]
+            }
+            if(inverse){outR[k]/=n.toDouble();outI[k]/=n.toDouble()}
+        }
+        return FastSignalMath.ComplexBuffer(outR,outI)
+    }
+    private fun assertParity(expected:FastSignalMath.ComplexBuffer,actual:FastSignalMath.ComplexBuffer){
+        assertEquals(expected.re.size,actual.re.size)
+        assertEquals(expected.im.size,actual.im.size)
+        var scale=1.0;var error=0.0
+        for(i in expected.re.indices){
+            assertTrue(actual.re[i].isFinite()&&actual.im[i].isFinite())
+            scale=max(scale,hypot(expected.re[i],expected.im[i]))
+            error=max(error,hypot(expected.re[i]-actual.re[i],expected.im[i]-actual.im[i]))
+        }
+        assertTrue("Relative error ${error/scale}",error/scale<=1e-9)
+    }
+    private fun required(re:DoubleArray,im:DoubleArray,inverse:Boolean,rust:Boolean):FastSignalMath.ComplexBuffer{
+        val result=NativeFft.exactBackend(re,im,inverse,rust)
+        assertNotNull(if(rust)"Rust JNI must execute, not fallback" else "C++ JNI must execute, not fallback",result)
+        return requireNotNull(result)
+    }
+    @Test fun backendAvailabilityAndFallback(){
+        val re=doubleArrayOf(1.0,-2.0,3.0,4.0);val im=DoubleArray(4)
+        val r=NativeFft.transform(re,im,false)
+        assertEquals(BuildConfig.NATIVE_MATH_INCLUDED,r.native)
+        assertParity(reference(re,im,false),r.values)
+        assertEquals(BuildConfig.NATIVE_MATH_INCLUDED,NativeFft.exactBackend(re,im,false,false)!=null)
+        assertEquals(BuildConfig.RUST_MATH_INCLUDED,NativeFft.exactBackend(re,im,false,true)!=null)
+    }
+    @Test fun complexForwardAndInverseAgainstIndependentDft(){
+        for(n in listOf(2,4,8,32,64)){
+            val re=DoubleArray(n){sin(it*.17)+.25*cos(it*.071)}
+            val im=DoubleArray(n){cos(it*.37)-.1*sin(it*.21)}
+            val originalRe=re.copyOf();val originalIm=im.copyOf()
+            for(inverse in listOf(false,true)){
+                val expected=reference(re,im,inverse)
+                assertParity(expected,FastSignalMath.transform(re,im,inverse))
+                if(BuildConfig.NATIVE_MATH_INCLUDED)assertParity(expected,required(re,im,inverse,false))
+                if(BuildConfig.RUST_MATH_INCLUDED)assertParity(expected,required(re,im,inverse,true))
+            }
+            assertArrayEquals(originalRe,re,0.0);assertArrayEquals(originalIm,im,0.0)
+        }
+    }
+    @Test fun maximumLengthAndWorkspaceReuse(){
+        // Changing size/direction repeatedly checks cached coefficients and reused buffers.
+        for(n in listOf(16384,2,128,16384)){
+            val re=DoubleArray(n){sin(it*.019)};val im=DoubleArray(n){cos(it*.031)}
+            val expected=FastSignalMath.transform(re,im)
+            for(rust in listOf(false,true)){
+                if(if(rust)!BuildConfig.RUST_MATH_INCLUDED else !BuildConfig.NATIVE_MATH_INCLUDED)continue
+                val forward=required(re,im,false,rust)
+                assertParity(expected,forward)
+                val inverse=required(forward.re,forward.im,true,rust)
+                assertParity(FastSignalMath.ComplexBuffer(re,im),inverse)
+            }
+        }
+    }
+    @Test fun invalidInputsRejectedBeforeJni(){
+        for(rust in listOf(false,true)){
+            assertThrows(IllegalArgumentException::class.java){NativeFft.exactBackend(DoubleArray(3),DoubleArray(3),false,rust)}
+            assertThrows(IllegalArgumentException::class.java){NativeFft.exactBackend(DoubleArray(4),DoubleArray(2),false,rust)}
+            assertThrows(IllegalArgumentException::class.java){NativeFft.exactBackend(doubleArrayOf(Double.NaN,0.0),DoubleArray(2),false,rust)}
+            assertThrows(IllegalArgumentException::class.java){NativeFft.exactBackend(DoubleArray(32768),DoubleArray(32768),false,rust)}
+        }
+    }
+    @Test fun concurrentWorkspacesAreIndependent(){
+        val pool=Executors.newFixedThreadPool(2)
+        try{
+            val tasks=(0..1).map{worker->Callable {
+                for(n in listOf(256,1024,64,2048)){
+                    val re=DoubleArray(n){sin(it*.13+worker)}
+                    val im=DoubleArray(n){cos(it*.09+worker)}
+                    val expected=FastSignalMath.transform(re,im)
+                    if(BuildConfig.NATIVE_MATH_INCLUDED)assertParity(expected,required(re,im,false,false))
+                    if(BuildConfig.RUST_MATH_INCLUDED)assertParity(expected,required(re,im,false,true))
+                }
+            }}
+            val results=pool.invokeAll(tasks,60,TimeUnit.SECONDS)
+            results.forEach{it.get()}
+        }finally{pool.shutdownNow()}
+    }
+}

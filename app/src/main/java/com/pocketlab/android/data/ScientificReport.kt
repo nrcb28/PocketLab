@@ -66,6 +66,9 @@ object ScientificReport{
                 text((s.instrument?.let{tr(it.labelId())}?:s.name)+" / "+s.unit,14f,Color.rgb(12,105,99),true)
                 text(tr(R.string.samples)+": "+s.count+(if(s.spectrum)" · "+tr(R.string.spectral_max) else ""))
                 if(s.damaged)text(tr(R.string.damaged),11f,Color.rgb(150,50,40))
+                text(tr(R.string.ux_report_observations),11f,bold=true)
+                if(s.count<10)text(tr(R.string.ux_report_low_count))
+                if(s.stats==null)text(tr(R.string.ux_report_no_stats))else text(tr(R.string.ux_report_spread))
                 s.stats?.let{st->
                     text(tr(R.string.minimum)+" "+String.format(Locale.ROOT,"%.4f",st.min)+" · "+tr(R.string.maximum)+" "+String.format(Locale.ROOT,"%.4f",st.max)+" · "+tr(R.string.mean)+" "+String.format(Locale.ROOT,"%.4f",st.mean))
                     text("RMS "+String.format(Locale.ROOT,"%.4f",st.rms)+" · "+tr(R.string.deviation)+" "+String.format(Locale.ROOT,"%.4f",st.standardDeviation))

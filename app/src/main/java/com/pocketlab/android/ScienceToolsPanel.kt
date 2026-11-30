@@ -33,11 +33,31 @@ private fun display(value:Double)=String.format(Locale.ROOT,"%.10g",value)
         }
     }
 }
-@Composable internal fun ScienceToolsPanel(enabled:Boolean){
-    var tab by rememberSaveable{mutableIntStateOf(0)}
+@Composable internal fun ScienceToolsPanel(enabled:Boolean,initialTab:Int=0){
+    var tab by rememberSaveable(initialTab){mutableIntStateOf(initialTab.coerceIn(scienceToolLabels.indices))}
+    var choosing by rememberSaveable(initialTab){mutableStateOf(initialTab==0)}
+    var search by rememberSaveable{mutableStateOf("")}
     Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(10.dp)){
-        val labels=listOf(R.string.tool_calculator,R.string.tool_converter,R.string.tool_formulas,R.string.tool_stopwatch,R.string.tool_metronome,R.string.wave_generator,R.string.optical_distance,R.string.advanced_statistics,R.string.camera_lab,R.string.camera_inspection,R.string.video_lab,R.string.optical_extra,R.string.camera_controls,R.string.archive_verify).map{stringResource(it)}
-        Choice(tab.coerceIn(labels.indices),labels.indices.toList(),{labels[it]},{tab=it})
+        val labels=scienceToolLabels.map{stringResource(it)}
+        Text(stringResource(R.string.ux_science_intro),style=MaterialTheme.typography.bodyMedium)
+        OutlinedButton(onClick={choosing=!choosing},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.ux_science_select))}
+        if(choosing){
+            OutlinedTextField(search,{search=it.take(100)},label={Text(stringResource(R.string.ux_science_search))},singleLine=true,modifier=Modifier.fillMaxWidth())
+            val groups=listOf(R.string.ux_science_group_calc to listOf(15,14,0,1,2,7),R.string.ux_science_group_time to listOf(3,4,5),R.string.ux_science_group_camera to listOf(6,8,9,10,11,12),R.string.ux_science_group_files to listOf(13))
+            var found=false
+            groups.forEach{(title,indices)->
+                val matches=indices.filter{matchesSearch(search,labels[it],stringResource(scienceToolHelp[it]))}
+                if(matches.isNotEmpty()){
+                    found=true
+                    Text(stringResource(title),style=MaterialTheme.typography.titleMedium)
+                    HomeModules(matches.map{index->HomeModule(scienceToolLabels[index],scienceToolHelp[index],if(index in 6..12&&index!=7)R.drawable.ic_ux_tools else R.drawable.ic_ux_atom,index,if(index in 6..12)2 else 0)}){index->tab=index;choosing=false}
+                }
+            }
+            if(!found)Text(stringResource(R.string.no_results))
+        }else{
+        Text(labels[tab.coerceIn(labels.indices)],style=MaterialTheme.typography.headlineSmall)
+        val helpIds=scienceToolHelp
+        HelpCard(helpIds[tab.coerceIn(helpIds.indices)],true)
         HorizontalDivider()
         when(tab){
             0->CalculatorPanel()
@@ -54,6 +74,9 @@ private fun display(value:Double)=String.format(Locale.ROOT,"%.10g",value)
             11->OpticalExtraPanel(enabled)
             12->CameraControlsPanel(enabled)
             13->ArchiveIntegrityPanel(enabled)
+            14->AdvancedMathPanel()
+            15->MathLaboratoryPanel()
+        }
         }
     }
 }

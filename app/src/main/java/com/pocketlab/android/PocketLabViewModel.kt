@@ -12,6 +12,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.pocketlab.android.data.SessionStore
 import com.pocketlab.android.data.SettingsStore
+import com.pocketlab.android.data.CalibrationHistory
 import com.pocketlab.android.engine.AndroidSensorEngine
 import com.pocketlab.android.engine.AudioEngine
 import com.pocketlab.android.engine.BleEngine
@@ -46,9 +47,22 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
     private val engine=AndroidSensorEngine(app)
     private val store=SessionStore(app)
     private val settingsStore=SettingsStore(app)
+    private val calibrationHistory=CalibrationHistory(app)
+    internal val profileHistory=MutableStateFlow(calibrationHistory.read())
+    internal val lastCalibrationChange=MutableStateFlow(calibrationHistory.lastChanged())
+    internal val verificationDates=MutableStateFlow(calibrationHistory.verificationDates())
+    private val performancePrefs=app.getSharedPreferences("performance",Context.MODE_PRIVATE)
+    private val _eco=MutableStateFlow(performancePrefs.getBoolean("eco",false))
+    val eco=_eco.asStateFlow()
+    fun setEco(value:Boolean){_eco.value=value;performancePrefs.edit().putBoolean("eco",value).apply()}
+    private fun refreshIntervalMs():Long=if(_eco.value||(_ui.value.batteryPercent?:100)<=20||(_ui.value.thermalStatus?:0)>=PowerManager.THERMAL_STATUS_MODERATE)500L else 100L
+    private fun markVerification(i:Instrument){calibrationHistory.markVerified(i,System.currentTimeMillis());verificationDates.value=calibrationHistory.verificationDates()}
     val inventory=engine.discover()
     private val _ui=MutableStateFlow(LabUi())
     val ui=_ui.asStateFlow()
+    private val _notice=MutableStateFlow<Int?>(null)
+    val notice=_notice.asStateFlow()
+    fun clearNotice(){_notice.value=null}
     private val _history=MutableStateFlow(emptyList<SessionStore.Saved>())
     val history=_history.asStateFlow()
     private var jobs=listOf<Job>()
@@ -106,9 +120,9 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
         val percent=runCatching{battery.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)}.getOrNull()?.takeIf{it in 0..100}
         _ui.update{it.copy(thermalStatus=status,batteryPercent=percent)}
     }
-    fun onBackground(){foreground=false;scanJob?.cancel();pause()}
+    fun onBackground(){foreground=false;scanJob?.cancel();cancelAutoCalibration();cancelExtendedCalibration();pause()}
     fun scanBle(){
-        if(!foreground||busy()||_bleScanning.value)return
+        if(!foreground||busy()||_ui.value.transitioning||_bleScanning.value)return
         _bleDevices.value=emptyList();_bleScanning.value=true
         scanJob=viewModelScope.launch{
             try{engine.ble.scan().collect{device->_bleDevices.update{list->(list.filterNot{it.address==device.address}+device).sortedByDescending{it.rssi}.take(30)}}}
@@ -119,11 +133,132 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
     }
     fun selectBle(device:BleEngine.Device){if(!busy()){_bleSelected.value=device;engine.bleAddress=device.address}}
     private fun busy()=_ui.value.state in setOf(SessionState.RECORDING,SessionState.PAUSED,SessionState.PREPARING,SessionState.STOPPING,SessionState.SAVING)
+    data class AutoCalibrationUi(val running:Boolean=false,val instrument:Instrument?=null,val count:Int=0,
+        val result:AutoCalibration.Result?=null,val baseline:AcquisitionSettings?=null,val failure:Boolean=false)
+    private val _autoCalibration=MutableStateFlow(AutoCalibrationUi())
+    val autoCalibration=_autoCalibration.asStateFlow()
+    private var calibrationJob:Job?=null
+    fun beginAutoCalibration(instrument:Instrument){
+        val current=_ui.value
+        if(!foreground||busy()||!current.ready||current.transitioning||_fileBusy.value||_bleScanning.value||
+            instrument !in AutoCalibration.supported||inventory.none{it.instrument==instrument&&it.available})return
+        refreshHealth()
+        if((_ui.value.thermalStatus?:0)>=PowerManager.THERMAL_STATUS_SEVERE){_ui.update{it.copy(error="E011")};return}
+        _ui.update{it.copy(transitioning=true,error=null)}
+        _autoCalibration.value=AutoCalibrationUi(true,instrument,baseline=current.settings)
+        calibrationJob=viewModelScope.launch{
+            val rows=ArrayList<SensorSample>()
+            try{
+                withTimeoutOrNull(4500L){
+                    engine.observe(instrument,current.settings).take(AutoCalibration.MAX_SAMPLES).collect{sample->
+                        rows.add(sample)
+                        if(rows.size%10==0){
+                            _autoCalibration.update{it.copy(count=rows.size)}
+                            if(power.currentThermalStatus>=PowerManager.THERMAL_STATUS_SEVERE)throw IllegalStateException("E011")
+                        }
+                    }
+                }
+                val result=AutoCalibration.estimate(instrument,rows)
+                if(result.status==AutoCalibration.Status.ACCEPTABLE)markVerification(instrument)
+                _autoCalibration.value=AutoCalibrationUi(false,instrument,rows.size,result,current.settings)
+            }catch(e:CancellationException){_autoCalibration.value=AutoCalibrationUi();throw e}
+            catch(e:Exception){_autoCalibration.value=AutoCalibrationUi(instrument=instrument,failure=true);if(e.message=="E011")_ui.update{it.copy(error="E011")}}
+            finally{_ui.update{it.copy(transitioning=false)}}
+        }
+    }
+    fun cancelAutoCalibration(){
+        if(_autoCalibration.value.running)calibrationJob?.cancel()
+        _autoCalibration.value=AutoCalibrationUi()
+    }
+    fun applyAutoCalibration(){
+        val candidate=_autoCalibration.value
+        val result=candidate.result?:return
+        val instrument=candidate.instrument?:return
+        val current=_ui.value
+        if(!foreground||busy()||current.transitioning||candidate.baseline!=current.settings||
+            result.status!=AutoCalibration.Status.ACCEPTABLE)return
+        val next=current.settings.copy(offsets=current.settings.offsets+(instrument to result.offsets),accelerometerScale=if(instrument==Instrument.ACCELEROMETER)null else current.settings.accelerometerScale)
+        _autoCalibration.value=AutoCalibrationUi()
+        updateSettings(next)
+    }
+    data class ExtendedUi(val mode:ExtendedCalibration.Mode=ExtendedCalibration.Mode.SIX_FACE,val instrument:Instrument=Instrument.ACCELEROMETER,
+        val running:Boolean=false,val faces:List<List<Float>> = emptyList(),val count:Int=0,
+        val result:ExtendedCalibration.Result?=null,val baseline:AcquisitionSettings?=null)
+    private val _extended=MutableStateFlow(ExtendedUi())
+    val extended=_extended.asStateFlow()
+    private var extendedJob:Job?=null
+    fun selectExtended(mode:ExtendedCalibration.Mode,instrument:Instrument){
+        if(_ui.value.transitioning)return
+        val valid=when(mode){ExtendedCalibration.Mode.SIX_FACE->instrument==Instrument.ACCELEROMETER;ExtendedCalibration.Mode.MAGNETIC->instrument==Instrument.MAGNETOMETER;ExtendedCalibration.Mode.REFERENCE->instrument in ExtendedCalibration.references}
+        if(valid)_extended.value=ExtendedUi(mode,instrument)
+    }
+    fun captureExtended(reference:Double?=null){
+        val old=_extended.value;val cfg=_ui.value
+        if(!foreground||busy()||!cfg.ready||cfg.transitioning||_fileBusy.value||_bleScanning.value||
+            inventory.none{it.instrument==old.instrument&&it.available}||old.faces.size>=6)return
+        if(old.mode==ExtendedCalibration.Mode.REFERENCE&&(reference==null||!reference.isFinite()))return
+        if(old.baseline!=null&&old.baseline!=cfg.settings){_extended.value=ExtendedUi(old.mode,old.instrument);return}
+        refreshHealth()
+        if((_ui.value.thermalStatus?:0)>=PowerManager.THERMAL_STATUS_SEVERE){_ui.update{it.copy(error="E011")};return}
+        _ui.update{it.copy(transitioning=true,error=null)}
+        _extended.value=old.copy(running=true,count=0,result=null,baseline=cfg.settings)
+        extendedJob=viewModelScope.launch{
+            val rows=ArrayList<SensorSample>()
+            try{
+                val duration=if(old.mode==ExtendedCalibration.Mode.MAGNETIC)16000L else if(old.mode==ExtendedCalibration.Mode.REFERENCE)12000L else 4500L
+                withTimeoutOrNull(duration){
+                    engine.observe(old.instrument,cfg.settings).take(3000).collect{sample->
+                        rows.add(sample)
+                        if(rows.size%10==0){
+                            _extended.update{it.copy(count=rows.size)}
+                            if(power.currentThermalStatus>=PowerManager.THERMAL_STATUS_SEVERE)throw IllegalStateException("E011")
+                        }
+                    }
+                }
+                val result=when(old.mode){
+                    ExtendedCalibration.Mode.SIX_FACE->ExtendedCalibration.face(rows,old.faces.size)
+                    ExtendedCalibration.Mode.MAGNETIC->ExtendedCalibration.magnetic(rows)
+                    ExtendedCalibration.Mode.REFERENCE->ExtendedCalibration.external(old.instrument,requireNotNull(reference),rows)
+                }
+                if(old.mode==ExtendedCalibration.Mode.SIX_FACE&&result.status==ExtendedCalibration.Status.ACCEPTABLE){
+                    val faces=old.faces+listOf(result.observed)
+                    val finalResult=if(faces.size==6)ExtendedCalibration.sixFace(faces)else null
+                    if(finalResult?.status==ExtendedCalibration.Status.ACCEPTABLE)markVerification(old.instrument)
+                    _extended.value=old.copy(running=false,faces=faces,count=rows.size,result=finalResult,baseline=cfg.settings)
+                }else {
+                    if(result.status==ExtendedCalibration.Status.ACCEPTABLE)markVerification(old.instrument)
+                    _extended.value=old.copy(running=false,count=rows.size,result=result,baseline=cfg.settings)
+                }
+            }catch(e:CancellationException){throw e}
+            catch(e:Exception){_extended.value=old.copy(running=false,result=ExtendedCalibration.Result(ExtendedCalibration.Status.INVALID),baseline=cfg.settings);if(e.message=="E011")_ui.update{it.copy(error="E011")}}
+            finally{_ui.update{it.copy(transitioning=false)}}
+        }
+    }
+    fun cancelExtendedCalibration(){
+        if(_extended.value.running)extendedJob?.cancel()
+        val old=_extended.value;_extended.value=ExtendedUi(old.mode,old.instrument)
+    }
+    fun applyExtendedCalibration(applyScale:Boolean){
+        val old=_extended.value;val result=old.result?:return;val cfg=_ui.value
+        if(!foreground||busy()||cfg.transitioning||old.baseline!=cfg.settings||result.status!=ExtendedCalibration.Status.ACCEPTABLE||result.offsets.size!=old.instrument.dimensions)return
+        val scale=if(old.instrument!=Instrument.ACCELEROMETER)cfg.settings.accelerometerScale else if(applyScale&&old.mode==ExtendedCalibration.Mode.SIX_FACE)result.scale.takeIf{it.size==3&&it.all{v->v.isFinite()&&v in .85f..1.15f}} else null
+        if(applyScale&&old.instrument==Instrument.ACCELEROMETER&&scale==null)return
+        updateSettings(cfg.settings.copy(offsets=cfg.settings.offsets+(old.instrument to result.offsets),accelerometerScale=scale))
+        cancelExtendedCalibration()
+    }
+    internal fun restoreCalibrationProfile(entry:CalibrationHistory.Entry){
+        val cfg=_ui.value
+        if(!foreground||busy()||cfg.transitioning||!cfg.ready)return
+        updateSettings(cfg.settings.copy(offsets=entry.offsets,accelerometerScale=entry.scale))
+    }
     fun updateSettings(value:AcquisitionSettings){
         if(busy()||!_ui.value.ready||_ui.value.transitioning)return
+        val previous=_ui.value.settings
         _ui.update{it.copy(transitioning=true,error=null)}
         viewModelScope.launch{
-            try{settingsStore.save(value);_ui.update{it.copy(settings=value,readings=emptyMap())}}
+            try{settingsStore.save(value);_ui.update{it.copy(settings=value,readings=emptyMap())};_notice.value=R.string.ux_settings_success
+                if(previous.offsets!=value.offsets||previous.accelerometerScale!=value.accelerometerScale){runCatching{calibrationHistory.record(previous.offsets,System.currentTimeMillis(),previous.accelerometerScale);profileHistory.value=calibrationHistory.read();lastCalibrationChange.value=calibrationHistory.lastChanged()}}
+            }
             catch(e:CancellationException){throw e}
             catch(e:Exception){_ui.update{it.copy(error="E008 "+e.message)}}
             finally{_ui.update{it.copy(transitioning=false)}}
@@ -209,7 +344,7 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
             }
         }
         renderJob?.cancel()
-        renderJob=viewModelScope.launch{while(isActive){delay(100);publishReadings()}}
+        renderJob=viewModelScope.launch{while(isActive){delay(refreshIntervalMs());publishReadings()}}
         healthJob?.cancel()
         healthJob=viewModelScope.launch(start=CoroutineStart.LAZY){
             while(isActive){
@@ -249,7 +384,7 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
                         m.accept(s.sequence,s.timestampNs,if(i==Instrument.AUDIO_SPECTRUM)null else y.toDouble())
                         if(i!=Instrument.AUDIO_SPECTRUM){graph.addLast(display);if(graph.size>180)graph.removeFirst()}
                         val previous=lastUi[i]
-                        if(previous==null||s.timestampNs-previous>=100_000_000L){
+                        if(previous==null||s.timestampNs-previous>=refreshIntervalMs()*1_000_000L){
                             lastUi[i]=s.timestampNs
                             if(i==Instrument.AUDIO_SPECTRUM){
                                 graph.clear()
@@ -338,21 +473,21 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
         }
     }
     fun export(id:String,uri:Uri){
-        if(_fileBusy.value||busy())return
+        if(_fileBusy.value||busy()||_ui.value.transitioning)return
         _fileBusy.value=true
         viewModelScope.launch{
             try{withContext(Dispatchers.IO){
                 val out=getApplication<Application>().contentResolver.openOutputStream(uri,"w")?:error("E007 Cannot open destination")
                 val ctx=currentCoroutineContext()
                 out.use{store.export(id,it){ctx.ensureActive()}}
-            }}
+            };_notice.value=R.string.ux_export_success}
             catch(e:CancellationException){throw e}
             catch(e:Exception){_ui.update{it.copy(error="E007 "+e.message)}}
             finally{_fileBusy.value=false}
         }
     }
     fun report(id:String,uri:Uri,languageTag:String){
-        if(_fileBusy.value||busy())return
+        if(_fileBusy.value||busy()||_ui.value.transitioning)return
         _fileBusy.value=true
         viewModelScope.launch{
             try{withContext(Dispatchers.IO){
@@ -363,14 +498,14 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
                 val localized=app.createConfigurationContext(cfg)
                 val out=app.contentResolver.openOutputStream(uri,"w")?:error("E007 Cannot open destination")
                 out.use{stream->ScientificReport.write(store.detail(id){ctx.ensureActive()},stream,localized)}
-            }}
+            };_notice.value=R.string.ux_export_success}
             catch(e:CancellationException){throw e}
             catch(e:Exception){_ui.update{it.copy(error="E007 Informe: "+e.message)}}
             finally{_fileBusy.value=false}
         }
     }
     fun inspect(id:String){
-        if(_fileBusy.value||busy())return
+        if(_fileBusy.value||busy()||_ui.value.transitioning)return
         _detail.value=null;_fileBusy.value=true
         detailJob=viewModelScope.launch{
             try{_detail.value=withContext(Dispatchers.IO){val ctx=currentCoroutineContext();store.detail(id){ctx.ensureActive()}}}
@@ -381,7 +516,7 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
     }
     fun closeDetail(){detailJob?.cancel();_detail.value=null}
     fun compare(a:String,b:String){
-        if(a==b||_fileBusy.value||busy())return
+        if(a==b||_fileBusy.value||busy()||_ui.value.transitioning)return
         _comparison.value=null;_fileBusy.value=true
         viewModelScope.launch{
             try{_comparison.value=withContext(Dispatchers.IO){val ctx=currentCoroutineContext();store.detail(a){ctx.ensureActive()} to store.detail(b){ctx.ensureActive()}}}
@@ -392,14 +527,14 @@ class PocketLabViewModel(app:Application):AndroidViewModel(app){
     }
     fun closeComparison(){_comparison.value=null}
     fun delete(id:String){
-        if(_fileBusy.value||busy())return
+        if(_fileBusy.value||busy()||_ui.value.transitioning)return
         _fileBusy.value=true
         viewModelScope.launch{
-            try{_history.value=withContext(Dispatchers.IO){store.delete(id);store.list()};_detail.value=null;_comparison.value=null}
+            try{_history.value=withContext(Dispatchers.IO){store.delete(id);store.list()};_detail.value=null;_comparison.value=null;_notice.value=R.string.ux_delete_success}
             catch(e:CancellationException){throw e}
             catch(e:Exception){_ui.update{it.copy(error="E009 "+e.message)}}
             finally{_fileBusy.value=false}
         }
     }
-    override fun onCleared(){checkpointJob?.cancel();timerJob?.cancel();renderJob?.cancel();scanJob?.cancel();healthJob?.cancel();jobs.forEach{it.cancel()};queue?.cancel();super.onCleared()}
+    override fun onCleared(){extendedJob?.cancel();calibrationJob?.cancel();checkpointJob?.cancel();timerJob?.cancel();renderJob?.cancel();scanJob?.cancel();healthJob?.cancel();jobs.forEach{it.cancel()};queue?.cancel();super.onCleared()}
 }
