@@ -25,4 +25,27 @@ class MathPracticeTest {
         }
         assertNotEquals(half,MathPractice.Rational.parse("0.50000000000000000001"))
     }
+
+    @Test fun examIsDeterministicBalancedAndBounded(){
+        val topics=MathPractice.Topic.entries.toSet()
+        val exam=MathPractice.exam(topics,MathPractice.Level.ADVANCED,20,123L)
+        assertEquals(exam,MathPractice.exam(topics,MathPractice.Level.ADVANCED,20,123L))
+        assertEquals(topics,exam.take(topics.size).map{it.exercise.topic}.toSet())
+        assertEquals(20,exam.size)
+        val single=MathPractice.exam(setOf(MathPractice.Topic.TAYLOR),MathPractice.Level.BASIC,5,123L)
+        assertTrue(single.all{it.exercise.topic==MathPractice.Topic.TAYLOR})
+        for(count in listOf(0,4,21,Int.MAX_VALUE)){
+            try{MathPractice.exam(topics,MathPractice.Level.BASIC,count,0);fail("Invalid count accepted")}
+            catch(expected:IllegalArgumentException){}
+        }
+    }
+
+    @Test fun graphAnswersMatchIndependentAffineEvaluation(){
+        for(seed in 0L..199L){
+            val exercise=MathPractice.generate(MathPractice.Topic.GRAPH,MathPractice.Level.ADVANCED,seed)
+            val graph=requireNotNull(exercise.graph)
+            val expected=graph.slope*graph.target+graph.intercept
+            assertEquals(MathPractice.Rational.of(expected),exercise.answer)
+        }
+    }
 }
