@@ -1,50 +1,50 @@
 #include "fft.hpp"
 #include <jni.h>
 #include <new>
+#include "memory_budget.hpp"
+static pocketlab::MemoryBudget mathBudget;
 #if defined(POCKETLAB_RUST)
 #include "rust_math_abi.hpp"
 #endif
-static jdoubleArray transform(JNIEnv* env,jdoubleArray real,jdoubleArray imaginary,jboolean inverse,bool rust) noexcept {
-    if (!real || !imaginary) return nullptr;
+static jboolean transform(JNIEnv* env,jdoubleArray real,jdoubleArray imaginary,jdoubleArray outRe,jdoubleArray outIm,jboolean inverse,bool rust) noexcept {
+    if (!real || !imaginary || !outRe || !outIm || env->IsSameObject(outRe,outIm) || env->IsSameObject(real,outRe) || env->IsSameObject(real,outIm) || env->IsSameObject(imaginary,outRe) || env->IsSameObject(imaginary,outIm)) return JNI_FALSE;
     const jsize n=env->GetArrayLength(real);
     if (n<0 || !pocketlab::valid_size(static_cast<std::size_t>(n)) ||
-        env->GetArrayLength(imaginary)!=n) return nullptr;
+        env->GetArrayLength(imaginary)!=n || env->GetArrayLength(outRe)!=n || env->GetArrayLength(outIm)!=n) return JNI_FALSE;
     try {
+        pocketlab::MemoryBudget::Lease lease(mathBudget,static_cast<std::size_t>(n)*sizeof(double)*(rust?2u:3u));
+        if(!lease)return JNI_FALSE;
         // Per-call ownership; no retained native heap on arbitrary JVM threads.
         std::vector<double> re(static_cast<std::size_t>(n)),im(static_cast<std::size_t>(n));
         env->GetDoubleArrayRegion(real,0,n,re.data());
-        if (env->ExceptionCheck()) return nullptr;
+        if (env->ExceptionCheck()) return JNI_FALSE;
         env->GetDoubleArrayRegion(imaginary,0,n,im.data());
-        if (env->ExceptionCheck()) return nullptr;
+        if (env->ExceptionCheck()) return JNI_FALSE;
         if(rust){
 #if defined(POCKETLAB_RUST)
-            if(pocketlab_rust_fft(re.data(),re.size(),im.data(),im.size(),inverse==JNI_TRUE)!=0)return nullptr;
+            if(pocketlab_rust_fft(re.data(),re.size(),im.data(),im.size(),inverse==JNI_TRUE)!=0)return JNI_FALSE;
 #else
-            return nullptr;
+            return JNI_FALSE;
 #endif
-        }else if (!pocketlab::fft(re,im,inverse==JNI_TRUE)) return nullptr;
-        // n <= 16384, so doubling cannot overflow jsize.
-        jdoubleArray result=env->NewDoubleArray(n*2);
-        if (!result || env->ExceptionCheck()) return nullptr;
-        env->SetDoubleArrayRegion(result,0,n,re.data());
-        if (env->ExceptionCheck()) return nullptr;
-        env->SetDoubleArrayRegion(result,n,n,im.data());
-        if (env->ExceptionCheck()) return nullptr;
-        return result;
+        }else if (!pocketlab::fft(re,im,inverse==JNI_TRUE)) return JNI_FALSE;
+        env->SetDoubleArrayRegion(outRe,0,n,re.data());
+        if(env->ExceptionCheck())return JNI_FALSE;
+        env->SetDoubleArrayRegion(outIm,0,n,im.data());
+        return env->ExceptionCheck()?JNI_FALSE:JNI_TRUE;
     } catch (const std::bad_alloc&) {
-        return nullptr;
+        return JNI_FALSE;
     } catch (...) {
-        return nullptr;
+        return JNI_FALSE;
     }
 }
 
-extern "C" JNIEXPORT jdoubleArray JNICALL
-Java_com_pocketlab_android_NativeFft_nativeTransform(JNIEnv* env,jobject,jdoubleArray real,jdoubleArray imaginary,jboolean inverse) noexcept {
-    return transform(env,real,imaginary,inverse,false);
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_pocketlab_android_NativeFft_nativeTransform(JNIEnv* env,jobject,jdoubleArray real,jdoubleArray imaginary,jdoubleArray outRe,jdoubleArray outIm,jboolean inverse) noexcept {
+    return transform(env,real,imaginary,outRe,outIm,inverse,false);
 }
-extern "C" JNIEXPORT jdoubleArray JNICALL
-Java_com_pocketlab_android_NativeFft_nativeRustTransform(JNIEnv* env,jobject,jdoubleArray real,jdoubleArray imaginary,jboolean inverse) noexcept {
-    return transform(env,real,imaginary,inverse,true);
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_pocketlab_android_NativeFft_nativeRustTransform(JNIEnv* env,jobject,jdoubleArray real,jdoubleArray imaginary,jdoubleArray outRe,jdoubleArray outIm,jboolean inverse) noexcept {
+    return transform(env,real,imaginary,outRe,outIm,inverse,true);
 }
 
 
@@ -66,6 +66,9 @@ Java_com_pocketlab_android_NativeLinearAlgebra_nativeOperation(JNIEnv* env,jobje
     if(solve==JNI_TRUE&&(m!=k||n!=1))return nullptr;
     if(env->GetArrayLength(left)!=m*k||env->GetArrayLength(right)!=k*n)return nullptr;
     try{
+        const auto count=static_cast<std::size_t>(m*k+k*n+(solve==JNI_TRUE?0:m*n));
+        pocketlab::MemoryBudget::Lease lease(mathBudget,count*sizeof(double));
+        if(!lease)return nullptr;
         std::vector<double> a(static_cast<std::size_t>(m*k));
         std::vector<double> b(static_cast<std::size_t>(k*n));
         env->GetDoubleArrayRegion(left,0,m*k,a.data());
@@ -84,4 +87,18 @@ Java_com_pocketlab_android_NativeLinearAlgebra_nativeOperation(JNIEnv* env,jobje
     (void)env;(void)left;(void)right;(void)m;(void)k;(void)n;(void)solve;
     return nullptr;
 #endif
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_pocketlab_android_NativeMemoryMonitor_nativeSetPressure(JNIEnv*,jobject,jboolean low) noexcept {
+    mathBudget.pressure(low==JNI_TRUE);
+}
+extern "C" JNIEXPORT jlongArray JNICALL
+Java_com_pocketlab_android_NativeMemoryMonitor_nativeStats(JNIEnv* env,jobject) noexcept {
+    const auto s=mathBudget.stats();
+    const jlong values[5]={static_cast<jlong>(s.active),static_cast<jlong>(s.peak),static_cast<jlong>(s.limit),static_cast<jlong>(s.admitted),static_cast<jlong>(s.rejected)};
+    auto result=env->NewLongArray(5);
+    if(!result||env->ExceptionCheck())return nullptr;
+    env->SetLongArrayRegion(result,0,5,values);
+    return env->ExceptionCheck()?nullptr:result;
 }

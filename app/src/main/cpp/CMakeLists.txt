@@ -3,6 +3,7 @@ project(pocketlab_math LANGUAGES CXX)
 add_library(pocketlab_math SHARED native_fft.cpp)
 target_compile_features(pocketlab_math PRIVATE cxx_std_17)
 target_compile_options(pocketlab_math PRIVATE -Wall -Wextra -Wconversion -fstack-protector-strong)
+target_link_options(pocketlab_math PRIVATE "-Wl,-z,max-page-size=16384" "-Wl,-z,common-page-size=16384")
 
 if(POCKETLAB_RUST)
     set(RUST_LIB "${CMAKE_CURRENT_SOURCE_DIR}/rust-libs/${ANDROID_ABI}/libpocketlab_rust.a")
