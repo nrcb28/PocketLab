@@ -804,4 +804,9 @@
     <string name="ux_math_f2">Función g(x) (opcional)</string>
     <string name="ux_math_determinant">Determinante</string>
     <string name="ux_math_path">Camino mínimo</string>
+    <string name="ux_math_cursor">Cursor de muestras</string>
+    <string name="ux_math_cursor_hint">Se muestra el valor de una muestra calculada de la gráfica; no interpola entre puntos.</string>
+    <string name="ux_math_graph_visual">Representación del grafo</string>
+    <string name="ux_math_graph_large">La visualización se limita a 20 nodos para conservar la legibilidad. El algoritmo admite hasta 50.</string>
+    <string name="ux_math_graph_visual_hint">El color principal identifica el camino calculado. Los nombres se abrevian en el dibujo; consulta el resultado textual para verlos completos.</string>
 </resources>

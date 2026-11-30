@@ -804,4 +804,9 @@
     <string name="ux_math_f2">Function g(x) (optional)</string>
     <string name="ux_math_determinant">Determinant</string>
     <string name="ux_math_path">Shortest path</string>
+    <string name="ux_math_cursor">Sample cursor</string>
+    <string name="ux_math_cursor_hint">Shows a computed plot sample; does not interpolate between points.</string>
+    <string name="ux_math_graph_visual">Graph visualization</string>
+    <string name="ux_math_graph_large">Visualization is limited to 20 nodes for readability. The algorithm supports up to 50.</string>
+    <string name="ux_math_graph_visual_hint">The primary color identifies the computed path. Names are shortened in the drawing; see the text result for full names.</string>
 </resources>

@@ -8,6 +8,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -20,6 +22,8 @@ import kotlin.math.*
 private fun fmtMath(n:Double)=String.format(Locale.ROOT,"%.10g",n)
 private fun complexText(z:AdvancedMath.Z):String=if(abs(z.im)<1e-12)fmtMath(z.re) else fmtMath(z.re)+(if(z.im<0)" − " else " + ")+fmtMath(abs(z.im))+"i"
 private data class MathPlot(val a:Double,val b:Double,val lo:Double,val hi:Double,val first:List<AdvancedMath.Point>,val second:List<AdvancedMath.Point>)
+private data class GraphView(val edges:List<WeightedGraphs.Edge>,val path:WeightedGraphs.Path?,val directed:Boolean)
+private data class MathOutput(val text:String?=null,val plot:MathPlot?=null,val graph:GraphView?=null)
 @Composable private fun MathField(text:String,change:(String)->Unit,label:String,limit:Int=240,multi:Boolean=false){
     OutlinedTextField(text,{change(it.take(limit))},label={Text(label)},singleLine=!multi,minLines=if(multi)3 else 1,modifier=Modifier.fillMaxWidth())
 }
@@ -44,6 +48,7 @@ private data class MathPlot(val a:Double,val b:Double,val lo:Double,val hi:Doubl
     var directed by rememberSaveable{mutableStateOf(false)}
     var result by remember{mutableStateOf<String?>(null)}
     var plot by remember{mutableStateOf<MathPlot?>(null)}
+    var graph by remember{mutableStateOf<GraphView?>(null)}
     var history by remember{mutableStateOf<List<String>>(emptyList())}
     var error by remember{mutableStateOf(false)}
     var working by remember{mutableStateOf(false)}
@@ -55,15 +60,15 @@ private data class MathPlot(val a:Double,val b:Double,val lo:Double,val hi:Doubl
     val pathLabel=stringResource(R.string.ux_math_path)
     val costLabel=stringResource(R.string.ux_math_distance)
     val estimateLabel=stringResource(R.string.ux_math_error_est)
-    fun clear(){job?.cancel();result=null;plot=null;error=false}
-    fun run(action:()->Pair<String?,MathPlot?>){
+    fun clear(){job?.cancel();result=null;plot=null;graph=null;error=false}
+    fun run(action:()->MathOutput){
         if(working)return
-        working=true;result=null;plot=null;error=false
+        working=true;result=null;plot=null;graph=null;error=false
         job=scope.launch{
             try{
                 val out=withContext(Dispatchers.Default){action()}
-                result=out.first;plot=out.second
-                out.first?.let{history=(listOf(it)+history).take(12)}
+                result=out.text;plot=out.plot;graph=out.graph
+                out.text?.let{history=(listOf(it)+history).take(12)}
             }catch(e:CancellationException){throw e}
             catch(e:Exception){error=true}
             finally{working=false}
@@ -79,7 +84,7 @@ private data class MathPlot(val a:Double,val b:Double,val lo:Double,val hi:Doubl
                 MathField(expression,{expression=it;clear()},stringResource(R.string.ux_math_expr))
                 MathField(x,{x=it;clear()},stringResource(R.string.ux_math_x),30)
                 Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){listOf("pi","i","^","sqrt(").forEach{token->OutlinedButton(enabled=!working,onClick={expression=(expression+token).take(240);clear()},contentPadding=PaddingValues(8.dp)){Text(token)}}}
-                Button(enabled=!working,onClick={val exp=expression;val at=x;run{val z=AdvancedMath.Expression.parse(exp).complex(at.toDouble());(exp+" = "+complexText(z)) to null}}){Text(stringResource(R.string.ux_math_run))}
+                Button(enabled=!working,onClick={val exp=expression;val at=x;run{val z=AdvancedMath.Expression.parse(exp).complex(at.toDouble());MathOutput(text=exp+" = "+complexText(z))}}){Text(stringResource(R.string.ux_math_run))}
             }
             1->{
                 Text(stringResource(R.string.ux_math_graph_hint),style=MaterialTheme.typography.bodySmall)
@@ -91,7 +96,7 @@ private data class MathPlot(val a:Double,val b:Double,val lo:Double,val hi:Doubl
                         val p=AdvancedMath.plot(AdvancedMath.Expression.parse(f0),left,right)
                         val q=if(g0.isBlank())emptyList()else AdvancedMath.plot(AdvancedMath.Expression.parse(g0),left,right)
                         require(p.any{it.y!=null}||q.any{it.y!=null})
-                        null to MathPlot(left,right,lo,hi,p,q)}
+                        MathOutput(plot=MathPlot(left,right,lo,hi,p,q))}
                 }){Text(stringResource(R.string.ux_math_plot))}
             }
             2->{
@@ -105,7 +110,7 @@ private data class MathPlot(val a:Double,val b:Double,val lo:Double,val hi:Doubl
                         0->"f′("+fmtMath(av)+") = "+fmtMath(AdvancedMath.derivative(fn,av))
                         1->{val bv=end.toDouble();val r=AdvancedMath.integrate(fn,av,bv);"∫ ["+fmtMath(av)+", "+fmtMath(bv)+"] "+ex+" dx ≈ "+fmtMath(r.value)+"\n"+estimateLabel+": "+fmtMath(r.difference)}
                         else->"x ≈ "+fmtMath(AdvancedMath.root(fn,av,end.toDouble()))
-                    };value to null}
+                    };MathOutput(text=value)}
                 }){Text(stringResource(R.string.ux_math_run))}
             }
             3->{
@@ -114,7 +119,7 @@ private data class MathPlot(val a:Double,val b:Double,val lo:Double,val hi:Doubl
                 Button(enabled=!working,onClick={val m=matrix;run{
                     val rows=m.lineSequence().filter{it.isNotBlank()}.map{it.trim().split(Regex("\\s+")).map(String::toDouble)}.toList()
                     val r=NumericalAlgebra.solve(rows)
-                    (r.values.mapIndexed{i,v->"x"+(i+1)+" = "+fmtMath(v)}.joinToString("\n")+"\n"+determinant+": "+fmtMath(r.determinant)) to null
+                    MathOutput(text=r.values.mapIndexed{i,v->"x"+(i+1)+" = "+fmtMath(v)}.joinToString("\n")+"\n"+determinant+": "+fmtMath(r.determinant))
                 }}){Text(stringResource(R.string.ux_math_run))}
             }
             4->{
@@ -125,7 +130,7 @@ private data class MathPlot(val a:Double,val b:Double,val lo:Double,val hi:Doubl
                 Button(enabled=!working,onClick={val es=edges;val from=source.trim();val to=target.trim();val dir=directed;run{
                     val list=es.lineSequence().filter{it.isNotBlank()}.map{line->val s=line.trim().split(Regex("\\s+"));require(s.size==3);WeightedGraphs.Edge(s[0],s[1],s[2].toDouble())}.toList()
                     val r=WeightedGraphs.shortest(list,from,to,dir)
-                    (if(r==null)noPath else pathLabel+": "+r.vertices.joinToString(" → ")+"\n"+costLabel+": "+fmtMath(r.distance)) to null
+                    MathOutput(text=if(r==null)noPath else pathLabel+": "+r.vertices.joinToString(" → ")+"\n"+costLabel+": "+fmtMath(r.distance),graph=GraphView(list,r,dir))
                 }}){Text(stringResource(R.string.ux_math_run))}
             }
         }
@@ -133,6 +138,7 @@ private data class MathPlot(val a:Double,val b:Double,val lo:Double,val hi:Doubl
         if(error)Text(stringResource(R.string.ux_math_invalid),color=MaterialTheme.colorScheme.error)
         result?.let{value->OutlinedCard(Modifier.fillMaxWidth()){Column(Modifier.padding(12.dp)){Text(stringResource(R.string.ux_math_result),style=MaterialTheme.typography.titleMedium);Text(value,style=MaterialTheme.typography.bodyLarge);TextButton(onClick={clipboard.setText(AnnotatedString(value))}){Text(stringResource(R.string.copy_result))}}}}
         plot?.let{FunctionCanvas(it)}
+        graph?.let{GraphCanvas(it)}
         if(history.isNotEmpty()){
             Text(stringResource(R.string.ux_math_history),style=MaterialTheme.typography.titleMedium)
             history.take(5).forEach{Text(it,style=MaterialTheme.typography.bodySmall)}
@@ -142,6 +148,8 @@ private data class MathPlot(val a:Double,val b:Double,val lo:Double,val hi:Doubl
 }
 @Composable private fun FunctionCanvas(p:MathPlot){
     val primary=MaterialTheme.colorScheme.primary;val secondary=MaterialTheme.colorScheme.tertiary;val grid=MaterialTheme.colorScheme.outlineVariant
+    var cursor by remember(p){mutableFloatStateOf(.5f)}
+    val index=(cursor*(p.first.size-1)).roundToInt().coerceIn(p.first.indices)
     Text("f(x)",color=primary);if(p.second.isNotEmpty())Text("g(x)",color=secondary)
     Canvas(Modifier.fillMaxWidth().height(250.dp)){
         fun px(x:Double)=((x-p.a)/(p.b-p.a)*size.width).toFloat()
@@ -157,7 +165,54 @@ private data class MathPlot(val a:Double,val b:Double,val lo:Double,val hi:Doubl
                     }
                 }
             }
+            val cx=px(p.first[index].x)
+            drawLine(grid,Offset(cx,0f),Offset(cx,size.height),2f)
+            listOf(p.first to primary,p.second to secondary).forEach{(rows,color)->rows.getOrNull(index)?.y?.takeIf{it in p.lo..p.hi}?.let{drawCircle(color,4.dp.toPx(),Offset(cx,py(it)))}}
         }
     }
     Text("X: "+fmtMath(p.a)+" … "+fmtMath(p.b)+"  ·  Y: "+fmtMath(p.lo)+" … "+fmtMath(p.hi),style=MaterialTheme.typography.bodySmall)
+    Text(stringResource(R.string.ux_math_cursor),style=MaterialTheme.typography.titleSmall)
+    Slider(value=cursor,onValueChange={cursor=it})
+    Text("x = "+fmtMath(p.first[index].x)+" · f(x) = "+(p.first[index].y?.let(::fmtMath)?:"—"))
+    if(p.second.isNotEmpty())Text("g(x) = "+(p.second[index].y?.let(::fmtMath)?:"—"))
+    Text(stringResource(R.string.ux_math_cursor_hint),style=MaterialTheme.typography.bodySmall)
+}
+
+@Composable private fun GraphCanvas(g:GraphView){
+    val nodes=remember(g){g.edges.flatMap{listOf(it.from,it.to)}.distinct().sorted()}
+    val route=g.path?.vertices?.zipWithNext().orEmpty()
+    val onSurface=MaterialTheme.colorScheme.onSurface
+    val accent=MaterialTheme.colorScheme.primary
+    val muted=MaterialTheme.colorScheme.outline
+    val bg=MaterialTheme.colorScheme.surface
+    Text(stringResource(R.string.ux_math_graph_visual),style=MaterialTheme.typography.titleMedium)
+    if(nodes.size>20){Text(stringResource(R.string.ux_math_graph_large),style=MaterialTheme.typography.bodySmall);return}
+    Canvas(Modifier.fillMaxWidth().height(300.dp)){
+        val center=Offset(size.width/2,size.height/2)
+        val radius=(min(size.width,size.height)/2-36.dp.toPx()).coerceAtLeast(1f)
+        val nodeRadius=if(nodes.size>12)9.dp.toPx() else 15.dp.toPx()
+        val positions=nodes.mapIndexed{i,n->val angle=-PI/2+2*PI*i/nodes.size;n to (center+Offset((radius*cos(angle)).toFloat(),(radius*sin(angle)).toFloat()))}.toMap()
+        val textPaint=android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply{
+            color=onSurface.toArgb();textAlign=android.graphics.Paint.Align.CENTER;textSize=10.dp.toPx()
+        }
+        fun text(s:String,p:Offset){drawContext.canvas.nativeCanvas.drawText(s,p.x,p.y,textPaint)}
+        val selected=route.mapNotNull{(a,b)->g.edges.filter{it.from==a&&it.to==b||(!g.directed&&it.from==b&&it.to==a)}.minByOrNull{it.weight}}.toSet()
+        g.edges.forEach{e->
+            val a=positions.getValue(e.from);val b=positions.getValue(e.to)
+            val color=if(e in selected)accent else muted.copy(alpha=.65f)
+            if(e.from==e.to){drawCircle(color,nodeRadius*1.35f,a+Offset(0f,-nodeRadius),style=androidx.compose.ui.graphics.drawscope.Stroke(2f));return@forEach}
+            val delta=b-a;val length=delta.getDistance()
+            if(length<=nodeRadius*2)return@forEach
+            val v=delta/length;val start=a+v*nodeRadius;val end=b-v*nodeRadius
+            drawLine(color,start,end,if(e in selected)4f else 1.5f)
+            if(g.directed){val wing=Offset(-v.y,v.x);val back=end-v*10.dp.toPx();drawLine(color,end,back+wing*4.dp.toPx(),2f);drawLine(color,end,back-wing*4.dp.toPx(),2f)}
+            if(nodes.size<=10&&g.edges.size<=18)text(fmtMath(e.weight),((a+b)/2f)+Offset(0f,-4.dp.toPx()))
+        }
+        nodes.forEach{n->
+            val p=positions.getValue(n);val active=n in g.path?.vertices.orEmpty()
+            drawCircle(bg,nodeRadius,p);drawCircle(if(active)accent else muted,nodeRadius,p,style=androidx.compose.ui.graphics.drawscope.Stroke(if(active)3f else 1.5f))
+            text(n.take(8),p+Offset(0f,3.dp.toPx()))
+        }
+    }
+    Text(stringResource(R.string.ux_math_graph_visual_hint),style=MaterialTheme.typography.bodySmall)
 }
