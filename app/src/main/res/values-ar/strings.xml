@@ -928,4 +928,11 @@
     <string name="ux_bench_fail">Parity failed</string>
     <string name="ux_bench_batch">Parallel batch: operations / workers · time</string>
     <string name="ux_kernel_rust_backend">FFT backend: native Rust (JNI)</string>
+    <string name="ux_inference_infeasible">Infeasible according to phase I</string>
+    <string name="ux_inference_simplex2">Two-phase simplex</string>
+    <string name="ux_inference_simplex2_hint">First line: objective to maximize. Remaining rows: coefficients Ax≤b, including b (may be negative). Nonnegative variables; up to 16 variables and 32 constraints. Reports status and normalized residual.</string>
+    <string name="ux_inference_tails">Student t and chi-square distributions</string>
+    <string name="ux_inference_tails_hint">T value degrees for two-sided p; CHI value degrees for upper-tail probability. t degrees 1 to 10000 (fractional allowed), chi-square integer degrees.</string>
+    <string name="ux_inference_ttest">t tests and chi-square test</string>
+    <string name="ux_inference_ttest_hint">First line: T nullmean (second line sample), WELCH (two independent sample lines), CHI (observed and expected on two lines). Two-sided t tests; chi-square goodness of fit with expected ≥5, equal totals and no estimated parameters. Check assumptions.</string>
 </resources>

@@ -15,8 +15,8 @@ android {
         applicationId = "com.pocketlab.android"
         minSdk = 29
         targetSdk = 35
-        versionCode = 32
-        versionName = "1.0.0-beta13"
+        versionCode = 33
+        versionName = "1.0.0-beta14"
         buildConfigField("boolean","LOCAL_AI_INCLUDED",pocketlabLocalAi.get().toString())
         buildConfigField("boolean","NATIVE_MATH_INCLUDED",pocketlabNativeMath.get().toString())
         buildConfigField("boolean","RUST_MATH_INCLUDED",pocketlabRustMath.get().toString())

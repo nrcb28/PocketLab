@@ -927,4 +927,11 @@
     <string name="ux_bench_fail">Paridad no validada</string>
     <string name="ux_bench_batch">Lote paralelo: operaciones / trabajadores · tiempo</string>
     <string name="ux_kernel_rust_backend">Motor FFT: Rust nativo (JNI)</string>
+    <string name="ux_inference_infeasible">Problema inviable según fase I</string>
+    <string name="ux_inference_simplex2">Simplex de dos fases</string>
+    <string name="ux_inference_simplex2_hint">Primera línea: objetivo a maximizar. Filas restantes: coeficientes Ax≤b, incluido b (puede ser negativo). Variables no negativas; hasta 16 variables y 32 restricciones. Devuelve estado y residuo normalizado.</string>
+    <string name="ux_inference_tails">Distribuciones t y chi-cuadrado</string>
+    <string name="ux_inference_tails_hint">T valor grados para p bilateral; CHI valor grados para probabilidad de cola superior. Grados t entre 1 y 10000 (decimales permitidos), chi-cuadrado enteros.</string>
+    <string name="ux_inference_ttest">Contrastes t y chi-cuadrado</string>
+    <string name="ux_inference_ttest_hint">Primera línea: T media0 (segunda línea muestra), WELCH (dos líneas de muestras independientes), CHI (observados y esperados en dos líneas). Contrastes t bilaterales; chi-cuadrado de bondad de ajuste con esperados ≥5, totales iguales y sin parámetros estimados. Comprueba los supuestos.</string>
 </resources>
