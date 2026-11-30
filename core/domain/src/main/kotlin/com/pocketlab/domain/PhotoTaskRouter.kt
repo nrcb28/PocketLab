@@ -4,7 +4,7 @@ package com.pocketlab.domain
  * The selected input must be confirmed by the user before a calculation starts. */
 object PhotoTaskRouter {
     enum class Tool(val mode:Int){
-        EXPRESSION(80), SYMBOLIC(13), ROOTS(17), INVERSE(4), SVD(66),
+        EXPRESSION(80), EQUATION(82), DEFINITE(83), SYMBOLIC(13), ROOTS(17), INVERSE(4), SVD(66),
         PINV(69), PCA(70), CHOLESKY(71), COMPLEX_SYSTEM(56), MATRIX_PRODUCT(73),
         SPARSE(64), STATISTICS(44), LAPLACE(59), Z_TRANSFORM(60), GRAPH(81), LATEX(79)
     }
@@ -48,7 +48,23 @@ object PhotoTaskRouter {
         }
     }
     fun detect(raw:String):Route?{
-        val text=normalize(raw);if(text.isBlank())return null
+        var text=normalize(raw);if(text.isBlank())return null
+        // Explicit equation requests or a standalone equality; no assumed values.
+        text=text.replace(Regex("^(resuelve|resolver|solve)(\\s+(la\\s+)?ecuaci[oó]n|\\s+the\\s+equation)?\\s*[:]?\\s+",RegexOption.IGNORE_CASE),"")
+        if(text.count{it=='='}==1&&!text.contains('\n')){
+            val parts=text.split('=')
+            if(parts.all(::expression)&&runCatching{
+                parts.forEach{AdvancedMath.exactPolynomial(it)}
+            }.isSuccess)return Route(Tool.EQUATION,text)
+        }
+        // Plain-text bounded integral notation: integral [a,b]: expression.
+        val bounded=Regex("^(?:integral|integrate|∫)\\s*\\[([^,\\]]+),([^\\]]+)\\]\\s*:?\\s*(.+)$",RegexOption.IGNORE_CASE).matchEntire(text)
+        if(bounded!=null){
+            val a=bounded.groupValues[1].trim();val b=bounded.groupValues[2].trim()
+            val f=bounded.groupValues[3].removeSuffix("dx").trim()
+            if(expression(f)&&constant(a)&&constant(b)&&runCatching{'y' !in AdvancedMath.freeVariables(f)}.getOrDefault(false))
+                return Route(Tool.DEFINITE,"$f\n$a\n$b")
+        }
         // Explicit symbolic prefixes, not a guess about bounds or unknown variables.
         if(text.startsWith("∫")&&text.endsWith("dx")){
             val body=text.removePrefix("∫").removeSuffix("dx").trim()
