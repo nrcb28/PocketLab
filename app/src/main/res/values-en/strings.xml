@@ -1051,4 +1051,6 @@
     <string name="ux_neural_review">AI transcription candidate. It may contain errors; compare with the photo.</string>
     <string name="ux_neural_use">Use editable transcription</string>
     <string name="ux_matrix_candidate">Possible detected matrices. Review rows and choose an operation.</string>
+    <string name="ux_interpret_problem">Interpret problem with local AI</string>
+    <string name="ux_interpret_review">Unverified proposal. Check the original data before using it.</string>
 </resources>

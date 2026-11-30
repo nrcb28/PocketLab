@@ -49,6 +49,8 @@ private fun PhotoTaskRouter.Tool.label():Int=when(this){
     var matrices by remember{mutableStateOf(emptyList<String>())}
     var blocks by remember{mutableStateOf(emptyList<String>())}
     var neural by rememberSaveable{mutableStateOf(false)}
+    var interpretation by remember{mutableStateOf<PhotoTaskRouter.Route?>(null)}
+    var interpretedSource by remember{mutableStateOf("")}
     var neuralText by remember{mutableStateOf<String?>(null)}
     var neuralUnavailable by remember{mutableStateOf(false)}
     var enhance by rememberSaveable{mutableStateOf(false)}
@@ -67,7 +69,7 @@ private fun PhotoTaskRouter.Tool.label():Int=when(this){
         if(busy){owned?.delete();return}
         busy=true;failed=false;empty=false;text="";manual=null;prepared="";alternatives=emptyList();blocks=emptyList()
         val improve=enhance;val useNeural=neural
-        neuralText=null;neuralUnavailable=false;matrices=emptyList()
+        neuralText=null;neuralUnavailable=false;matrices=emptyList();interpretation=null;interpretedSource=""
         job=scope.launch{
             try{
                 val found=PhotoOcr.read(context.contentResolver,uri,improve)
@@ -96,7 +98,11 @@ private fun PhotoTaskRouter.Tool.label():Int=when(this){
     }
     val permission=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()){granted->if(granted&&enabled)launchCamera()else failed=true}
     val gallery=rememberLauncherForActivityResult(ActivityResultContracts.GetContent()){uri->if(uri!=null)recognize(uri)}
-    val route=remember(text){runCatching{PhotoTaskRouter.detect(text)}.getOrNull()}
+    val detected by produceState<Pair<String,PhotoTaskRouter.Route?>?>(null,text){
+        val current=text;value=null;delay(150)
+        value=current to withContext(Dispatchers.Default){runCatching{PhotoTaskRouter.detect(current)}.getOrNull()}
+    }
+    val route=detected?.takeIf{it.first==text}?.second
     val selected=manual?.let{runCatching{PhotoTaskRouter.Tool.valueOf(it)}.getOrNull()}?:route?.tool
     val input=if(manual!=null)prepared else route?.input.orEmpty()
     Text(stringResource(R.string.ux_photo_intro),style=MaterialTheme.typography.bodyMedium)
@@ -149,6 +155,25 @@ private fun PhotoTaskRouter.Tool.label():Int=when(this){
         alternatives.forEach{candidate->OutlinedButton(enabled=!busy,onClick={text=candidate;manual=null;prepared="";alternatives=emptyList()},modifier=Modifier.fillMaxWidth()){Text(candidate)}}
     }
     if(text.isNotBlank()){
+        if(BuildConfig.LOCAL_AI_INCLUDED){
+            OutlinedButton(enabled=!busy&&text.length<=3000,onClick={
+                val source=text;busy=true;interpretation=null;interpretedSource=source;neuralUnavailable=false
+                job=scope.launch{
+                    try{val r=LocalProblemInterpreter.propose(source);ensureActive();interpretation=r;neuralUnavailable=r==null}
+                    catch(e:CancellationException){throw e}catch(e:Exception){neuralUnavailable=true}finally{busy=false}
+                }
+            },modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.ux_interpret_problem))}
+            interpretation?.takeIf{interpretedSource==text}?.let{proposal->
+                OutlinedCard(Modifier.fillMaxWidth()){
+                    Column(Modifier.padding(8.dp)){
+                        Text(stringResource(R.string.ux_interpret_review))
+                        Text(stringResource(proposal.tool.label()))
+                        Text(proposal.input)
+                        TextButton(enabled=!busy,onClick={manual=proposal.tool.name;prepared=proposal.input;interpretation=null}){Text(stringResource(R.string.ux_neural_use))}
+                    }
+                }
+            }
+        }
         Text(stringResource(if(route==null)R.string.ux_photo_ambiguous else R.string.ux_photo_detected),style=MaterialTheme.typography.bodySmall)
         Box{
             OutlinedButton(enabled=!busy,onClick={menu=true},modifier=Modifier.fillMaxWidth()){Text(selected?.let{stringResource(it.label())}?:stringResource(R.string.ux_science_select))}
