@@ -984,4 +984,8 @@
     <string name="ux_system_tensor_hint">CONTRACT o ADD, forma A, valores A, forma B, valores B. También SUM (eje), PERMUTE (orden) y RESHAPE (forma nueva): cuarta fila. Índices desde cero.</string>
     <string name="ux_system_odesystem">Sistemas diferenciales acoplados</string>
     <string name="ux_system_odesystem_hint">Dos expresiones autónomas dx/dt y dy/dt en x e y; tercera fila t inicial, t final, pasos; cuarta fila x inicial, y inicial. RK4 con comparación de pasos.</string>
+    <string name="ux_sparse_sparse">Matrices dispersas CSR</string>
+    <string name="ux_sparse_sparse_hint">Primera fila: filas columnas. Después una entrada por fila: índice fila, índice columna, valor. Última fila: vector. Índices desde cero.</string>
+    <string name="ux_sparse_adaptive_system">Sistemas diferenciales adaptativos</string>
+    <string name="ux_sparse_adaptive_system_hint">Dos expresiones autónomas dx/dt y dy/dt en x e y; tercera fila t inicial, t final, atol, rtol; cuarta fila x inicial, y inicial. Error local estimado.</string>
 </resources>

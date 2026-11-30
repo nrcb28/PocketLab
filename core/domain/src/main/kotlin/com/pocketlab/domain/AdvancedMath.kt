@@ -219,6 +219,39 @@ object AdvancedMath {
                 else->null
             }
         }
+        // Recognize a bounded polynomial factor times an affine exponential or trig function.
+        fun parts(p:Node,f:Node):String?{
+            if(f !is Call||f.name !in setOf("exp","sin","cos"))return null
+            val slope=affine(f.a)?.first?:return null
+            if(!slope.isFinite()||slope==0.0)return null
+            val degree=when{
+                isX(p)->1
+                p is Binary&&p.op=='^'&&isX(p.a)->{
+                    val d=p.b.literal()?:return null
+                    if(d !in 1.0..12.0||d%1!=0.0)return null
+                    d.toInt()
+                }
+                else->return null
+            }
+            val arg=f.a.render()
+            var result="0";var coefficient=1.0
+            // Repeated integration by parts: sum (-1)^j P^(j) G_(j+1).
+            for(j in 0..degree){
+                coefficient/=slope
+                if(j>0)coefficient*=-(degree-j+1)
+                require(coefficient.isFinite())
+                val g=when(f.name){
+                    "exp"->"exp($arg)"
+                    "sin"->listOf("(-cos($arg))","(-sin($arg))","cos($arg)","sin($arg)")[j%4]
+                    else->listOf("sin($arg)","(-cos($arg))","(-sin($arg))","cos($arg)")[j%4]
+                }
+                val power=degree-j
+                val term=combine('*',coefficient.toString(),combine('*',when(power){0->"1";1->"x";else->"(x^$power)"},g))
+                result=combine('+',result,term)
+            }
+            steps.add("integration by parts: "+p.render()+"*"+f.render()+" = "+result)
+            return result
+        }
         fun integrate(n:Node):String{
             val out=when(n){
                 is Literal->{require(n.n.im==0.0);combine('*',n.render(),"x")}
@@ -226,7 +259,7 @@ object AdvancedMath {
                 is Neg->"(-"+integrate(n.a)+")"
                 is Binary->when(n.op){
                     '+','-'->combine(n.op,integrate(n.a),integrate(n.b))
-                    '*'->when{n.a.constant()->combine('*',n.a.render(),integrate(n.b));n.b.constant()->combine('*',n.b.render(),integrate(n.a));else->error("unsupported integral")}
+                    '*'->when{n.a.constant()->combine('*',n.a.render(),integrate(n.b));n.b.constant()->combine('*',n.b.render(),integrate(n.a));else->parts(n.a,n.b)?:parts(n.b,n.a)?:error("unsupported integral")}
                     '/'->when{n.b.constant()->{require(n.b.eval(0.0).real()!=0.0);combine('/',integrate(n.a),n.b.render())};n.a.constant()&&affine(n.b)?.first?.let{it.isFinite()&&it!=0.0}==true->{
                         val slope=requireNotNull(affine(n.b)).first
                         combine('/',combine('*',n.a.render(),"ln(abs("+n.b.render()+"))"),slope.toString())

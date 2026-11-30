@@ -984,4 +984,8 @@
     <string name="ux_system_tensor_hint">CONTRACT or ADD, shape A, values A, shape B, values B. Also SUM (axis), PERMUTE (order) and RESHAPE (new shape): fourth row. Zero-based indices.</string>
     <string name="ux_system_odesystem">Coupled differential systems</string>
     <string name="ux_system_odesystem_hint">Two autonomous expressions dx/dt and dy/dt in x and y; third row start t, end t, steps; fourth row initial x, y. RK4 with step comparison.</string>
+    <string name="ux_sparse_sparse">Sparse CSR matrices</string>
+    <string name="ux_sparse_sparse_hint">First row: rows columns. Then one entry per row: row index, column index, value. Final row: vector. Zero-based indices.</string>
+    <string name="ux_sparse_adaptive_system">Adaptive differential systems</string>
+    <string name="ux_sparse_adaptive_system_hint">Two autonomous expressions dx/dt and dy/dt in x and y; third row start t, end t, atol, rtol; fourth row initial x, y. Estimated local error.</string>
 </resources>
