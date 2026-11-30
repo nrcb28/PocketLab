@@ -1,0 +1,15 @@
+#version 450
+layout(local_size_x=64) in;
+layout(std430,binding=0) buffer Output { uint steps[]; };
+layout(push_constant) uniform Params { uint size; uint cap; uint julia; float cx; float cy; float span; float re; float im; } p;
+void main(){
+    uint i=gl_GlobalInvocationID.x;if(i>=p.size*p.size)return;
+    vec2 point=vec2(p.cx,p.cy)+vec2(float(i%p.size)/float(p.size-1u)-0.5,0.5-float(i/p.size)/float(p.size-1u))*p.span;
+    vec2 c=p.julia==1u?vec2(p.re,p.im):point;
+    precise vec2 z=p.julia==1u?point:vec2(0.0);
+    uint k=0u;
+    while(k<p.cap&&dot(z,z)<=4.0){
+        z=vec2(z.x*z.x-z.y*z.y,2.0*z.x*z.y)+c;k++;
+    }
+    steps[i]=k;
+}

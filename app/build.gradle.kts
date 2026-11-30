@@ -29,7 +29,7 @@ android {
         externalNativeBuild { cmake { path = file("src/main/cpp/CMakeLists.txt"); version = "3.22.1" } }
     }
     sourceSets.getByName("main").java.srcDir(if (pocketlabLocalAi.get()) "src/localAi/kotlin" else "src/noLocalAi/kotlin")
-    buildFeatures { compose = true; buildConfig = true }
+    buildFeatures { compose = true; buildConfig = true; shaders = pocketlabNativeMath.get() }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
 }
 kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }

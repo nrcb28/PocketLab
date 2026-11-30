@@ -973,7 +973,7 @@
     <string name="ux_new_decimal_complex">Complejos de precisión decimal</string>
     <string name="ux_new_decimal_complex_hint">Operación +, -, * o / y cifras (16 a 200); dos filas con parte real e imaginaria decimales.</string>
     <string name="ux_new_fractal">Fractales Mandelbrot y Julia</string>
-    <string name="ux_new_fractal_hint">MANDELBROT o JULIA c; GPU_MANDELBROT o GPU_JULIA c para vista previa FP32 si es compatible. Segunda fila centro X, Y, ancho, resolución 64 a 512, iteraciones 16 a 512.</string>
+    <string name="ux_new_fractal_hint">MANDELBROT o JULIA c; GPU_ para OpenGL ES o VK_ para Vulkan FP32 si es compatible. Segunda fila centro X, Y, ancho, resolución 64 a 512, iteraciones 16 a 512.</string>
     <string name="ux_new_laplace_finite">Laplace de intervalo finito</string>
     <string name="ux_new_laplace_finite_hint">Expresión f(x), valor complejo s y tiempo final T en tres filas. Aproximación de intervalo finito.</string>
     <string name="ux_new_z_finite">Transformada Z finita</string>
