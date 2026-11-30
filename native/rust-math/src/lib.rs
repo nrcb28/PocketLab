@@ -1,4 +1,4 @@
-//! Bounded FFT. Only the FFI boundary is unsafe; numerical code uses checked slices.
+//! Bounded FFT and linear algebra. Unsafe code is limited to checked FFI and SIMD boundaries.
 #![deny(unsafe_op_in_unsafe_fn)]
 use std::f64::consts::PI;
 const MAX:usize=16384;
@@ -66,15 +66,66 @@ pub mod linalg {
         if !dim(m) || !dim(k) || !dim(n) || a.len()!=m*k || b.len()!=k*n || out.len()!=m*n || !bounded(a) || !bounded(b) {
             return Err(Error::Invalid);
         }
-        // Scalar reference kernel; SIMD is a separate development stage.
         out.fill(0.0);
         for i in 0..m {
+            let dst=&mut out[i*n..(i+1)*n];
             for p in 0..k {
-                let v=a[i*k+p];
-                for j in 0..n { out[i*n+j] += v*b[p*n+j]; }
+                axpy(dst,&b[p*n..(p+1)*n],a[i*k+p]);
             }
         }
         if out.iter().all(|x|x.is_finite()) { Ok(()) } else { Err(Error::NonFinite) }
+    }
+    fn scalar_axpy(dst:&mut [f64], src:&[f64], v:f64) {
+        for (d,s) in dst.iter_mut().zip(src) { *d += v * *s; }
+    }
+    // Both 64-bit Android ABIs guarantee their respective baseline vector ISA.
+    // ARMv7 and other targets retain the scalar implementation.
+    fn axpy(dst:&mut [f64], src:&[f64], v:f64) {
+        assert_eq!(dst.len(),src.len());
+        #[cfg(target_arch="aarch64")]
+        if std::arch::is_aarch64_feature_detected!("neon") {
+            // SAFETY: NEON detected, equally sized disjoint slices, bounded pair loads.
+            unsafe { neon_axpy(dst,src,v); }
+            return;
+        }
+        #[cfg(target_arch="x86_64")]
+        if std::arch::is_x86_feature_detected!("sse2") {
+            // SAFETY: SSE2 detected, equally sized disjoint slices, unaligned pair loads.
+            unsafe { sse2_axpy(dst,src,v); }
+            return;
+        }
+        scalar_axpy(dst,src,v);
+    }
+    #[cfg(target_arch="aarch64")]
+    #[target_feature(enable="neon")]
+    unsafe fn neon_axpy(dst:&mut [f64],src:&[f64],v:f64) {
+        use std::arch::aarch64::*;
+        let pairs=dst.len()/2*2;
+        let vv=vdupq_n_f64(v);
+        for j in (0..pairs).step_by(2) {
+            // Multiplication and addition kept separate for scalar-order parity.
+            unsafe {
+                let x=vld1q_f64(src.as_ptr().add(j));
+                let y=vld1q_f64(dst.as_ptr().add(j));
+                vst1q_f64(dst.as_mut_ptr().add(j),vaddq_f64(y,vmulq_f64(vv,x)));
+            }
+        }
+        scalar_axpy(&mut dst[pairs..],&src[pairs..],v);
+    }
+    #[cfg(target_arch="x86_64")]
+    #[target_feature(enable="sse2")]
+    unsafe fn sse2_axpy(dst:&mut [f64],src:&[f64],v:f64) {
+        use std::arch::x86_64::*;
+        let pairs=dst.len()/2*2;
+        let vv=_mm_set1_pd(v);
+        for j in (0..pairs).step_by(2) {
+            unsafe {
+                let x=_mm_loadu_pd(src.as_ptr().add(j));
+                let y=_mm_loadu_pd(dst.as_ptr().add(j));
+                _mm_storeu_pd(dst.as_mut_ptr().add(j),_mm_add_pd(y,_mm_mul_pd(vv,x)));
+            }
+        }
+        scalar_axpy(&mut dst[pairs..],&src[pairs..],v);
     }
     /// Solves A*x=b in place using scaled partial pivoting.
     /// On failure the scratch buffers may have changed; the caller must discard them.
@@ -147,6 +198,30 @@ pub mod linalg {
     #[cfg(test)]
     mod tests {
         use super::*;
+        #[test] fn simd_scalar_parity_and_tail() {
+            for n in 0..=MAX_DIM {
+                for scale in [1e-100,1.,1e100] {
+                    let src:Vec<f64>=(0..n+2).map(|i|((i%13) as f64-6.)*scale).collect();
+                    let mut actual=vec![0.125*scale;n+2];
+                    let mut expected=actual.clone();
+                    scalar_axpy(&mut expected[1..n+1],&src[1..n+1],-0.375);
+                    axpy(&mut actual[1..n+1],&src[1..n+1],-0.375);
+                    assert_eq!(actual,expected,"length {n}, scale {scale}");
+                }
+            }
+        }
+        #[test] fn rectangular_odd_columns_reference() {
+            for (m,k,n) in [(1,1,1),(3,7,5),(11,3,127),(128,128,127)] {
+                let a:Vec<f64>=(0..m*k).map(|i|((i%19) as f64-9.)*0.125).collect();
+                let b:Vec<f64>=(0..k*n).map(|i|((i%23) as f64-11.)*0.25).collect();
+                let mut out=vec![0.;m*n];
+                multiply(&a,&b,&mut out,m,k,n).unwrap();
+                for i in 0..m { for j in 0..n {
+                    let expected=(0..k).fold(0.,|s,p|s+a[i*k+p]*b[p*n+j]);
+                    assert_eq!(out[i*n+j],expected);
+                }}
+            }
+        }
         #[test] fn rectangular() { let mut out=[0.0;4]; multiply(&[1.,2.,3.,4.,5.,6.],&[7.,8.,9.,10.,11.,12.],&mut out,2,3,2).unwrap(); assert_eq!(out,[58.,64.,139.,154.]); }
         #[test] fn pivot_and_scale() { for scale in [1e-100,1.,1e100] { let mut a=[0.,scale,scale,scale]; let mut b=[scale,scale]; solve(&mut a,&mut b,2).unwrap(); assert!(b[0].abs()<1e-12); assert!((b[1]-1.).abs()<1e-12); } }
         #[test] fn singular_and_invalid() { assert_eq!(solve(&mut [1.,2.,2.,4.],&mut [1.,2.],2),Err(Error::Singular)); assert_eq!(solve(&mut [1.,1.,1.,1.+1e-14],&mut [1.,2.],2),Err(Error::Singular)); assert_eq!(multiply(&[f64::NAN],&[1.],&mut [0.],1,1,1),Err(Error::Invalid)); assert_eq!(multiply(&[],&[],&mut [],129,1,1),Err(Error::Invalid)); }
