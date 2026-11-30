@@ -1053,4 +1053,27 @@
     <string name="ux_matrix_candidate">Possible detected matrices. Review rows and choose an operation.</string>
     <string name="ux_interpret_problem">Interpret problem with local AI</string>
     <string name="ux_interpret_review">Unverified proposal. Check the original data before using it.</string>
+    <string name="ux_practice_title">Math practice</string>
+    <string name="ux_practice_intro">Practice offline with locally generated exercises and verifiable solutions. Enter an integer, exact decimal or fraction.</string>
+    <string name="ux_practice_topic">Topic</string>
+    <string name="ux_practice_arithmetic">Arithmetic</string>
+    <string name="ux_practice_fractions">Fractions</string>
+    <string name="ux_practice_linear">Linear equations</string>
+    <string name="ux_practice_quadratic">Quadratic equations (positive root)</string>
+    <string name="ux_practice_derivative">Derivatives</string>
+    <string name="ux_practice_integral">Definite integrals</string>
+    <string name="ux_practice_matrix">Determinants</string>
+    <string name="ux_practice_probability">Probability</string>
+    <string name="ux_practice_answer">Your answer</string>
+    <string name="ux_practice_check">Check</string>
+    <string name="ux_practice_hint">Hint</string>
+    <string name="ux_practice_solution">Step-by-step solution</string>
+    <string name="ux_practice_new">New exercise</string>
+    <string name="ux_practice_correct">Correct</string>
+    <string name="ux_practice_incorrect">Incorrect. Try again.</string>
+    <string name="ux_practice_invalid">Enter a valid number or fraction.</string>
+    <string name="ux_practice_score">First-attempt correct: %1$d / %2$d</string>
+    <string name="ux_practice_reset">Reset practice</string>
+    <string name="ux_practice_open_calc">Open advanced calculator</string>
+    <string name="ux_practice_open_lab">Open math laboratory</string>
 </resources>
