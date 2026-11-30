@@ -193,4 +193,48 @@ class NativeMathIntegrationTest {
         assertArrayEquals(doubleArrayOf(0.0,1.0,-1.0,2.0),im,0.0)
     }
 
+
+    @Test fun rustMatrixProductsAndSolver(){
+        val a=doubleArrayOf(1.0,2.0,3.0,4.0,5.0,6.0)
+        val b=doubleArrayOf(7.0,8.0,9.0,10.0,11.0,12.0)
+        val result=NativeLinearAlgebra.multiply(a,b,2,3,2)
+        if(!BuildConfig.RUST_MATH_INCLUDED){
+            assertEquals(NativeLinearAlgebra.Status.UNAVAILABLE,result.status)
+            return
+        }
+        assertEquals(NativeLinearAlgebra.Status.SUCCESS,result.status)
+        assertArrayEquals(doubleArrayOf(58.0,64.0,139.0,154.0),result.values,1e-12)
+        for(scale in listOf(1e-100,1.0,1e100)){
+            val matrix=doubleArrayOf(0.0,scale,scale,scale)
+            val rhs=doubleArrayOf(scale,scale)
+            val x=NativeLinearAlgebra.solve(matrix,rhs,2)
+            assertEquals(NativeLinearAlgebra.Status.SUCCESS,x.status)
+            assertArrayEquals(doubleArrayOf(0.0,1.0),x.values,1e-12)
+            assertArrayEquals(doubleArrayOf(0.0,scale,scale,scale),matrix,0.0)
+            assertArrayEquals(doubleArrayOf(scale,scale),rhs,0.0)
+        }
+        assertEquals(NativeLinearAlgebra.Status.SINGULAR,NativeLinearAlgebra.solve(doubleArrayOf(1.0,2.0,2.0,4.0),doubleArrayOf(1.0,2.0),2).status)
+    }
+    @Test fun rustMatrixLimitsAndIndependentReference(){
+        assertEquals(NativeLinearAlgebra.Status.INVALID,NativeLinearAlgebra.multiply(DoubleArray(0),DoubleArray(0),129,1,1).status)
+        assertEquals(NativeLinearAlgebra.Status.INVALID,NativeLinearAlgebra.solve(doubleArrayOf(Double.NaN),doubleArrayOf(1.0),1).status)
+        if(!BuildConfig.RUST_MATH_INCLUDED)return
+        val n=128
+        val a=DoubleArray(n*n){((it%17)-8)*0.125}
+        val b=DoubleArray(n*n){((it%19)-9)*0.25}
+        val expected=DoubleArray(n*n){index->
+            val row=index/n;val col=index%n
+            (0 until n).sumOf{p->a[row*n+p]*b[p*n+col]}
+        }
+        val actual=NativeLinearAlgebra.multiply(a,b,n,n,n)
+        assertEquals(NativeLinearAlgebra.Status.SUCCESS,actual.status)
+        assertArrayEquals(expected,actual.values,1e-10)
+        val matrix=DoubleArray(n*n){i->if(i/n==i%n)200.0 else ((i%7)-3)*0.125}
+        val x=DoubleArray(n){sin(it*0.1)}
+        val rhs=DoubleArray(n){i->(0 until n).sumOf{j->matrix[i*n+j]*x[j]}}
+        val solved=NativeLinearAlgebra.solve(matrix,rhs,n)
+        assertEquals(NativeLinearAlgebra.Status.SUCCESS,solved.status)
+        assertArrayEquals(x,solved.values,1e-10)
+    }
+
 }
