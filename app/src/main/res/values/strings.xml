@@ -934,4 +934,24 @@
     <string name="ux_inference_tails_hint">T valor grados para p bilateral; CHI valor grados para probabilidad de cola superior. Grados t entre 1 y 10000 (decimales permitidos), chi-cuadrado enteros.</string>
     <string name="ux_inference_ttest">Contrastes t y chi-cuadrado</string>
     <string name="ux_inference_ttest_hint">Primera línea: T media0 (segunda línea muestra), WELCH (dos líneas de muestras independientes), CHI (observados y esperados en dos líneas). Contrastes t bilaterales; chi-cuadrado de bondad de ajuste con esperados ≥5, totales iguales y sin parámetros estimados. Comprueba los supuestos.</string>
+    <string name="ux_extended_interval">Intervalos</string>
+    <string name="ux_extended_interval_hint">Operación +, -, *, /, SQRT, SQUARE o MEASURE; una fila por intervalo o valor y radio. Los límites son binarios y se redondean hacia fuera.</string>
+    <string name="ux_extended_anova">ANOVA de un factor</string>
+    <string name="ux_extended_anova_hint">Una fila por grupo independiente; varianza común y normalidad para inferencia clásica.</string>
+    <string name="ux_extended_regression">Regresión múltiple</string>
+    <string name="ux_extended_regression_hint">Una fila por observación: predictores seguidos de respuesta. Incluye intercepto; requiere rango completo.</string>
+    <string name="ux_extended_autodiff">Diferenciación automática</string>
+    <string name="ux_extended_autodiff_hint">Expresión real en x e y; segunda fila: x y. Rechaza puntos no diferenciables.</string>
+    <string name="ux_extended_adaptiveode">EDO adaptativa</string>
+    <string name="ux_extended_adaptiveode_hint">Primera fila f(x,y); segunda fila x0 y0 xfinal atol rtol. Error local estimado, no garantía global.</string>
+    <string name="ux_extended_device">Capacidades y política energética</string>
+    <string name="ux_extended_device_hint">Escribe DEVICE. Solo capacidades anunciadas; Vulkan Compute no se ejecuta.</string>
+    <string name="ux_extended_matrix">Producto matricial automático</string>
+    <string name="ux_extended_matrix_hint">Primera fila m k n; segunda y tercera: matrices A y B aplanadas por filas.</string>
+    <string name="ux_extended_implicit">Curvas implícitas</string>
+    <string name="ux_extended_implicit_hint">Primera fila f(x,y)=0 escrita como expresión sin igual; segunda: xmin xmax ymin ymax. Muestreo aproximado.</string>
+    <string name="ux_extended_vectors">Campos vectoriales</string>
+    <string name="ux_extended_vectors_hint">Dos expresiones u(x,y) y v(x,y); tercera fila: xmin xmax ymin ymax. Flechas escaladas.</string>
+    <string name="ux_extended_number">Teoría de números</string>
+    <string name="ux_extended_number_hint">PRIME n, FACTOR n, BEZOUT a b, INV a m, o CRT seguido de filas residuo módulo.</string>
 </resources>
