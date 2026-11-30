@@ -14,6 +14,8 @@ import kotlin.math.*
  * All EGL/GL resources are owned and released on the calling thread. */
 internal object GpuFractal {
     private const val SHADER="""#version 310 es
+precision highp float;
+precision highp int;
 layout(local_size_x=8,local_size_y=8) in;
 layout(std430,binding=0) buffer Output { uint steps[]; };
 uniform int n;
@@ -36,20 +38,22 @@ void main(){
     steps[p.y*uint(n)+p.x]=k;
 }
 """
+    private val sharedDisplay by lazy{
+        val d=EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY)
+        val version=IntArray(2)
+        if(d!=EGL14.EGL_NO_DISPLAY&&EGL14.eglInitialize(d,version,0,version,1))d else EGL14.EGL_NO_DISPLAY
+    }
     fun render(julia:ComplexValue?,cx:Double,cy:Double,span:Double,size:Int,iterations:Int):FractalMath.Raster?{
         require(size in 64..512&&iterations in 16..512&&cx.isFinite()&&cy.isFinite()&&abs(cx)<=4&&abs(cy)<=4&&span in 1e-12..8.0)
         require(julia==null||(abs(julia.re)<=4&&abs(julia.im)<=4))
         if(span<0.01)return null // FP32 is intentionally not used for deep zoom.
-        val display=EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY)
+        val display=sharedDisplay
         if(display==EGL14.EGL_NO_DISPLAY)return null
         // Never disturb a GL context owned by another renderer.
         if(EGL14.eglGetCurrentContext()!=EGL14.EGL_NO_CONTEXT)return null
         var context=EGL14.EGL_NO_CONTEXT;var surface=EGL14.EGL_NO_SURFACE
-        var shader=0;var program=0;val buffer=IntArray(1);var current=false;var initialized=false
+        var shader=0;var program=0;val buffer=IntArray(1);var current=false
         try{
-            val versions=IntArray(2)
-            if(!EGL14.eglInitialize(display,versions,0,versions,1))return null
-            initialized=true
             val configs=arrayOfNulls<EGLConfig>(1);val count=IntArray(1)
             val attrs=intArrayOf(EGL14.EGL_SURFACE_TYPE,EGL14.EGL_PBUFFER_BIT,EGL14.EGL_RENDERABLE_TYPE,0x40,EGL14.EGL_RED_SIZE,8,EGL14.EGL_GREEN_SIZE,8,EGL14.EGL_BLUE_SIZE,8,EGL14.EGL_NONE)
             if(!EGL14.eglChooseConfig(display,attrs,0,configs,0,1,count,0)||count[0]==0)return null
@@ -85,11 +89,12 @@ void main(){
             if(GLES31.glGetError()!=GLES31.GL_NO_ERROR)return null
             val mapped=GLES30.glMapBufferRange(GLES31.GL_SHADER_STORAGE_BUFFER,0,bytes,GLES30.GL_MAP_READ_BIT)?:return null
             val steps=IntArray(size*size)
+            var unmapped=false
             try{
                 if(mapped !is ByteBuffer)return null
                 mapped.order(ByteOrder.nativeOrder()).asIntBuffer().get(steps)
-            }finally{if(!GLES30.glUnmapBuffer(GLES31.GL_SHADER_STORAGE_BUFFER))return null}
-            if(GLES31.glGetError()!=GLES31.GL_NO_ERROR||steps.any{it !in 0..iterations})return null
+            }finally{unmapped=GLES30.glUnmapBuffer(GLES31.GL_SHADER_STORAGE_BUFFER)}
+            if(!unmapped||GLES31.glGetError()!=GLES31.GL_NO_ERROR||steps.any{it !in 0..iterations})return null
             val pixels=IntArray(steps.size){i->
                 if(steps[i]==iterations)0xff000000.toInt()else{
                     val t=steps[i].toDouble()/iterations
@@ -106,7 +111,7 @@ void main(){
             }
             if(surface!=EGL14.EGL_NO_SURFACE)EGL14.eglDestroySurface(display,surface)
             if(context!=EGL14.EGL_NO_CONTEXT)EGL14.eglDestroyContext(display,context)
-            if(initialized)EGL14.eglTerminate(display)
+            // Keep the process-wide display initialized; terminating it could affect other renderers.
             EGL14.eglReleaseThread()
         }
     }
