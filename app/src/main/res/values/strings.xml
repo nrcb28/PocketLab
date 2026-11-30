@@ -1044,6 +1044,6 @@
     <string name="ux_next_limit_hint">Primera línea función racional; segunda punto racional o +inf / -inf.</string>
     <string name="ux_next_physics">Problemas físicos básicos</string>
     <string name="ux_next_physics_hint">Velocidad media, fuerza de Newton o voltaje de Ohm; cantidades explícitas en unidades SI.</string>
-    <string name="ux_next_contrast">Mejorar contraste en la próxima imagen</string>
+    <string name="ux_next_contrast">Mejorar perspectiva y contraste en la próxima imagen</string>
     <string name="ux_next_blocks">Bloques detectados: selecciona un ejercicio para revisarlo.</string>
 </resources>

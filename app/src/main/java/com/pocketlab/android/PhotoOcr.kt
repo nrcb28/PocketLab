@@ -19,7 +19,7 @@ internal object PhotoOcr {
     data class Reading(val text:String,val candidates:List<String>,val exercises:List<String>)
     suspend fun recognize(resolver:ContentResolver,uri:Uri):String=read(resolver,uri).text
     suspend fun read(resolver:ContentResolver,uri:Uri,enhance:Boolean=false):Reading=withContext(Dispatchers.IO){
-        val bitmap=ImageDecoder.decodeBitmap(ImageDecoder.createSource(resolver,uri)){decoder,info,_->
+        var bitmap=ImageDecoder.decodeBitmap(ImageDecoder.createSource(resolver,uri)){decoder,info,_->
             val w=info.size.width;val h=info.size.height
             require(w>0&&h>0&&w.toLong()*h<=150_000_000L)
             val factor=minOf(1.0,MAX_EDGE.toDouble()/maxOf(w,h))
@@ -28,15 +28,20 @@ internal object PhotoOcr {
             decoder.isMutableRequired=enhance
         }
         if(enhance){
-            try{PhotoContrast.apply(bitmap)}catch(e:Exception){bitmap.recycle();throw e}
+            try{
+                val corrected=PhotoPerspective.rectify(bitmap)
+                if(corrected!==bitmap){bitmap.recycle();bitmap=corrected}
+                PhotoContrast.apply(bitmap)
+            }catch(e:Exception){bitmap.recycle();throw e}
         }
+        val image=bitmap
         // ML Kit may continue after coroutine cancellation. Release bitmap only when its task ends.
         suspendCancellableCoroutine{continuation->
             val recognizer=try{TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)}catch(e:Exception){
-                bitmap.recycle();continuation.resumeWithException(e);return@suspendCancellableCoroutine
+                image.recycle();continuation.resumeWithException(e);return@suspendCancellableCoroutine
             }
             try{
-                recognizer.process(InputImage.fromBitmap(bitmap,0)).addOnCompleteListener{task->
+                recognizer.process(InputImage.fromBitmap(image,0)).addOnCompleteListener{task->
                     try{
                         if(continuation.isActive){
                             if(task.isSuccessful){
@@ -55,10 +60,10 @@ internal object PhotoOcr {
                                 else continuation.resumeWithException(IllegalArgumentException("Recognized text exceeds limit"))
                             }else continuation.resumeWithException(task.exception?:IllegalStateException("Recognition failed"))
                         }
-                    }finally{recognizer.close();bitmap.recycle()}
+                    }finally{recognizer.close();image.recycle()}
                 }
             }catch(e:Exception){
-                recognizer.close();bitmap.recycle()
+                recognizer.close();image.recycle()
                 if(continuation.isActive)continuation.resumeWithException(e)
             }
         }

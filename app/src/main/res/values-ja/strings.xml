@@ -1045,6 +1045,6 @@
     <string name="ux_next_limit_hint">First line rational function; second rational point or +inf / -inf.</string>
     <string name="ux_next_physics">Basic physics word problems</string>
     <string name="ux_next_physics_hint">Average speed, Newton force or Ohm voltage; explicit SI quantities.</string>
-    <string name="ux_next_contrast">Enhance contrast on next image</string>
+    <string name="ux_next_contrast">Enhance perspective and contrast on next image</string>
     <string name="ux_next_blocks">Detected blocks: select one exercise to review.</string>
 </resources>
