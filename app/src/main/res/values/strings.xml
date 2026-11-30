@@ -866,4 +866,38 @@
     <string name="ux_precision_not_converged">No se alcanzó el criterio: resultado no validado</string>
     <string name="ux_precision_evaluations">Evaluaciones</string>
     <string name="ux_precision_no_roots">No se encontraron raíces verificadas en la búsqueda; podrían existir otras.</string>
+    <string name="ux_kernel_quotient">Cociente</string>
+    <string name="ux_kernel_remainder">Resto</string>
+    <string name="ux_kernel_stationary">Criterio de punto estacionario alcanzado (no prueba de mínimo)</string>
+    <string name="ux_kernel_truncated">Vista limitada a 512 resultados.</string>
+    <string name="ux_kernel_exact_int">Enteros de precisión arbitraria</string>
+    <string name="ux_kernel_exact_int_hint">Introduce operación y dos enteros decimales: +, -, *, /, %, GCD, LCM. División entera. Máximo 4096 bits; si se supera el presupuesto se rechaza el resultado.</string>
+    <string name="ux_kernel_exact_dec">Decimales de alta precisión</string>
+    <string name="ux_kernel_exact_dec_hint">Operación +, -, *, /, precisión (2–200 cifras significativas), dos números. Redondeo al par más cercano. No equivale a aritmética exacta de fracciones.</string>
+    <string name="ux_kernel_exact_comb">Combinatoria y aritmética modular</string>
+    <string name="ux_kernel_exact_comb_hint">C n k para combinaciones, MODPOW base exponente módulo (exponente no negativo). Presupuesto máximo de 4096 bits.</string>
+    <string name="ux_kernel_poly_ops">Expansión y división de polinomios</string>
+    <string name="ux_kernel_poly_ops_hint">Primera línea: +, -, * o /. Segunda y tercera: coeficientes racionales ascendentes de ambos polinomios. División exacta con cociente y resto; grado máximo 32.</string>
+    <string name="ux_kernel_lu">Descomposición LU</string>
+    <string name="ux_kernel_lu_hint">Matriz cuadrada de 1–16 filas. Devuelve L, U y permutación de filas de base 1 (PA=LU). Rechaza pivotes demasiado pequeños.</string>
+    <string name="ux_kernel_qr">Mínimos cuadrados por QR</string>
+    <string name="ux_kernel_qr_hint">Matriz ampliada [A|b], una fila por línea, hasta 512 observaciones y 16 parámetros. Householder QR, sin formar AᵀA; rechaza rango deficiente.</string>
+    <string name="ux_kernel_svd">Descomposición en valores singulares</string>
+    <string name="ux_kernel_svd_hint">Matriz real de hasta 16×16, con filas ≥ columnas. Jacobi unilateral. Para valores singulares numéricamente nulos no se muestra vector izquierdo; se informa del residuo.</string>
+    <string name="ux_kernel_poly_fit">Regresión polinómica</string>
+    <string name="ux_kernel_poly_fit_hint">Primera línea: grado 0–8. Resto: pares x y. Ajuste QR con variable normalizada z=(x-centro)/escala; 2–512 observaciones.</string>
+    <string name="ux_kernel_fft">FFT e inversa</string>
+    <string name="ux_kernel_fft_hint">Primera línea FFT o IFFT. Resto: una muestra real o un par real imaginario por línea. Longitud potencia de dos, máximo 16384; el editor de texto puede limitar el tamaño. Salida compleja sin normalizar en FFT; IFFT divide por N.</string>
+    <string name="ux_kernel_conv">Convolución lineal</string>
+    <string name="ux_kernel_conv_hint">Dos líneas de muestras reales separadas por espacios. Hasta 4096 por señal dentro del límite del editor. FFT con relleno de ceros; resultado aproximado.</string>
+    <string name="ux_kernel_gradient">Gradiente y derivadas parciales</string>
+    <string name="ux_kernel_gradient_hint">Primera línea f(x,y). Segunda: x y. Diferencias centrales; rechaza algunos puntos no suaves, no es prueba de diferenciabilidad.</string>
+    <string name="ux_kernel_limit">Límites laterales finitos</string>
+    <string name="ux_kernel_limit_hint">Primera línea f(x). Segunda: punto x. Estimación heurística mediante sucesiones de ambos lados; no demuestra existencia ni detecta todos los casos.</string>
+    <string name="ux_kernel_newton">Newton-Raphson amortiguado</string>
+    <string name="ux_kernel_newton_hint">Primera línea f(x). Segunda: x inicial y tolerancia (1e-12 a 1e-3). Comprueba residuo; puede no converger o encontrar otra raíz.</string>
+    <string name="ux_kernel_nonlinear">Sistema no lineal de dos ecuaciones</string>
+    <string name="ux_kernel_nonlinear_hint">Primeras dos líneas f(x,y) y g(x,y), ambas igualadas a cero. Tercera: x inicial, y inicial y tolerancia. Newton amortiguado con jacobiano numérico.</string>
+    <string name="ux_kernel_descent">Descenso de gradiente</string>
+    <string name="ux_kernel_descent_hint">Primera línea f(x,y). Segunda: x inicial, y inicial y tolerancia. Búsqueda de un punto estacionario con reducción del objetivo; no garantiza un mínimo global.</string>
 </resources>

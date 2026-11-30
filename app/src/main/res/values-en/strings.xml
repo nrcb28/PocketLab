@@ -866,4 +866,38 @@
     <string name="ux_precision_not_converged">Criterion not reached: result not validated</string>
     <string name="ux_precision_evaluations">Evaluations</string>
     <string name="ux_precision_no_roots">No verified roots found in the search; other roots may exist.</string>
+    <string name="ux_kernel_quotient">Quotient</string>
+    <string name="ux_kernel_remainder">Remainder</string>
+    <string name="ux_kernel_stationary">Stationary criterion reached (not proof of a minimum)</string>
+    <string name="ux_kernel_truncated">Display limited to 512 results.</string>
+    <string name="ux_kernel_exact_int">Arbitrary-precision integers</string>
+    <string name="ux_kernel_exact_int_hint">Enter operation and two decimal integers: +, -, *, /, %, GCD, LCM. Integer division. Up to 4096 bits; over-budget results are rejected.</string>
+    <string name="ux_kernel_exact_dec">High-precision decimals</string>
+    <string name="ux_kernel_exact_dec_hint">Operation +, -, *, /, precision (2–200 significant digits), two numbers. Round half to even. Not exact rational arithmetic.</string>
+    <string name="ux_kernel_exact_comb">Combinatorics and modular arithmetic</string>
+    <string name="ux_kernel_exact_comb_hint">C n k for combinations, MODPOW base exponent modulus (nonnegative exponent). Maximum 4096-bit budget.</string>
+    <string name="ux_kernel_poly_ops">Polynomial expansion and division</string>
+    <string name="ux_kernel_poly_ops_hint">First line: +, -, * or /. Second and third: ascending rational coefficients of both polynomials. Exact quotient and remainder; degree up to 32.</string>
+    <string name="ux_kernel_lu">LU decomposition</string>
+    <string name="ux_kernel_lu_hint">Square matrix with 1–16 rows. Returns L, U and one-based row permutation (PA=LU). Rejects very small pivots.</string>
+    <string name="ux_kernel_qr">QR least squares</string>
+    <string name="ux_kernel_qr_hint">Augmented matrix [A|b], one row per line, up to 512 observations and 16 parameters. Householder QR without forming AᵀA; rejects rank deficiency.</string>
+    <string name="ux_kernel_svd">Singular value decomposition</string>
+    <string name="ux_kernel_svd_hint">Real matrix up to 16×16, rows ≥ columns. One-sided Jacobi. No left vector for numerically zero singular values; residual is reported.</string>
+    <string name="ux_kernel_poly_fit">Polynomial regression</string>
+    <string name="ux_kernel_poly_fit_hint">First line: degree 0–8. Remaining lines: x y pairs. QR fit with normalized variable z=(x-center)/scale; 2–512 observations.</string>
+    <string name="ux_kernel_fft">FFT and inverse</string>
+    <string name="ux_kernel_fft_hint">First line FFT or IFFT. Remaining lines: one real sample or real imaginary pair per line. Power-of-two length up to 16384; text editor may limit size. Unnormalized complex FFT; IFFT divides by N.</string>
+    <string name="ux_kernel_conv">Linear convolution</string>
+    <string name="ux_kernel_conv_hint">Two lines of space-separated real samples. Up to 4096 per signal within editor limits. Zero-padded FFT; approximate result.</string>
+    <string name="ux_kernel_gradient">Gradient and partial derivatives</string>
+    <string name="ux_kernel_gradient_hint">First line f(x,y). Second: x y. Central differences; rejects some nonsmooth points, not proof of differentiability.</string>
+    <string name="ux_kernel_limit">Finite one-sided limits</string>
+    <string name="ux_kernel_limit_hint">First line f(x). Second: point x. Heuristic estimates via sequences on both sides; no proof of existence or detection of all cases.</string>
+    <string name="ux_kernel_newton">Damped Newton-Raphson</string>
+    <string name="ux_kernel_newton_hint">First line f(x). Second: initial x and tolerance (1e-12 to 1e-3). Checks residual; may not converge or may find another root.</string>
+    <string name="ux_kernel_nonlinear">Two-equation nonlinear system</string>
+    <string name="ux_kernel_nonlinear_hint">First two lines f(x,y) and g(x,y), both set to zero. Third: initial x, initial y and tolerance. Damped Newton with numerical Jacobian.</string>
+    <string name="ux_kernel_descent">Gradient descent</string>
+    <string name="ux_kernel_descent_hint">First line f(x,y). Second: initial x, initial y and tolerance. Stationary-point search with objective reduction; no global minimum guarantee.</string>
 </resources>
