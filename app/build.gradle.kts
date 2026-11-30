@@ -13,8 +13,8 @@ android {
         applicationId = "com.pocketlab.android"
         minSdk = 29
         targetSdk = 35
-        versionCode = 31
-        versionName = "1.0.0-beta12"
+        versionCode = 32
+        versionName = "1.0.0-beta13"
         buildConfigField("boolean","LOCAL_AI_INCLUDED",pocketlabLocalAi.get().toString())
         buildConfigField("boolean","NATIVE_MATH_INCLUDED",pocketlabNativeMath.get().toString())
         if(pocketlabNativeMath.get()) ndk { abiFilters += listOf("arm64-v8a","armeabi-v7a","x86_64") }

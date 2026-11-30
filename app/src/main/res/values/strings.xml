@@ -902,4 +902,22 @@
     <string name="ux_kernel_descent_hint">Primera línea f(x,y). Segunda: x inicial, y inicial y tolerancia. Búsqueda de un punto estacionario con reducción del objetivo; no garantiza un mínimo global.</string>
     <string name="ux_kernel_native_backend">Motor FFT: C++ nativo (JNI)</string>
     <string name="ux_kernel_managed_backend">Motor FFT: Kotlin con buffers primitivos</string>
+    <string name="ux_opt_partial">Factorización parcial: el resto puede tener más factores.</string>
+    <string name="ux_opt_domain">Conserva las exclusiones del denominador original.</string>
+    <string name="ux_opt_optimal">Óptimo numérico encontrado</string>
+    <string name="ux_opt_unbounded">Problema no acotado según el criterio del simplex</string>
+    <string name="ux_opt_factor">Factorización racional</string>
+    <string name="ux_opt_factor_hint">Coeficientes enteros ascendentes, valor absoluto hasta 1000000. Extrae raíces racionales y multiplicidades. Un resto no constante no demuestra irreducibilidad.</string>
+    <string name="ux_opt_simplify">Simplificación de fracciones algebraicas</string>
+    <string name="ux_opt_simplify_hint">Dos líneas: numerador y denominador como coeficientes racionales ascendentes. Cancela el MCD; se mantienen las restricciones del denominador original.</string>
+    <string name="ux_opt_simplex">Simplex multivariable</string>
+    <string name="ux_opt_simplex_hint">Primera línea: coeficientes del objetivo a maximizar. Resto: coeficientes de cada restricción ≤ y término independiente no negativo. Variables no negativas; hasta 16 variables y 32 restricciones. No incluye fase I.</string>
+    <string name="ux_opt_probability">Distribuciones estadísticas</string>
+    <string name="ux_opt_probability_hint">NORMAL z (CDF), BINOM n k p, POISSON lambda k. Las dos últimas calculan probabilidad puntual; resultados aproximados.</string>
+    <string name="ux_opt_hypothesis">Contrastes de hipótesis</string>
+    <string name="ux_opt_hypothesis_hint">Z media media0 sigma n (sigma poblacional conocida); SIGN positivos negativos (sin empates). Contrastes bilaterales; comprueba independencia y supuestos antes de interpretar p.</string>
+    <string name="ux_opt_parametric">Gráfica paramétrica</string>
+    <string name="ux_opt_parametric_hint">Dos expresiones en x (parámetro t), una por línea; tercera línea: t mínimo y máximo. 801 muestras; saltos y singularidades pueden no detectarse.</string>
+    <string name="ux_opt_polar">Gráfica polar</string>
+    <string name="ux_opt_polar_hint">Primera línea r(x) con x como ángulo en radianes. Segunda línea: ángulo inicial y final. 801 muestras; escala ajustada automáticamente.</string>
 </resources>

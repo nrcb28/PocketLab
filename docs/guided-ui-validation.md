@@ -70,3 +70,6 @@ Cambios sobre validation/alpha11: navegación compacta, contraste de barras del 
 
 ## Optional native FFT backend
 - Build with -PpocketlabNativeMath=true (NDK 27.2.12479018, CMake 3.22.1). Default APK stays independent of NDK. JNI implements bounded FFT/IFFT for arm64-v8a, armeabi-v7a and x86_64. C++ std::vector, validated power-of-two sizes, checked finite values, exception handling, stack protection and no raw manual allocations. Kotlin performs a startup parity check and fallback; UI reports the actual backend. Native workflow runs host ASan/UBSan tests and packages optional Full Native APK. This does not accelerate every mathematical operation, nor demonstrate speedups before profiling.
+
+## Beta13 optimization and graphics
+- Fix beta12 LU formatting syntax. Add rational roots and exact rational-function cancellation (original excluded domain retained), primal simplex with feasible origin only, approximate normal/binomial/Poisson and bilateral Z/sign tests, parametric/polar curve sampling and 3D rotation. Tests in OptimizationStatisticsTest. Limits and convergence warnings documented in the UI.

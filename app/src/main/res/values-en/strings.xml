@@ -902,4 +902,22 @@
     <string name="ux_kernel_descent_hint">First line f(x,y). Second: initial x, initial y and tolerance. Stationary-point search with objective reduction; no global minimum guarantee.</string>
     <string name="ux_kernel_native_backend">FFT backend: native C++ (JNI)</string>
     <string name="ux_kernel_managed_backend">FFT backend: Kotlin primitive buffers</string>
+    <string name="ux_opt_partial">Partial factorization: the remainder may have more factors.</string>
+    <string name="ux_opt_domain">Keep the original denominator exclusions.</string>
+    <string name="ux_opt_optimal">Numerical optimum found</string>
+    <string name="ux_opt_unbounded">Unbounded according to simplex criterion</string>
+    <string name="ux_opt_factor">Rational factorization</string>
+    <string name="ux_opt_factor_hint">Ascending integer coefficients, absolute value up to 1000000. Extracts rational roots and multiplicities. Nonconstant remainder does not prove irreducibility.</string>
+    <string name="ux_opt_simplify">Rational function simplification</string>
+    <string name="ux_opt_simplify_hint">Two lines: numerator and denominator as ascending rational coefficients. Cancels GCD; original denominator restrictions remain.</string>
+    <string name="ux_opt_simplex">Multivariable simplex</string>
+    <string name="ux_opt_simplex_hint">First line: objective coefficients to maximize. Remaining: coefficients of each ≤ constraint and nonnegative RHS. Nonnegative variables; up to 16 variables and 32 constraints. No phase I.</string>
+    <string name="ux_opt_probability">Probability distributions</string>
+    <string name="ux_opt_probability_hint">NORMAL z (CDF), BINOM n k p, POISSON lambda k. Last two compute point probability; approximate results.</string>
+    <string name="ux_opt_hypothesis">Hypothesis tests</string>
+    <string name="ux_opt_hypothesis_hint">Z mean nullmean sigma n (known population sigma); SIGN positives negatives (ties excluded). Two-sided tests; check independence and assumptions before interpreting p.</string>
+    <string name="ux_opt_parametric">Parametric plot</string>
+    <string name="ux_opt_parametric_hint">Two expressions in x (parameter t), one per line; third line: t min and max. 801 samples; jumps and singularities may be missed.</string>
+    <string name="ux_opt_polar">Polar plot</string>
+    <string name="ux_opt_polar_hint">First line r(x), x is angle in radians. Second line: start and end angle. 801 samples; automatic scaling.</string>
 </resources>
