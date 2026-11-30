@@ -14,6 +14,7 @@ class FormulaLayoutTest{
  @Test fun equationAndDefiniteIntegralRouting(){
    assertEquals(PhotoTaskRouter.Tool.EQUATION,PhotoTaskRouter.detect("Resuelve la ecuación: x²-5x+6=0")?.tool)
    assertEquals(PhotoTaskRouter.Route(PhotoTaskRouter.Tool.DEFINITE,"sin(x)\n0\npi"),PhotoTaskRouter.detect("Integral [0,pi]: sin(x) dx"))
-   assertNull(PhotoTaskRouter.detect("x/x=1"))
+   assertEquals(PhotoTaskRouter.Tool.RELATION,PhotoTaskRouter.detect("x/x=1")?.tool)
+   assertEquals(PhotoTaskRouter.Tool.RELATION,PhotoTaskRouter.detect("(x-2)/(x-1)≥0")?.tool)
  }
 }

@@ -1036,4 +1036,6 @@
     <string name="ux_visual_definite_hint">Primera fila función de x; segunda y tercera fila límites constantes, por ejemplo 0 y pi. Cuadratura adaptativa.</string>
     <string name="ux_visual_candidate">Posibles fórmulas reconstruidas: selecciona solo si coincide con la imagen.</string>
     <string name="ux_visual_all_real">Identidad: todos los números reales son solución.</string>
+    <string name="ux_relation_title">Ecuaciones racionales e inecuaciones</string>
+    <string name="ux_relation_hint">Relación en x con un solo comparador; raíces críticas racionales. Conserva las exclusiones del dominio.</string>
 </resources>
