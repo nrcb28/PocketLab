@@ -88,9 +88,10 @@ private fun LabAdvisor.Finding.labelId():Int=when(this){
     }
 }
 
-@Composable internal fun AssistantPanel(readings:Map<Instrument,Reading>,available:Set<Instrument>,enabled:Boolean,open:(Instrument)->Unit,apply:(ExperimentPreset,Set<Instrument>)->Unit){
+@Composable internal fun AssistantPanel(readings:Map<Instrument,Reading>,available:Set<Instrument>,enabled:Boolean,open:(Instrument)->Unit,apply:(ExperimentPreset,Set<Instrument>)->Unit,openCalculator:()->Unit,openLaboratory:()->Unit){
     Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(10.dp)){
         Text(stringResource(R.string.ux_advisor_limit),style=MaterialTheme.typography.bodyMedium)
+        MathPracticePanel(openCalculator,openLaboratory)
         GenerativeSciencePanel(readings,enabled)
         LocalQuestionPanel()
         if(readings.isEmpty())Text(stringResource(R.string.ux_advisor_no_data))
