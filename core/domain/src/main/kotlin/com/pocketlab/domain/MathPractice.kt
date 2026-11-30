@@ -6,7 +6,7 @@ import java.math.BigInteger
 
 /** Deterministic, bounded offline exercises. No generative model or network required. */
 object MathPractice {
-    enum class Topic { ARITHMETIC, FRACTIONS, LINEAR, QUADRATIC, DERIVATIVE, INTEGRAL, MATRIX, PROBABILITY }
+    enum class Topic { ARITHMETIC, FRACTIONS, LINEAR, QUADRATIC, DERIVATIVE, INTEGRAL, MATRIX, PROBABILITY, LIMIT, TAYLOR, SYSTEM, GRAPH, SERIES, VECTOR }
     enum class Level { BASIC, INTERMEDIATE, ADVANCED }
     enum class Verdict { CORRECT, INCORRECT, INVALID }
     data class Rational private constructor(val numerator: BigInteger, val denominator: BigInteger) {
@@ -36,7 +36,20 @@ object MathPractice {
             }
         }
     }
-    data class Exercise(val topic:Topic,val expression:String,val hint:String,val steps:List<String>,val answer:Rational)
+    data class LineGraph(val slope:Long,val intercept:Long,val target:Long)
+    data class Exercise(val topic:Topic,val expression:String,val hint:String,val steps:List<String>,val answer:Rational,val graph:LineGraph?=null)
+    data class ExamQuestion(val exercise:Exercise,val seed:Long)
+    fun exam(topics:Set<Topic>,level:Level,count:Int,seed:Long):List<ExamQuestion>{
+        require(topics.isNotEmpty()&&count in 5..20)
+        val random=Random(seed)
+        val ordered=Topic.entries.filter{it in topics}
+        var cycle=emptyList<Topic>()
+        return List(count){i->
+            if(i%ordered.size==0)cycle=ordered.shuffled(random)
+            val nextSeed=random.nextLong()
+            ExamQuestion(generate(cycle[i%ordered.size],level,nextSeed),nextSeed)
+        }
+    }
     fun check(exercise:Exercise,input:String):Verdict{
         val candidate=Rational.parse(input)?:return Verdict.INVALID
         return if(candidate==exercise.answer)Verdict.CORRECT else Verdict.INCORRECT
@@ -79,6 +92,33 @@ object MathPractice {
             Topic.PROBABILITY->{
                 val a=pos();val b=pos()
                 ex("P(A) = $a/($a + $b)","$a + $b = ${a+b}",listOf("P(A) = $a/${a+b}","= ${Rational.of(a,a+b)}"),a,a+b)
+            }
+            Topic.LIMIT->{
+                val a=signed();val b=signed()
+                ex("lim (x → $a)  [(x − ($a))(x + ($b))]/(x − ($a))","x ≠ $a ⇒ x + ($b)",listOf("((x − ($a))(x + ($b)))/(x − ($a)) = x + ($b)","lim (x → $a) (x + ($b)) = ${a+b}"),a+b)
+            }
+            Topic.TAYLOR->{
+                val degree=when(level){Level.BASIC->2;Level.INTERMEDIATE->3;Level.ADVANCED->5}
+                val a=pos();val factorial=(1..degree).fold(1L){p,n->p*n}
+                val power=(1..degree).fold(1L){p,_->p*a}
+                ex("f(x) = exp(${a}x); [x^$degree] P$degree(x), x₀ = 0","f⁽ⁿ⁾(0)/n! = aⁿ/n!",listOf("f⁽$degree⁾(0) = $a^$degree = $power","$power/$degree! = ${Rational.of(power,factorial)}"),power,factorial)
+            }
+            Topic.SYSTEM->{
+                val x=signed();val y=signed();val a=pos();val b=a+pos()
+                val c=a*x+y;val d=b*x+y
+                ex("${a}x + y = $c\n${b}x + y = $d\nx = ?","(${b} − ${a})x = $d − ($c)",listOf("${b-a}x = ${d-c}","x = ${d-c}/${b-a} = $x","y = $c − $a × ($x) = $y"),x)
+            }
+            Topic.GRAPH->{
+                val a=pos();val b=signed();val x=signed()
+                ex("f(x) = ${a}x + ($b); f($x) = ?","f($x) = $a × ($x) + ($b)",listOf("f($x) = ${a*x} + ($b)","= ${a*x+b}"),a*x+b).copy(graph=LineGraph(a,b,x))
+            }
+            Topic.SERIES->{
+                val a=signed();val d=pos();val n=pos()+2
+                ex("a₁ = $a; d = $d; S$n = ?","Sₙ = n(2a₁ + (n−1)d)/2",listOf("a$n = $a + (${n-1}) × $d = ${a+(n-1)*d}","S$n = $n × ($a + ${a+(n-1)*d})/2 = ${Rational.of(n*(2*a+(n-1)*d),2)}"),n*(2*a+(n-1)*d),2)
+            }
+            Topic.VECTOR->{
+                val a=signed();val b=signed();val c=signed();val d=signed()
+                ex("u = ($a, $b); v = ($c, $d); u · v = ?","u · v = u₁v₁ + u₂v₂",listOf("($a) × ($c) + ($b) × ($d)","${a*c} + (${b*d}) = ${a*c+b*d}"),a*c+b*d)
             }
         }
     }
