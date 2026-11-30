@@ -51,3 +51,106 @@ mod tests{
     #[test]fn alias(){let mut a=[1.0,2.0];assert_eq!(unsafe{pocketlab_rust_fft(a.as_mut_ptr(),a.as_mut_ptr(),2,false)},1)}
     #[test]fn max_size(){let mut a=vec![1.0;MAX];let mut b=vec![0.0;MAX];assert!(fft(&mut a,&mut b,false));assert_eq!(a[0],MAX as f64);assert!(fft(&mut a,&mut b,true));assert!((a[MAX-1]-1.0).abs()<1e-10)}
 }
+
+
+pub mod linalg {
+    pub const MAX_DIM: usize = 128;
+    const MAX_VALUE: f64 = 1e100;
+    const PIVOT_TOL: f64 = 1e-12;
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    #[repr(i32)]
+    pub enum Error { Invalid = 1, Singular = 2, NonFinite = 3 }
+    fn dim(n: usize) -> bool { (1..=MAX_DIM).contains(&n) }
+    fn bounded(x: &[f64]) -> bool { x.iter().all(|v| v.is_finite() && v.abs() <= MAX_VALUE) }
+    pub fn multiply(a: &[f64], b: &[f64], out: &mut [f64], m: usize, k: usize, n: usize) -> Result<(), Error> {
+        if !dim(m) || !dim(k) || !dim(n) || a.len()!=m*k || b.len()!=k*n || out.len()!=m*n || !bounded(a) || !bounded(b) {
+            return Err(Error::Invalid);
+        }
+        // Scalar reference kernel; SIMD is a separate development stage.
+        out.fill(0.0);
+        for i in 0..m {
+            for p in 0..k {
+                let v=a[i*k+p];
+                for j in 0..n { out[i*n+j] += v*b[p*n+j]; }
+            }
+        }
+        if out.iter().all(|x|x.is_finite()) { Ok(()) } else { Err(Error::NonFinite) }
+    }
+    /// Solves A*x=b in place using scaled partial pivoting.
+    /// On failure the scratch buffers may have changed; the caller must discard them.
+    pub fn solve(a: &mut [f64], b: &mut [f64], n: usize) -> Result<(), Error> {
+        if !dim(n) || a.len()!=n*n || b.len()!=n || !bounded(a) || !bounded(b) {
+            return Err(Error::Invalid);
+        }
+        let mut scales=[0.0_f64; MAX_DIM];
+        for i in 0..n {
+            scales[i]=a[i*n..(i+1)*n].iter().fold(0.0_f64, |s,v|s.max(v.abs()));
+            if scales[i]==0.0 { return Err(Error::Singular); }
+        }
+        for k in 0..n {
+            let mut pivot=k;
+            let mut best=0.0_f64;
+            for i in k..n {
+                let ratio=a[i*n+k].abs()/scales[i];
+                if ratio>best { best=ratio; pivot=i; }
+            }
+            if !best.is_finite() { return Err(Error::NonFinite); }
+            if best<=PIVOT_TOL { return Err(Error::Singular); }
+            if pivot!=k {
+                for j in 0..n { a.swap(k*n+j,pivot*n+j); }
+                b.swap(k,pivot); scales.swap(k,pivot);
+            }
+            let diagonal=a[k*n+k];
+            for i in k+1..n {
+                let factor=a[i*n+k]/diagonal;
+                a[i*n+k]=0.0;
+                for j in k+1..n { a[i*n+j]-=factor*a[k*n+j]; }
+                b[i]-=factor*b[k];
+                if !b[i].is_finite() || a[i*n+k+1..(i+1)*n].iter().any(|v|!v.is_finite()) { return Err(Error::NonFinite); }
+            }
+        }
+        for i in (0..n).rev() {
+            let mut v=b[i];
+            for j in i+1..n { v-=a[i*n+j]*b[j]; }
+            b[i]=v/a[i*n+i];
+            if !b[i].is_finite() { return Err(Error::NonFinite); }
+        }
+        Ok(())
+    }
+    fn range(p: *const f64,n:usize)->Option<(usize,usize)> {
+        let start=p as usize;
+        if p.is_null() || start%std::mem::align_of::<f64>()!=0 { return None; }
+        let bytes=n.checked_mul(std::mem::size_of::<f64>())?;
+        if bytes>isize::MAX as usize { return None; }
+        Some((start,start.checked_add(bytes)?))
+    }
+    fn overlap(a:(usize,usize),b:(usize,usize))->bool { a.0<b.1 && b.0<a.1 }
+    fn code(r:Result<(),Error>)->i32 { match r { Ok(())=>0, Err(e)=>e as i32 } }
+    /// # Safety
+    /// Caller supplies initialized arrays of the implied lengths; output is exclusive.
+    #[no_mangle]
+    pub unsafe extern "C" fn pocketlab_rust_matmul(a:*const f64,b:*const f64,out:*mut f64,m:usize,k:usize,n:usize)->i32 {
+        if !dim(m)||!dim(k)||!dim(n) { return 1; }
+        let (Some(ar),Some(br),Some(or))=(range(a,m*k),range(b,k*n),range(out,m*n)) else { return 1; };
+        if overlap(ar,or)||overlap(br,or) { return 1; }
+        code(multiply(unsafe{std::slice::from_raw_parts(a,m*k)},unsafe{std::slice::from_raw_parts(b,k*n)},unsafe{std::slice::from_raw_parts_mut(out,m*n)},m,k,n))
+    }
+    /// # Safety
+    /// Caller supplies initialized, writable, exclusive arrays of n*n and n values.
+    #[no_mangle]
+    pub unsafe extern "C" fn pocketlab_rust_solve(a:*mut f64,b:*mut f64,n:usize)->i32 {
+        if !dim(n) { return 1; }
+        let (Some(ar),Some(br))=(range(a,n*n),range(b,n)) else { return 1; };
+        if overlap(ar,br) { return 1; }
+        code(solve(unsafe{std::slice::from_raw_parts_mut(a,n*n)},unsafe{std::slice::from_raw_parts_mut(b,n)},n))
+    }
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+        #[test] fn rectangular() { let mut out=[0.0;4]; multiply(&[1.,2.,3.,4.,5.,6.],&[7.,8.,9.,10.,11.,12.],&mut out,2,3,2).unwrap(); assert_eq!(out,[58.,64.,139.,154.]); }
+        #[test] fn pivot_and_scale() { for scale in [1e-100,1.,1e100] { let mut a=[0.,scale,scale,scale]; let mut b=[scale,scale]; solve(&mut a,&mut b,2).unwrap(); assert!(b[0].abs()<1e-12); assert!((b[1]-1.).abs()<1e-12); } }
+        #[test] fn singular_and_invalid() { assert_eq!(solve(&mut [1.,2.,2.,4.],&mut [1.,2.],2),Err(Error::Singular)); assert_eq!(solve(&mut [1.,1.,1.,1.+1e-14],&mut [1.,2.],2),Err(Error::Singular)); assert_eq!(multiply(&[f64::NAN],&[1.],&mut [0.],1,1,1),Err(Error::Invalid)); assert_eq!(multiply(&[],&[],&mut [],129,1,1),Err(Error::Invalid)); }
+        #[test] fn max_dimension_identity() { let n=MAX_DIM; let mut a=vec![0.;n*n]; for i in 0..n {a[i*n+i]=1.;} let b:Vec<f64>=(0..n*n).map(|i|(i%17) as f64).collect(); let mut out=vec![0.;n*n]; multiply(&a,&b,&mut out,n,n,n).unwrap(); assert_eq!(out,b); let mut rhs:Vec<f64>=(0..n).map(|i|i as f64).collect(); let expected=rhs.clone(); solve(&mut a,&mut rhs,n).unwrap(); assert_eq!(rhs,expected); }
+        #[test] fn ffi_guards() { let mut a=[1.,2.,3.,4.]; let p=a.as_mut_ptr(); assert_eq!(unsafe{pocketlab_rust_solve(p,p,2)},1); assert_eq!(unsafe{pocketlab_rust_matmul(p,p,p,2,2,2)},1); assert_eq!(unsafe{pocketlab_rust_solve(std::ptr::null_mut(),p,2)},1); }
+    }
+}
