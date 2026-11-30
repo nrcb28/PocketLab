@@ -1015,4 +1015,6 @@
     <string name="ux_large_box_hint">Real objective in x,y; second row x0 y0 xmin xmax ymin ymax. Local minimum.</string>
     <string name="ux_large_stiff">Scalar stiff ODE</string>
     <string name="ux_large_stiff_hint">Expression dy/dx in x,y; second row start end initial value steps. Backward Euler.</string>
+    <string name="ux_large_latex">LaTeX notation viewer</string>
+    <string name="ux_large_latex_hint">Offline LaTeX subset: fractions, roots, scripts, integrals and symbols. No command execution.</string>
 </resources>

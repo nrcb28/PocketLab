@@ -1014,4 +1014,6 @@
     <string name="ux_large_box_hint">Función real en x,y; segunda fila x0 y0 xmin xmax ymin ymax. Mínimo local.</string>
     <string name="ux_large_stiff">EDO rígida escalar</string>
     <string name="ux_large_stiff_hint">Expresión dy/dx en x,y; segunda fila inicio fin valor inicial pasos. Euler implícito.</string>
+    <string name="ux_large_latex">Visor de notación LaTeX</string>
+    <string name="ux_large_latex_hint">Subconjunto local de LaTeX: fracciones, raíces, índices, potencias, integrales y símbolos. No ejecuta comandos.</string>
 </resources>

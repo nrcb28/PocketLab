@@ -10,8 +10,9 @@ object LargeLinearMath {
     }
     fun multiply(a:DoubleArray,b:DoubleArray,m:Int,k:Int,n:Int,check:()->Unit={}):DoubleArray{
         require(a.size==size(m,k)&&b.size==size(k,n))
-        val out=DoubleArray(size(m,n))
+        val outputSize=size(m,n)
         require(m.toLong()*k*n<=300000000L&&a.all{it.isFinite()&&abs(it)<=1e100}&&b.all{it.isFinite()&&abs(it)<=1e100})
+        val out=DoubleArray(outputSize)
         for(i in 0 until m){
             check()
             for(p in 0 until k){val v=a[i*k+p];for(j in 0 until n)out[i*n+j]+=v*b[p*n+j]}

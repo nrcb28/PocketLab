@@ -38,9 +38,21 @@ object DecimalTranscendentals {
             }
             error("series limit")
         }
+        fun squareRoot(v:BigDecimal):BigDecimal{
+            require(v.signum()>=0);if(v.signum()==0)return BigDecimal.ZERO
+            val exponent=v.precision()-v.scale()-1
+            var y=BigDecimal.ONE.scaleByPowerOfTen(Math.floorDiv(exponent,2))
+            repeat(64){
+                check()
+                val next=y.add(v.divide(y,mc),mc).divide(two,mc)
+                if(next.compareTo(y)==0||next.subtract(y).abs()<=next.abs().multiply(eps,mc))return next
+                y=next
+            }
+            error("sqrt iteration limit")
+        }
         fun log(v:BigDecimal):BigDecimal{
             require(v.signum()>0&&v>=BigDecimal("0.000001"))
-            var a=v;repeat(8){a=a.sqrt(mc)}
+            var a=v;repeat(8){a=squareRoot(a)}
             val z=a.subtract(BigDecimal.ONE,mc).divide(a.add(BigDecimal.ONE,mc),mc)
             val zz=z.multiply(z,mc);var term=z;var sum=z
             for(i in 1..2000){
@@ -51,7 +63,7 @@ object DecimalTranscendentals {
             error("series limit")
         }
         val value=when(op.uppercase(java.util.Locale.ROOT)){
-            "EXP"->exp(x);"SIN"->trig(true);"COS"->trig(false);"LN"->log(x);"SQRT"->{require(x.signum()>=0);x.sqrt(mc)}
+            "EXP"->exp(x);"SIN"->trig(true);"COS"->trig(false);"LN"->log(x);"SQRT"->{require(x.signum()>=0);squareRoot(x)}
             else->throw IllegalArgumentException("operation")
         }
         return value.round(MathContext(digits,RoundingMode.HALF_EVEN))
