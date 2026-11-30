@@ -16,7 +16,9 @@ import kotlin.coroutines.resumeWithException
 /** Full-resolution source is decoded with a bounded target before running the local model. */
 internal object PhotoOcr {
     private const val MAX_EDGE=2400
-    suspend fun recognize(resolver:ContentResolver,uri:Uri):String=withContext(Dispatchers.IO){
+    data class Reading(val text:String,val candidates:List<String>)
+    suspend fun recognize(resolver:ContentResolver,uri:Uri):String=read(resolver,uri).text
+    suspend fun read(resolver:ContentResolver,uri:Uri):Reading=withContext(Dispatchers.IO){
         val bitmap=ImageDecoder.decodeBitmap(ImageDecoder.createSource(resolver,uri)){decoder,info,_->
             val w=info.size.width;val h=info.size.height
             require(w>0&&h>0&&w.toLong()*h<=150_000_000L)
@@ -35,7 +37,16 @@ internal object PhotoOcr {
                         if(continuation.isActive){
                             if(task.isSuccessful){
                                 val text=task.result.text
-                                if(text.length<=6000)continuation.resume(text)
+                                if(text.length<=6000){
+                                    val elements=task.result.textBlocks.flatMap{it.lines}.flatMap{it.elements}
+                                    val candidates=if(elements.size<=256)runCatching{
+                                        val tokens=elements.mapNotNull{e->e.boundingBox?.let{b->
+                                            com.pocketlab.domain.FormulaLayout.Token(e.text,b.left,b.top,b.right,b.bottom)
+                                        }}
+                                        if(tokens.size==elements.size)com.pocketlab.domain.FormulaLayout.candidates(tokens)else emptyList()
+                                    }.getOrDefault(emptyList())else emptyList()
+                                    continuation.resume(Reading(text,candidates))
+                                }
                                 else continuation.resumeWithException(IllegalArgumentException("Recognized text exceeds limit"))
                             }else continuation.resumeWithException(task.exception?:IllegalStateException("Recognition failed"))
                         }

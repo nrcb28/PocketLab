@@ -89,6 +89,40 @@ object AdvancedMath {
             val node=Parser(source).parse();return Expression{ x,y->node.eval(x,y) }
         }}
     }
+    /** Exact polynomial AST conversion; rejects variable denominators and non-polynomial calls. */
+    fun exactPolynomial(source:String):SymbolicPolynomial.P{
+        val zero=SymbolicPolynomial.Q.ZERO;val one=SymbolicPolynomial.Q.ONE
+        fun c(q:SymbolicPolynomial.Q)=SymbolicPolynomial.P.of(listOf(q))
+        fun number(n:Literal):SymbolicPolynomial.Q{
+            require(n.n.im==0.0&&n.token!=null&&n.token !in setOf("pi","e"))
+            val v=java.math.BigDecimal(n.token).stripTrailingZeros()
+            require(v.scale() in -128..128)
+            val ten=java.math.BigInteger.TEN
+            return if(v.scale()>=0)SymbolicPolynomial.Q.make(v.unscaledValue(),ten.pow(v.scale()))
+            else SymbolicPolynomial.Q.make(v.unscaledValue()*ten.pow(-v.scale()),java.math.BigInteger.ONE)
+        }
+        fun eval(n:Node):SymbolicPolynomial.P=when(n){
+            is Literal->c(number(n))
+            is Variable->{require(!n.second);SymbolicPolynomial.P.of(listOf(zero,one))}
+            is Neg->c(-one)*eval(n.a)
+            is Call->throw IllegalArgumentException("non-polynomial")
+            is Binary->{
+                val a=eval(n.a);val b=eval(n.b)
+                when(n.op){
+                    '+'->a+b;'-'->a-b;'*'->a*b
+                    '/'->{require(b.coefficients.size==1&&b.coefficients[0]!=zero);SymbolicPolynomial.P.of(a.coefficients.map{it/b.coefficients[0]})}
+                    '^'->{
+                        require(b.coefficients.size==1)
+                        val q=b.coefficients[0];require(q.d==java.math.BigInteger.ONE&&q.n.bitLength()<=5)
+                        val k=q.n.toInt();require(k in 1..16 || (k==0&&a.coefficients.size==1&&a.coefficients[0]!=zero))
+                        var result=c(one);repeat(k){result=result*a};result
+                    }
+                    else->error("operator")
+                }
+            }
+        }
+        return eval(Parser(source).parse())
+    }
     fun freeVariables(source:String):Set<Char>{
         val variables=mutableSetOf<Char>()
         fun visit(n:Node){

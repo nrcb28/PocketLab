@@ -20,6 +20,8 @@ import java.io.File
 import java.util.UUID
 
 private fun PhotoTaskRouter.Tool.label():Int=when(this){
+    PhotoTaskRouter.Tool.EQUATION->R.string.ux_visual_equation
+    PhotoTaskRouter.Tool.DEFINITE->R.string.ux_visual_definite
     PhotoTaskRouter.Tool.EXPRESSION->R.string.ux_photo_expression
     PhotoTaskRouter.Tool.SYMBOLIC->R.string.ux_lab_symbolic
     PhotoTaskRouter.Tool.ROOTS->R.string.ux_precision_roots
@@ -40,6 +42,7 @@ private fun PhotoTaskRouter.Tool.label():Int=when(this){
 @Composable internal fun PhotoSmartPanel(enabled:Boolean,onRun:(PhotoTaskRouter.Route)->Unit){
     val context=LocalContext.current;val scope=rememberCoroutineScope()
     var text by rememberSaveable{mutableStateOf("")}
+    var alternatives by remember{mutableStateOf(emptyList<String>())}
     var manual by rememberSaveable{mutableStateOf<String?>(null)}
     var prepared by rememberSaveable{mutableStateOf("")}
     var busy by remember{mutableStateOf(false)}
@@ -52,11 +55,11 @@ private fun PhotoTaskRouter.Tool.label():Int=when(this){
     fun file(name:String?):File?=name?.takeIf{it.matches(Regex("scan-[a-f0-9-]{36}\\.jpg"))}?.let{File(directory,it)}
     fun recognize(uri:Uri,owned:File?=null){
         if(busy){owned?.delete();return}
-        busy=true;failed=false;empty=false;text="";manual=null;prepared=""
+        busy=true;failed=false;empty=false;text="";manual=null;prepared="";alternatives=emptyList()
         job=scope.launch{
             try{
-                val found=PhotoOcr.recognize(context.contentResolver,uri)
-                ensureActive();text=found;empty=found.isBlank()
+                val found=PhotoOcr.read(context.contentResolver,uri)
+                ensureActive();text=found.text;alternatives=found.candidates;empty=found.text.isBlank()
             }catch(e:CancellationException){throw e}catch(e:Exception){failed=true}
             finally{owned?.delete();busy=false}
         }
@@ -95,6 +98,10 @@ private fun PhotoTaskRouter.Tool.label():Int=when(this){
     if(busy){LinearProgressIndicator(Modifier.fillMaxWidth());TextButton(onClick={job?.cancel()}){Text(stringResource(R.string.cancel))}}
     if(failed||empty)Text(stringResource(if(empty)R.string.ux_photo_empty else R.string.ux_photo_error),color=MaterialTheme.colorScheme.error)
     OutlinedTextField(text,{text=it.take(6000);manual=null;prepared="";empty=false},enabled=!busy,label={Text(stringResource(R.string.ux_photo_recognized))},minLines=3,maxLines=8,modifier=Modifier.fillMaxWidth())
+    if(alternatives.isNotEmpty()){
+        Text(stringResource(R.string.ux_visual_candidate),style=MaterialTheme.typography.bodySmall)
+        alternatives.forEach{candidate->OutlinedButton(enabled=!busy,onClick={text=candidate;manual=null;prepared="";alternatives=emptyList()},modifier=Modifier.fillMaxWidth()){Text(candidate)}}
+    }
     if(text.isNotBlank()){
         Text(stringResource(if(route==null)R.string.ux_photo_ambiguous else R.string.ux_photo_detected),style=MaterialTheme.typography.bodySmall)
         Box{
