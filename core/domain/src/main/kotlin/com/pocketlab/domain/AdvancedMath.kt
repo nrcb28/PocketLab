@@ -266,6 +266,108 @@ object AdvancedMath {
         return evaluate(Parser(source).parse())
     }
 
+
+    /** Exact univariate rational expressions; excludes elementary/transcendental functions.
+     * Restrictions are carried from the original syntax even after cancellation.
+     */
+    data class RationalSimplification(val numerator:String,val denominator:String,val exclusions:List<String>,val factoredNumerator:String,val factoredDenominator:String){
+        val expression:String get()=if(denominator=="1")numerator else "($numerator)/($denominator)"
+    }
+    fun simplifyRational(source:String):RationalSimplification {
+        val zero=SymbolicPolynomial.Q.ZERO;val one=SymbolicPolynomial.Q.ONE
+        fun c(v:SymbolicPolynomial.Q)=SymbolicPolynomial.P.of(listOf(v))
+        val unit=c(one)
+        fun isZero(p:SymbolicPolynomial.P)=p.coefficients.size==1&&p.coefficients[0]==zero
+        fun scale(p:SymbolicPolynomial.P,q:SymbolicPolynomial.Q)=SymbolicPolynomial.P.of(p.coefficients.map{it*q})
+        fun monic(p:SymbolicPolynomial.P)=if(isZero(p))p else scale(p,one/p.coefficients.last())
+        fun gcd(a:SymbolicPolynomial.P,b:SymbolicPolynomial.P):SymbolicPolynomial.P{
+            var l=a;var r=b
+            repeat(34){
+                if(isZero(r))return monic(l)
+                val rem=l.divide(r).remainder;l=r;r=rem
+            }
+            error("polynomial GCD budget")
+        }
+        data class R(val a:SymbolicPolynomial.P,val b:SymbolicPolynomial.P)
+        val exclusions=linkedMapOf<List<SymbolicPolynomial.Q>,SymbolicPolynomial.P>()
+        fun exclude(p:SymbolicPolynomial.P){
+            require(!isZero(p)){"expression undefined everywhere"}
+            if(p.coefficients.size>1){
+                val q=monic(p);exclusions[q.coefficients]=q
+                require(exclusions.size<=64){"domain constraint budget"}
+            }
+        }
+        fun reduce(a:SymbolicPolynomial.P,b:SymbolicPolynomial.P):R{
+            require(!isZero(b))
+            val d=gcd(a,b)
+            val aa=a.divide(d).quotient;val bb=b.divide(d).quotient
+            val q=one/bb.coefficients.last()
+            return R(scale(aa,q),scale(bb,q))
+        }
+        fun mul(a:R,b:R):R=reduce(a.a*b.a,a.b*b.b)
+        fun power(a:R,n:Int):R{
+            require(n in -32..32)
+            if(n<=0)exclude(a.a) // evaluator rejects 0^0 as well as negative powers of zero
+            var b=if(n<0)R(a.b,a.a)else a
+            var result=R(unit,unit);var exp=abs(n)
+            while(exp>0){
+                if(exp%2==1)result=mul(result,b)
+                exp/=2
+                if(exp>0)b=mul(b,b)
+            }
+            return result
+        }
+        fun literal(n:Literal):SymbolicPolynomial.Q{
+            require(n.n.im==0.0&&n.token!=null&&n.token !in setOf("pi","e"))
+            val v=java.math.BigDecimal(n.token).stripTrailingZeros()
+            require(v.scale() in -128..128)
+            val ten=java.math.BigInteger.TEN
+            return if(v.scale()>=0)SymbolicPolynomial.Q.make(v.unscaledValue(),ten.pow(v.scale()))
+            else SymbolicPolynomial.Q.make(v.unscaledValue()*ten.pow(-v.scale()),java.math.BigInteger.ONE)
+        }
+        fun eval(n:Node):R=when(n){
+            is Literal->R(c(literal(n)),unit)
+            is Variable->{require(!n.second);R(SymbolicPolynomial.P.of(listOf(zero,one)),unit)}
+            is Neg->{val a=eval(n.a);R(scale(a.a,-one),a.b)}
+            is Call->throw IllegalArgumentException("Only rational algebra in x is supported")
+            is Binary->{
+                val a=eval(n.a);val b=eval(n.b)
+                when(n.op){
+                    '+'->reduce(a.a*b.b+b.a*a.b,a.b*b.b)
+                    '-'->reduce(a.a*b.b-b.a*a.b,a.b*b.b)
+                    '*'->mul(a,b)
+                    '/'->{exclude(b.a);reduce(a.a*b.b,a.b*b.a)}
+                    '^'->{
+                        require(n.b.constant()&&b.a.coefficients.size==1&&b.b.coefficients.size==1)
+                        val q=b.a.coefficients[0]/b.b.coefficients[0]
+                        require(q.d==java.math.BigInteger.ONE&&q.n.bitLength()<=6)
+                        power(a,q.n.toInt())
+                    }
+                    else->error("operator")
+                }
+            }
+        }
+        // Bounded exact integer-root extraction; remaining irreducibility is not claimed.
+        fun factor(p:SymbolicPolynomial.P):String{
+            if(p.coefficients.size<=1)return p.text()
+            var rest=p;val factors=mutableListOf<String>()
+            for(root in listOf(0)+(1..32).flatMap{listOf(it,-it)}){
+                val q=SymbolicPolynomial.Q.of(root.toLong())
+                val linear=SymbolicPolynomial.P.of(listOf(-q,one))
+                while(rest.coefficients.size>1&&rest.value(q)==zero){
+                    rest=rest.divide(linear).quotient
+                    factors.add("("+linear.text()+")")
+                }
+                if(rest.coefficients.size==1)break
+            }
+            if(factors.isEmpty())return p.text()
+            if(rest.coefficients!=unit.coefficients)factors.add("("+rest.text()+")")
+            return factors.joinToString("*")
+        }
+        val r=eval(Parser(source).parse())
+        return RationalSimplification(r.a.text(),r.b.text(),exclusions.values.map{it.text()},factor(r.a),factor(r.b))
+    }
+
     data class Point(val x:Double,val y:Double?)
     fun plot(f:Expression,a:Double,b:Double,n:Int=401):List<Point>{
         require(a.isFinite()&&b.isFinite()&&a<b&&abs(a)<=1e6&&abs(b)<=1e6&&n in 2..2001)
