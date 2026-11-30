@@ -961,4 +961,6 @@
     <string name="ux_calc_save">Save formula</string>
     <string name="ux_calc_restore">Restore expression</string>
     <string name="ux_calc_storage_error">Could not save or read local history.</string>
+    <string name="ux_calc_steps">Symbolic solution steps</string>
+    <string name="ux_calc_export">Export TXT</string>
 </resources>

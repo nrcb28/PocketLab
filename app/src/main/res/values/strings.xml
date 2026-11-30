@@ -961,4 +961,6 @@
     <string name="ux_calc_save">Guardar fórmula</string>
     <string name="ux_calc_restore">Recuperar expresión</string>
     <string name="ux_calc_storage_error">No se pudo guardar o leer el historial local.</string>
+    <string name="ux_calc_steps">Resolución simbólica paso a paso</string>
+    <string name="ux_calc_export">Exportar TXT</string>
 </resources>

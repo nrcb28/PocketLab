@@ -99,8 +99,8 @@ private data class MathOutput(val text:String?=null,val plot:MathPlot?=null,val 
                 ensureActive()
                 result=out.text;plot=out.plot;graph=out.graph;complexPoints=out.complex
                 out.answer?.let{answer=it}
-                out.text?.let{history=ArrayList((listOf(it.take(2000))+history).take(8))}
-                if(savedTab==0&&out.text!=null){try{dao.record(CalculationRecord(expression=savedExpression,x=savedX,y=savedY,result=out.text.take(12000),createdAt=System.currentTimeMillis()));libraryRevision++}catch(e:CancellationException){throw e}catch(e:Exception){storageError=true}}
+                if(savedTab!=0)out.text?.let{history=ArrayList((listOf(it.take(2000))+history).take(8))}
+                if(savedTab==0&&out.text!=null&&out.answer!=null){try{dao.record(CalculationRecord(expression=savedExpression,x=savedX,y=savedY,result=out.text.take(12000),createdAt=System.currentTimeMillis()));libraryRevision++}catch(e:CancellationException){throw e}catch(e:Exception){storageError=true}}
             }catch(e:CancellationException){throw e}
             catch(e:Exception){error=true}
             finally{working=false}
@@ -131,9 +131,15 @@ private data class MathOutput(val text:String?=null,val plot:MathPlot?=null,val 
                     2->listOf(listOf("i","pi","e","^"),listOf("re(","im(","conj(","arg("),listOf("sinh(","cosh(","tanh(","abs("),listOf("(",")","*","⌫"))
                     else->listOf(listOf("7","8","9","/"),listOf("4","5","6","*"),listOf("1","2","3","-"),listOf("0",".","i","+"),listOf("(",")","^","pi"),listOf("sin(","cos(","sqrt(","⌫"))
                 }
-                keyRows.forEach{keys->
-                    Row(horizontalArrangement=Arrangement.spacedBy(4.dp),modifier=Modifier.fillMaxWidth()){
-                        keys.forEach{token->OutlinedButton(enabled=!working,onClick={key(token)},modifier=Modifier.weight(1f),contentPadding=PaddingValues(2.dp)){Text(token)}}
+                BoxWithConstraints(Modifier.fillMaxWidth()){
+                    val wide=maxWidth>=600.dp
+                    val rows=if(wide)keyRows.chunked(2).map{it.flatten()}else keyRows
+                    Column(verticalArrangement=Arrangement.spacedBy(4.dp)){
+                        rows.forEach{keys->
+                            Row(horizontalArrangement=Arrangement.spacedBy(4.dp),modifier=Modifier.fillMaxWidth()){
+                                keys.forEach{token->OutlinedButton(enabled=!working,onClick={key(token)},modifier=Modifier.weight(1f).heightIn(min=48.dp),contentPadding=PaddingValues(2.dp)){Text(token)}}
+                            }
+                        }
                     }
                 }
                 }
@@ -199,6 +205,10 @@ private data class MathOutput(val text:String?=null,val plot:MathPlot?=null,val 
                         else->"x ≈ "+fmtMath(AdvancedMath.root(fn,av,end.toDouble()))
                     };MathOutput(text=value)}
                 }){Text(stringResource(R.string.ux_math_run))}
+                if(mode in 0..1)OutlinedButton(enabled=!working,onClick={val ex=calc;val integralMode=mode==1;run{
+                    val r=if(integralMode)AdvancedMath.symbolicIntegral(ex)else AdvancedMath.symbolicDerivative(ex)
+                    MathOutput(text=r.expression+(if(integralMode)" + C" else "")+"\n\n"+r.steps.joinToString("\n"))
+                }},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.ux_calc_steps))}
             }
             3->{
                 Text(stringResource(R.string.ux_math_matrix_hint),style=MaterialTheme.typography.bodySmall)
@@ -230,7 +240,7 @@ private data class MathOutput(val text:String?=null,val plot:MathPlot?=null,val 
         graph?.let{GraphCanvas(it)}
         if(storageError)Text(stringResource(R.string.ux_calc_storage_error),color=MaterialTheme.colorScheme.error)
         if(tab==0)CalculatorLibrary(expression,{exp,oldX,oldY->editor=TextFieldValue(exp,TextRange(exp.length));oldX?.let{x=it};oldY?.let{y=it};clear()},libraryRevision,!working)
-        if(history.isNotEmpty()){
+        if(tab!=0&&history.isNotEmpty()){
             Text(stringResource(R.string.ux_math_history),style=MaterialTheme.typography.titleMedium)
             history.take(5).forEach{entry->OutlinedCard(Modifier.fillMaxWidth()){Column(Modifier.padding(8.dp)){Text(entry,style=MaterialTheme.typography.bodySmall,maxLines=4);TextButton(onClick={clipboard.setText(AnnotatedString(entry))}){Text(stringResource(R.string.copy_result))}}}}
             TextButton(onClick={history=arrayListOf();clear()}){Text(stringResource(R.string.ux_math_clear))}
@@ -241,10 +251,11 @@ private data class MathOutput(val text:String?=null,val plot:MathPlot?=null,val 
     val primary=MaterialTheme.colorScheme.primary;val secondary=MaterialTheme.colorScheme.tertiary;val grid=MaterialTheme.colorScheme.outlineVariant
     var cursor by remember(p){mutableFloatStateOf(.5f)}
     var view by remember(p){mutableStateOf(PlotViewport())}
-    val left=p.a+(p.b-p.a)*view.left;val right=left+(p.b-p.a)*view.width
+    val candidateLeft=p.a+(p.b-p.a)*view.left;val candidateRight=candidateLeft+(p.b-p.a)*view.width
+    val left=if(candidateRight>candidateLeft)candidateLeft else p.a;val right=if(candidateRight>candidateLeft)candidateRight else p.b
     val index=((view.left+cursor*view.width)*(p.first.size-1)).roundToInt().coerceIn(p.first.indices)
     Text("f(x)",color=primary);if(p.second.isNotEmpty())Text("g(x)",color=secondary)
-    Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){
+    Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(4.dp)){
         listOf("+","−","←","→","1:1").forEach{key->OutlinedButton(onClick={view=when(key){"+"->view.transform(1.5,0.0);"−"->view.transform(1/1.5,0.0);"←"->view.transform(1.0,0.25);"→"->view.transform(1.0,-0.25);else->PlotViewport()}},contentPadding=PaddingValues(8.dp)){Text(key)}}
     }
     Canvas(Modifier.fillMaxWidth().height(250.dp).semantics{contentDescription="f(x), g(x)"}.pointerInput(p){detectTransformGestures{centroid,pan,zoom,_->if(size.width>0&&zoom.isFinite()&&zoom>0f)view=view.transform(zoom.toDouble(),pan.x.toDouble()/size.width,(centroid.x.toDouble()/size.width).coerceIn(0.0,1.0))}}){

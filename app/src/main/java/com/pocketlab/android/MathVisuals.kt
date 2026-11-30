@@ -26,7 +26,18 @@ import kotlin.math.*
             '+','-'->if(depth==0&&i>0)valid=false
             '*'->if(depth==0)valid=false
         }
-        if(valid&&depth==0&&slash in 1 until expression.lastIndex)expression.take(slash) to expression.substring(slash+1)else null
+        fun simple(s:String):Boolean{
+            val t=s.trim()
+            if(t.matches(Regex("[0-9]+(\\.[0-9]+)?|[a-zA-Z]+")))return true
+            if(!t.startsWith("(")||!t.endsWith(")"))return false
+            var d=0
+            for(i in t.indices){if(t[i]=='(')d++;if(t[i]==')')d--;if(d<0||(d==0&&i<t.lastIndex))return false}
+            return d==0
+        }
+        if(valid&&depth==0&&slash in 1 until expression.lastIndex){
+            val a=expression.take(slash);val b=expression.substring(slash+1)
+            if(simple(a)&&simple(b))a to b else null
+        }else null
     }?:return
     Column(Modifier.fillMaxWidth().padding(8.dp).semantics{contentDescription=expression},horizontalAlignment=Alignment.CenterHorizontally){
         Text(split.first,style=MaterialTheme.typography.titleMedium)

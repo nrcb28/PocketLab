@@ -1,9 +1,14 @@
 package com.pocketlab.android
 
 import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -15,10 +20,19 @@ import kotlinx.coroutines.launch
 @Composable internal fun ShareCalculation(text:String){
     val context=LocalContext.current
     var failed by remember{mutableStateOf(false)}
+    val scope=rememberCoroutineScope()
+    var pending by rememberSaveable{mutableStateOf<String?>(null)}
+    val export=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")){uri->
+        val data=pending;pending=null
+        if(uri!=null&&data!=null)scope.launch{
+            try{withContext(Dispatchers.IO){requireNotNull(context.contentResolver.openOutputStream(uri,"w")).use{it.write(data.toByteArray(Charsets.UTF_8))}}}catch(e:CancellationException){throw e}catch(e:Exception){failed=true}
+        }
+    }
     TextButton(onClick={
         try{context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply{type="text/plain";putExtra(Intent.EXTRA_TEXT,text)},null))}
         catch(e:Exception){failed=true}
     }){Text("⇧ "+stringResource(R.string.ux_calc_share))}
+    TextButton(enabled=pending==null,onClick={pending=text.take(12000);try{export.launch("pocketlab-calculo.txt")}catch(e:Exception){pending=null;failed=true}}){Text(stringResource(R.string.ux_calc_export))}
     if(failed)Text(stringResource(R.string.ux_math_invalid),color=MaterialTheme.colorScheme.error)
 }
 
@@ -33,6 +47,7 @@ import kotlinx.coroutines.launch
     var failed by remember{mutableStateOf(false)}
     var confirm by remember{mutableStateOf(false)}
     var busy by remember{mutableStateOf(false)}
+    var historyLimit by remember{mutableIntStateOf(10)}
     suspend fun refresh(){history=dao.history();formulas=dao.formulas()}
     LaunchedEffect(expanded,revision){
         if(expanded)try{refresh()}catch(e:CancellationException){throw e}catch(e:Exception){failed=true}
@@ -57,7 +72,7 @@ import kotlinx.coroutines.launch
         }
     }
     Text(stringResource(R.string.ux_math_history)+" ("+history.size+")",style=MaterialTheme.typography.titleMedium)
-    history.take(100).forEach{row->
+    history.take(historyLimit).forEach{row->
         OutlinedCard(Modifier.fillMaxWidth()){
             Column(Modifier.padding(8.dp)){
                 Text(row.result,maxLines=4)
@@ -66,6 +81,7 @@ import kotlinx.coroutines.launch
             }
         }
     }
+    if(history.size>historyLimit)TextButton(onClick={historyLimit=(historyLimit+10).coerceAtMost(100)}){Text("+ 10")}
     TextButton(enabled=!busy&&history.isNotEmpty(),onClick={confirm=true}){Text(stringResource(R.string.ux_math_clear))}
     if(confirm)AlertDialog(onDismissRequest={confirm=false},title={Text(stringResource(R.string.ux_math_clear))},confirmButton={TextButton(onClick={confirm=false;change{dao.clearHistory()}}){Text(stringResource(R.string.ux_math_clear))}},dismissButton={TextButton(onClick={confirm=false}){Text(stringResource(R.string.cancel))}})
     if(failed)Text(stringResource(R.string.ux_calc_storage_error),color=MaterialTheme.colorScheme.error)
