@@ -872,7 +872,7 @@
     <string name="ux_kernel_stationary">Stationary criterion reached (not proof of a minimum)</string>
     <string name="ux_kernel_truncated">Display limited to 512 results.</string>
     <string name="ux_kernel_exact_int">Arbitrary-precision integers</string>
-    <string name="ux_kernel_exact_int_hint">Enter operation and two decimal integers: +, -, *, /, %, GCD, LCM. Integer division. Up to 4096 bits; over-budget results are rejected.</string>
+    <string name="ux_kernel_exact_int_hint" formatted="false">Enter operation and two decimal integers: +, -, *, /, %, GCD, LCM. Integer division. Up to 4096 bits; over-budget results are rejected.</string>
     <string name="ux_kernel_exact_dec">High-precision decimals</string>
     <string name="ux_kernel_exact_dec_hint">Operation +, -, *, /, precision (2–200 significant digits), two numbers. Round half to even. Not exact rational arithmetic.</string>
     <string name="ux_kernel_exact_comb">Combinatorics and modular arithmetic</string>

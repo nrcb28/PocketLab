@@ -871,7 +871,7 @@
     <string name="ux_kernel_stationary">Criterio de punto estacionario alcanzado (no prueba de mínimo)</string>
     <string name="ux_kernel_truncated">Vista limitada a 512 resultados.</string>
     <string name="ux_kernel_exact_int">Enteros de precisión arbitraria</string>
-    <string name="ux_kernel_exact_int_hint">Introduce operación y dos enteros decimales: +, -, *, /, %, GCD, LCM. División entera. Máximo 4096 bits; si se supera el presupuesto se rechaza el resultado.</string>
+    <string name="ux_kernel_exact_int_hint" formatted="false">Introduce operación y dos enteros decimales: +, -, *, /, %, GCD, LCM. División entera. Máximo 4096 bits; si se supera el presupuesto se rechaza el resultado.</string>
     <string name="ux_kernel_exact_dec">Decimales de alta precisión</string>
     <string name="ux_kernel_exact_dec_hint">Operación +, -, *, /, precisión (2–200 cifras significativas), dos números. Redondeo al par más cercano. No equivale a aritmética exacta de fracciones.</string>
     <string name="ux_kernel_exact_comb">Combinatoria y aritmética modular</string>
