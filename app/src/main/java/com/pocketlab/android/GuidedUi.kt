@@ -42,6 +42,52 @@ import androidx.compose.ui.unit.dp
 internal data class HomeModule(@StringRes val title:Int,@StringRes val description:Int,@DrawableRes val icon:Int,val page:Int,val accent:Int=0)
 
 internal enum class LabSymbol(val path:String){
+    PLUS("M12 5 V19 M5 12 H19"),
+    MINUS("M5 12 H19"),
+    MULTIPLY("M6 6 L18 18 M6 18 L18 6"),
+    DIVIDE("M5 12 H19 M12 6 H12.1 M12 18 H12.1"),
+    POWER("M3 19 L11 9 M3 9 L11 19 M15 4 Q19 1 21 4 Q22 7 15 11 H21"),
+    ROOT("M3 13 H6 L9 20 L14 4 H22"),
+    SIN("M2 12 C5 12 5 5 8 5 S12 19 16 19 S20 12 22 12"),
+    COS("M2 5 C6 5 6 19 12 19 S18 5 22 5"),
+    TAN("M5 21 Q10 15 11 3 M13 21 Q14 9 19 3 M12 3 V21"),
+    LOG("M3 20 V4 M3 20 H21 M5 17 Q6 7 21 5"),
+    ABS("M4 3 V21 M20 3 V21 M8 8 L16 16 M8 16 L16 8"),
+    SPEED("M3 18 A9 9 0 1 1 21 18 M12 16 L18 9 M12 16 H12.1"),
+    FORCE("M3 9 H13 V5 L21 12 L13 19 V15 H3 Z"),
+    ENERGY("M13 2 L4 14 H11 L10 22 L20 10 H13 Z"),
+    CIRCUIT("M3 6 H9 V3 H15 V9 H9 V6 M15 6 H21 V18 H15 V15 H9 V21 H15 V18 H3 Z"),
+    DENSITY("M4 7 L12 3 L20 7 V17 L12 21 L4 17 Z M4 7 L12 11 L20 7 M12 11 V21"),
+    MASS("M8 8 A4 4 0 1 1 16 8 M7 8 H17 L21 21 H3 Z"),
+    ANGLE("M3 4 V20 H21 M3 20 L19 5 M3 13 Q9 13 10 20"),
+    MATRIX("M7 3 H4 V21 H7 M17 3 H20 V21 H17 M9 7 H9.1 M15 7 H15.1 M9 12 H9.1 M15 12 H15.1 M9 17 H9.1 M15 17 H15.1"),
+    DERIVATIVE("M3 3 V21 H21 M5 17 Q9 18 13 10 T21 5 M7 17 L20 5"),
+    INTEGRAL("M3 3 V21 H21 M5 19 V15 Q10 5 14 12 T20 7 V19 Z"),
+    NODES("M5 5 H5.1 M19 5 H19.1 M12 19 H12.1 M5 5 H19 L12 19 Z M12 19 L5 5"),
+    COMPLEX("M12 3 V21 M3 12 H21 M12 12 L19 5 M16 5 H19 V8"),
+    KEYBOARD("M2 5 H22 V19 H2 Z M5 9 H6 M9 9 H10 M14 9 H15 M18 9 H19 M5 13 H6 M9 13 H10 M14 13 H15 M18 13 H19 M7 16 H17"),
+    DELETE("M3 5 H21 M6 5 L7 21 H17 L18 5 M9 5 V2 H15 V5 M10 9 V17 M14 9 V17"),
+    COPY("M8 8 H21 V21 H8 Z M3 16 V3 H16 V5"),
+    SHARE("M12 16 V3 M7 8 L12 3 L17 8 M4 11 V21 H20 V11"),
+    SAVE("M3 3 H18 L21 6 V21 H3 Z M7 3 V10 H17 V3 M7 21 V15 H17 V21"),
+    SEARCH("M10 3 A7 7 0 1 1 9.99 3 M15 15 L21 21"),
+    CHECK("M4 12 L9 17 L20 6"),
+    PLAY("M7 3 L21 12 L7 21 Z"),
+    RESET("M4 8 A8 8 0 1 1 4 16 M4 3 V8 H9"),
+    STAR("M12 2 L15 9 H22 L16 14 L18 21 L12 17 L6 21 L8 14 L2 9 H9 Z"),
+    DOCUMENT("M5 3 H15 L20 8 V21 H5 Z M15 3 V8 H20 M8 12 H17 M8 16 H17"),
+    LIMIT("M3 6 H20 M16 2 L20 6 L16 10 M3 18 H10 M14 14 V22 M18 14 V22"),
+    FRACTAL("M12 2 L22 20 H2 Z M7 11 L17 11 L12 20 Z"),
+    SURFACE("M2 16 L12 3 L22 16 L12 21 Z M2 16 L12 13 L22 16 M7 9 L17 19 M17 9 L7 19"),
+    PROBABILITY("M3 3 H21 V21 H3 Z M7 7 H7.1 M17 7 H17.1 M12 12 H12.1 M7 17 H7.1 M17 17 H17.1"),
+    VECTOR("M3 21 V3 M3 21 H21 M3 21 L19 5 M13 5 H19 V11"),
+    LOGIC("M3 4 H9 Q19 4 19 12 Q19 20 9 20 H3 Z M19 12 H22 M1 8 H3 M1 16 H3"),
+    OPTIMIZE("M3 3 V21 H21 M5 6 L11 17 L19 6 M16 6 H19 V9"),
+    FRACTION("M4 12 H20 M9 3 H15 M9 21 H15"),
+    TENSOR("M3 7 L12 2 L21 7 V17 L12 22 L3 17 Z M3 7 L12 12 L21 7 M12 12 V22 M7 5 L16 10 V19"),
+    EQUATION("M4 9 H20 M4 15 H20"),
+    BASE("M3 4 H9 V12 H3 Z M14 4 V12 M3 16 V21 M14 16 H20 V21 H14 Z"),
+    BENCH("M3 20 H21 M5 16 V12 M10 16 V7 M15 16 V3 M20 16 V9"),
     HOME("M3 10 L12 3 L21 10 V21 H15 V14 H9 V21 H3 Z"),
     PULSE("M2 12 H6 L9 5 L13 19 L16 12 H22"),
     FLASK("M9 3 H15 M10 3 V9 L4 19 Q3 21 6 21 H18 Q21 21 20 19 L14 9 V3 M7 15 H17"),
@@ -141,6 +187,40 @@ internal fun com.pocketlab.domain.Instrument.labSymbol():LabSymbol=when(this){
         scale(factor,factor,pivot=Offset.Zero){drawPath(path,tint,style=Stroke(width=1.8f,cap=StrokeCap.Round,join=StrokeJoin.Round))}
     }
 }
+@Composable internal fun SymbolLabel(symbol:LabSymbol,label:String,modifier:Modifier=Modifier){
+    Row(modifier,verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(7.dp)){
+        SymbolIcon(symbol,modifier=Modifier.size(18.dp),tint=LocalContentColor.current)
+        Text(label,modifier=Modifier.weight(1f,fill=false))
+    }
+}
+internal fun com.pocketlab.domain.ScienceOperation.labSymbol():LabSymbol=when(this){
+    com.pocketlab.domain.ScienceOperation.ADD->LabSymbol.PLUS
+    com.pocketlab.domain.ScienceOperation.SUBTRACT->LabSymbol.MINUS
+    com.pocketlab.domain.ScienceOperation.MULTIPLY->LabSymbol.MULTIPLY
+    com.pocketlab.domain.ScienceOperation.DIVIDE->LabSymbol.DIVIDE
+    com.pocketlab.domain.ScienceOperation.POWER->LabSymbol.POWER
+    com.pocketlab.domain.ScienceOperation.SQRT->LabSymbol.ROOT
+    com.pocketlab.domain.ScienceOperation.SIN->LabSymbol.SIN
+    com.pocketlab.domain.ScienceOperation.COS->LabSymbol.COS
+    com.pocketlab.domain.ScienceOperation.TAN->LabSymbol.TAN
+    com.pocketlab.domain.ScienceOperation.LN,com.pocketlab.domain.ScienceOperation.LOG10->LabSymbol.LOG
+    com.pocketlab.domain.ScienceOperation.ABS->LabSymbol.ABS
+}
+internal fun com.pocketlab.domain.ScienceFormula.labSymbol():LabSymbol=when(this){
+    com.pocketlab.domain.ScienceFormula.SPEED->LabSymbol.SPEED
+    com.pocketlab.domain.ScienceFormula.FORCE->LabSymbol.FORCE
+    com.pocketlab.domain.ScienceFormula.ENERGY->LabSymbol.ENERGY
+    com.pocketlab.domain.ScienceFormula.OHM->LabSymbol.CIRCUIT
+    com.pocketlab.domain.ScienceFormula.POWER->LabSymbol.BATTERY
+    com.pocketlab.domain.ScienceFormula.DENSITY->LabSymbol.DENSITY
+    com.pocketlab.domain.ScienceFormula.PRESSURE->LabSymbol.PRESSURE
+}
+internal fun com.pocketlab.domain.PhysicalUnit.labSymbol():LabSymbol=when(group){
+    0->LabSymbol.DISTANCE;1->LabSymbol.MASS;2->LabSymbol.STOPWATCH;3->LabSymbol.SPEED
+    4->LabSymbol.PRESSURE;5->LabSymbol.THERMAL;6->LabSymbol.WAVE;7->LabSymbol.ANGLE
+    8->LabSymbol.ENERGY;else->LabSymbol.CONVERT
+}
+
 @Composable internal fun SymbolTile(symbol:LabSymbol,accent:Int=0){
     val scheme=MaterialTheme.colorScheme
     val background=when(accent){1->scheme.secondaryContainer;2->scheme.tertiaryContainer;else->scheme.primaryContainer}
