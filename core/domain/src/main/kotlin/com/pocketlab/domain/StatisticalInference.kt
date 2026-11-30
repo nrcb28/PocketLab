@@ -57,6 +57,11 @@ object StatisticalInference {
         val r=abs(t)/sqrt(df);val x=if(r>1e150)0.0 else 1/(1+r*r)
         return beta(x,df/2,.5)
     }
+    fun fTail(f:Double,df1:Int,df2:Int):Double {
+        require(f.isFinite()&&f>=0&&df1 in 1..10000&&df2 in 1..10000)
+        val x=1.0/(1.0+f*(df1.toDouble()/df2))
+        return beta(x,df2/2.0,df1/2.0)
+    }
     fun chiSquareTail(x:Double,df:Int):Double{
         require(x.isFinite()&&x>=0&&df in 1..10000)
         return gammaQ(df/2.0,x/2)

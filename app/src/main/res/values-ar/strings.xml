@@ -935,4 +935,24 @@
     <string name="ux_inference_tails_hint">T value degrees for two-sided p; CHI value degrees for upper-tail probability. t degrees 1 to 10000 (fractional allowed), chi-square integer degrees.</string>
     <string name="ux_inference_ttest">t tests and chi-square test</string>
     <string name="ux_inference_ttest_hint">First line: T nullmean (second line sample), WELCH (two independent sample lines), CHI (observed and expected on two lines). Two-sided t tests; chi-square goodness of fit with expected ≥5, equal totals and no estimated parameters. Check assumptions.</string>
+    <string name="ux_extended_interval">حساب الفترات</string>
+    <string name="ux_extended_interval_hint">Operation +, -, *, /, SQRT, SQUARE or MEASURE; one row per interval or value and radius. Binary endpoints rounded outward.</string>
+    <string name="ux_extended_anova">تحليل التباين الأحادي</string>
+    <string name="ux_extended_anova_hint">One row per independent group; classical inference assumes equal variance and normality.</string>
+    <string name="ux_extended_regression">الانحدار المتعدد</string>
+    <string name="ux_extended_regression_hint">One row per observation: predictors followed by response. Includes intercept; requires full rank.</string>
+    <string name="ux_extended_autodiff">التفاضل التلقائي</string>
+    <string name="ux_extended_autodiff_hint">Real expression in x and y; second row: x y. Nondifferentiable points rejected.</string>
+    <string name="ux_extended_adaptiveode">معادلات تفاضلية تكيفية</string>
+    <string name="ux_extended_adaptiveode_hint">First row f(x,y); second row x0 y0 xend atol rtol. Estimated local error, not a global bound.</string>
+    <string name="ux_extended_device">قدرات الجهاز وسياسة الطاقة</string>
+    <string name="ux_extended_device_hint">Enter DEVICE. Advertised capabilities only; Vulkan Compute is not executed.</string>
+    <string name="ux_extended_matrix">ضرب المصفوفات التلقائي</string>
+    <string name="ux_extended_matrix_hint">First row m k n; next two rows: flattened row-major A and B matrices.</string>
+    <string name="ux_extended_implicit">المنحنيات الضمنية</string>
+    <string name="ux_extended_implicit_hint">First row expression f(x,y) without equals sign; second row xmin xmax ymin ymax. Approximate sampling.</string>
+    <string name="ux_extended_vectors">حقول المتجهات</string>
+    <string name="ux_extended_vectors_hint">Two expressions u(x,y) and v(x,y); third row xmin xmax ymin ymax. Scaled arrows.</string>
+    <string name="ux_extended_number">نظرية الأعداد</string>
+    <string name="ux_extended_number_hint">PRIME n, FACTOR n, BEZOUT a b, INV a m, or CRT followed by residue modulus rows.</string>
 </resources>
