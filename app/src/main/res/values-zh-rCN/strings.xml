@@ -989,4 +989,10 @@
     <string name="ux_sparse_sparse_hint">First row: rows columns. Then one entry per row: row index, column index, value. Final row: vector. Zero-based indices.</string>
     <string name="ux_sparse_adaptive_system">Adaptive differential systems</string>
     <string name="ux_sparse_adaptive_system_hint">Two autonomous expressions dx/dt and dy/dt in x and y; third row start t, end t, atol, rtol; fourth row initial x, y. Estimated local error.</string>
+    <string name="ux_spectral_svd">Singular value decomposition</string>
+    <string name="ux_spectral_svd_hint">One row per real matrix row; up to 128 × 32, rows ≥ columns. U and V columns; relative residual.</string>
+    <string name="ux_spectral_eigen">Complex eigenvalues and eigenvectors</string>
+    <string name="ux_spectral_eigen_hint">Complex 2 × 2 matrix, one row per line, no internal spaces in expressions.</string>
+    <string name="ux_spectral_fractions">Partial fractions: two poles</string>
+    <string name="ux_spectral_fractions_hint">a b r s for (ax+b)/((x-r)(x-s)); distinct real poles. Returns residues and primitive.</string>
 </resources>

@@ -988,4 +988,10 @@
     <string name="ux_sparse_sparse_hint">Primera fila: filas columnas. Después una entrada por fila: índice fila, índice columna, valor. Última fila: vector. Índices desde cero.</string>
     <string name="ux_sparse_adaptive_system">Sistemas diferenciales adaptativos</string>
     <string name="ux_sparse_adaptive_system_hint">Dos expresiones autónomas dx/dt y dy/dt en x e y; tercera fila t inicial, t final, atol, rtol; cuarta fila x inicial, y inicial. Error local estimado.</string>
+    <string name="ux_spectral_svd">Descomposición SVD</string>
+    <string name="ux_spectral_svd_hint">Una fila por fila de matriz real; hasta 128 × 32, filas ≥ columnas. U y V por columnas; residuo relativo.</string>
+    <string name="ux_spectral_eigen">Autovalores y autovectores complejos</string>
+    <string name="ux_spectral_eigen_hint">Matriz compleja 2 × 2, una fila por línea, sin espacios internos en cada expresión.</string>
+    <string name="ux_spectral_fractions">Fracciones parciales: dos polos</string>
+    <string name="ux_spectral_fractions_hint">a b r s para (ax+b)/((x-r)(x-s)); polos reales distintos. Devuelve residuos y primitiva.</string>
 </resources>
