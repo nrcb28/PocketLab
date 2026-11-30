@@ -33,7 +33,7 @@ import kotlin.math.*
 
 private fun fmtMath(n:Double)=String.format(Locale.ROOT,"%.10g",n)
 private fun complexText(z:AdvancedMath.Z):String=if(z.im==0.0)fmtMath(z.re) else fmtMath(z.re)+(if(z.im<0)" − " else " + ")+fmtMath(abs(z.im))+"i"
-private data class MathPlot(val a:Double,val b:Double,val lo:Double,val hi:Double,val first:List<AdvancedMath.Point>,val second:List<AdvancedMath.Point>)
+private data class MathPlot(val a:Double,val b:Double,val lo:Double,val hi:Double,val first:PlotSampling.Series,val second:PlotSampling.Series?,val f:AdvancedMath.Expression,val g:AdvancedMath.Expression?)
 private data class GraphView(val edges:List<WeightedGraphs.Edge>,val path:WeightedGraphs.Path?,val directed:Boolean)
 private data class MathOutput(val text:String?=null,val plot:MathPlot?=null,val graph:GraphView?=null,val answer:String?=null,val complex:List<AdvancedMath.Z>?=null)
 @Composable private fun MathField(text:String,change:(String)->Unit,label:String,limit:Int=240,multi:Boolean=false){
@@ -185,10 +185,11 @@ private data class MathOutput(val text:String?=null,val plot:MathPlot?=null,val 
                 MathField(low,{low=it;clear()},stringResource(R.string.ux_math_ymin),30);MathField(high,{high=it;clear()},stringResource(R.string.ux_math_ymax),30)
                 Button(enabled=!working,onClick={val f0=f;val g0=g;val aa=a;val bb=b;val ll=low;val hh=high
                     run{val left=aa.toDouble();val right=bb.toDouble();val lo=ll.toDouble();val hi=hh.toDouble();require(lo.isFinite()&&hi.isFinite()&&lo<hi&&abs(lo)<=1e12&&abs(hi)<=1e12)
-                        val p=AdvancedMath.plot(AdvancedMath.Expression.parse(f0),left,right)
-                        val q=if(g0.isBlank())emptyList()else AdvancedMath.plot(AdvancedMath.Expression.parse(g0),left,right)
-                        require(p.any{it.y!=null}||q.any{it.y!=null})
-                        MathOutput(plot=MathPlot(left,right,lo,hi,p,q))}
+                        val fn=AdvancedMath.Expression.parse(f0);val gn=if(g0.isBlank())null else AdvancedMath.Expression.parse(g0)
+                        val p=PlotSampling.sample(fn,left,right)
+                        val q=gn?.let{PlotSampling.sample(it,left,right)}
+                        require(p.points.any{it.y!=null}||q?.points?.any{it.y!=null}==true)
+                        MathOutput(plot=MathPlot(left,right,lo,hi,p,q,fn,gn))}
                 }){Text(stringResource(R.string.ux_math_plot))}
             }
             2->{
@@ -253,35 +254,65 @@ private data class MathOutput(val text:String?=null,val plot:MathPlot?=null,val 
     var view by remember(p){mutableStateOf(PlotViewport())}
     val candidateLeft=p.a+(p.b-p.a)*view.left;val candidateRight=candidateLeft+(p.b-p.a)*view.width
     val left=if(candidateRight>candidateLeft)candidateLeft else p.a;val right=if(candidateRight>candidateLeft)candidateRight else p.b
-    val index=((view.left+cursor*view.width)*(p.first.size-1)).roundToInt().coerceIn(p.first.indices)
-    Text("f(x)",color=primary);if(p.second.isNotEmpty())Text("g(x)",color=secondary)
-    Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(4.dp)){
-        listOf("+","−","←","→","1:1").forEach{key->OutlinedButton(onClick={view=when(key){"+"->view.transform(1.5,0.0);"−"->view.transform(1/1.5,0.0);"←"->view.transform(1.0,0.25);"→"->view.transform(1.0,-0.25);else->PlotViewport()}},contentPadding=PaddingValues(8.dp)){Text(key)}}
+    var first by remember(p){mutableStateOf(p.first)}
+    var second by remember(p){mutableStateOf(p.second)}
+    var sampledBounds by remember(p){mutableStateOf(p.a to p.b)}
+    var sampleError by remember(p){mutableStateOf(false)}
+    val loading=sampledBounds!=(left to right)
+    LaunchedEffect(p,left,right){
+        sampleError=false
+        if(left==p.a&&right==p.b){first=p.first;second=p.second;sampledBounds=left to right;return@LaunchedEffect}
+        delay(120)
+        try{
+            val samples=withContext(Dispatchers.Default){
+                val task=currentCoroutineContext()
+                PlotSampling.sample(p.f,left,right,801){task.ensureActive()} to p.g?.let{PlotSampling.sample(it,left,right,801){task.ensureActive()}}
+            }
+            ensureActive();first=samples.first;second=samples.second;sampledBounds=left to right
+        }catch(e:CancellationException){throw e}catch(e:Exception){sampleError=true}
     }
-    Canvas(Modifier.fillMaxWidth().height(250.dp).semantics{contentDescription="f(x), g(x)"}.pointerInput(p){detectTransformGestures{centroid,pan,zoom,_->if(size.width>0&&zoom.isFinite()&&zoom>0f)view=view.transform(zoom.toDouble(),pan.x.toDouble()/size.width,(centroid.x.toDouble()/size.width).coerceIn(0.0,1.0))}}){
+    val cursorX=left+(right-left)*cursor
+    val rows=first.points
+    val cursorIndex=remember(first,cursorX){rows.indices.minByOrNull{abs(rows[it].x-cursorX)}?:0}
+    Text("f(x)",color=primary);if(p.g!=null)Text("g(x)",color=secondary)
+    Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(4.dp)){
+        listOf("+","−","←","→","1:1").forEach{key->OutlinedButton(onClick={view=when(key){"+"->view.transform(1.5,0.0);"−"->view.transform(1/1.5,0.0);"←"->view.transform(1.0,0.25);"→"->view.transform(1.0,-0.25);else->PlotViewport()}},modifier=Modifier.heightIn(min=48.dp),contentPadding=PaddingValues(8.dp)){Text(key)}}
+    }
+    if(loading&&!sampleError)LinearProgressIndicator(Modifier.fillMaxWidth())
+    if(sampleError)Text(stringResource(R.string.ux_math_invalid),color=MaterialTheme.colorScheme.error)
+    Canvas(Modifier.fillMaxWidth().height(280.dp).semantics{contentDescription="f(x), g(x)"}.pointerInput(p){detectTransformGestures{centroid,pan,zoom,_->if(size.width>0&&zoom.isFinite()&&zoom>0f&&pan.x.isFinite()&&centroid.x.isFinite())view=view.transform(zoom.toDouble(),pan.x.toDouble()/size.width,(centroid.x.toDouble()/size.width).coerceIn(0.0,1.0))}}){
         fun px(x:Double)=((x-left)/(right-left)*size.width).toFloat()
-        fun py(y:Double)=((p.hi-y)/(p.hi-p.lo)*size.height).toFloat()
+        fun py(y:Double)=((p.hi-y)/(p.hi-p.lo)*size.height).coerceIn(-4.0*size.height,5.0*size.height).toFloat()
         for(i in 0..8){val x=size.width*i/8;val y=size.height*i/8;drawLine(grid,Offset(x,0f),Offset(x,size.height));drawLine(grid,Offset(0f,y),Offset(size.width,y))}
         if(0.0 in left..right)drawLine(grid,Offset(px(0.0),0f),Offset(px(0.0),size.height),3f)
         if(0.0 in p.lo..p.hi)drawLine(grid,Offset(0f,py(0.0)),Offset(size.width,py(0.0)),3f)
         clipRect{
-            listOf(p.first to primary,p.second to secondary).forEach{(rows,color)->
-                for(i in 0 until rows.lastIndex){val a=rows[i];val b=rows[i+1];val ya=a.y;val yb=b.y
-                    if(b.x>=left&&a.x<=right&&ya!=null&&yb!=null&&abs(ya-yb)<(p.hi-p.lo)*.7&&abs(ya)<=1e13&&abs(yb)<=1e13){
-                        drawLine(color,Offset(px(a.x),py(ya).coerceIn(-size.height*4,size.height*5)),Offset(px(b.x),py(yb).coerceIn(-size.height*4,size.height*5)),2.5f)
+            fun drawSeries(series:PlotSampling.Series,color:androidx.compose.ui.graphics.Color){
+                val points=series.points
+                for(i in 0 until points.lastIndex){
+                    if(i in series.breaks)continue
+                    val a=points[i];val b=points[i+1];val ya=a.y;val yb=b.y
+                    if(b.x>=left&&a.x<=right&&ya!=null&&yb!=null&&abs(ya-yb)<(p.hi-p.lo)*.7){
+                        drawLine(color,Offset(px(a.x),py(ya)),Offset(px(b.x),py(yb)),2.5f)
                     }
                 }
             }
-            val cx=px(p.first[index].x)
+            drawSeries(first,primary);second?.let{drawSeries(it,secondary)}
+            val cx=px(cursorX)
             drawLine(grid,Offset(cx,0f),Offset(cx,size.height),2f)
-            listOf(p.first to primary,p.second to secondary).forEach{(rows,color)->rows.getOrNull(index)?.y?.takeIf{it in p.lo..p.hi}?.let{drawCircle(color,4.dp.toPx(),Offset(cx,py(it)))}}
+            if(!loading){
+                rows[cursorIndex].y?.takeIf{it in p.lo..p.hi}?.let{drawCircle(primary,4.dp.toPx(),Offset(px(rows[cursorIndex].x),py(it)))}
+                second?.points?.getOrNull(cursorIndex)?.let{point->point.y?.takeIf{it in p.lo..p.hi}?.let{drawCircle(secondary,4.dp.toPx(),Offset(px(point.x),py(it)))}}
+            }
         }
     }
     Text("X: "+fmtMath(left)+" … "+fmtMath(right)+"  ·  Y: "+fmtMath(p.lo)+" … "+fmtMath(p.hi),style=MaterialTheme.typography.bodySmall)
     Text(stringResource(R.string.ux_math_cursor),style=MaterialTheme.typography.titleSmall)
     Slider(value=cursor,onValueChange={cursor=it})
-    Text("x = "+fmtMath(p.first[index].x)+" · f(x) = "+(p.first[index].y?.let(::fmtMath)?:"—"))
-    if(p.second.isNotEmpty())Text("g(x) = "+(p.second[index].y?.let(::fmtMath)?:"—"))
+    if(!loading){
+        Text("x = "+fmtMath(rows[cursorIndex].x)+" · f(x) = "+(rows[cursorIndex].y?.let(::fmtMath)?:"—"))
+        if(second!=null)Text("g(x) = "+(second?.points?.getOrNull(cursorIndex)?.y?.let(::fmtMath)?:"—"))
+    }
     Text(stringResource(R.string.ux_math_cursor_hint),style=MaterialTheme.typography.bodySmall)
 }
 
