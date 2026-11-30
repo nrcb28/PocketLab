@@ -994,4 +994,24 @@
     <string name="ux_spectral_eigen_hint">Matriz compleja 2 × 2, una fila por línea, sin espacios internos en cada expresión.</string>
     <string name="ux_spectral_fractions">Fracciones parciales: dos polos</string>
     <string name="ux_spectral_fractions_hint">a b r s para (ax+b)/((x-r)(x-s)); polos reales distintos. Devuelve residuos y primitiva.</string>
+    <string name="ux_large_pinv">Pseudoinversa y condición</string>
+    <string name="ux_large_pinv_hint">Matriz real, una fila por línea. SVD con rango numérico y condición 2.</string>
+    <string name="ux_large_pca">Componentes principales (PCA)</string>
+    <string name="ux_large_pca_hint">Observaciones por filas, variables por columnas. Datos centrados.</string>
+    <string name="ux_large_cholesky">Descomposición Cholesky</string>
+    <string name="ux_large_cholesky_hint">Matriz real simétrica positiva definida.</string>
+    <string name="ux_large_iterative">Solucionadores iterativos grandes</string>
+    <string name="ux_large_iterative_hint">CG, JACOBI o GAUSS_SEIDEL, dimensión, diagonal, fuera diagonal, tolerancia, máximo iteraciones. Genera sistema tridiagonal con solución conocida.</string>
+    <string name="ux_large_large_product">Matrices grandes</string>
+    <string name="ux_large_large_product_hint">DIAGONAL n a b para producto de diagonales; DENSE m k n y dos filas de datos aplanados. Límite por memoria y trabajo.</string>
+    <string name="ux_large_inverse_laplace">Laplace inversa causal</string>
+    <string name="ux_large_inverse_laplace_hint">Primera fila t; después residuo y polo complejos por fila. Suma de r/(s-p).</string>
+    <string name="ux_large_inverse_z">Transformada Z inversa causal</string>
+    <string name="ux_large_inverse_z_hint">Primera fila n; después residuo y polo complejos por fila. Suma de r*z/(z-p).</string>
+    <string name="ux_large_decimal">Trascendentales decimales</string>
+    <string name="ux_large_decimal_hint">EXP, LN, SIN, COS o SQRT, cifras 16 a 200, valor. Ángulos en radianes entre -3 y 3; ln positivo desde 0.000001.</string>
+    <string name="ux_large_box">Optimización con restricciones de caja</string>
+    <string name="ux_large_box_hint">Función real en x,y; segunda fila x0 y0 xmin xmax ymin ymax. Mínimo local.</string>
+    <string name="ux_large_stiff">EDO rígida escalar</string>
+    <string name="ux_large_stiff_hint">Expresión dy/dx en x,y; segunda fila inicio fin valor inicial pasos. Euler implícito.</string>
 </resources>

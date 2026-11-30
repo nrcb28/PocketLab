@@ -995,4 +995,24 @@
     <string name="ux_spectral_eigen_hint">Complex 2 × 2 matrix, one row per line, no internal spaces in expressions.</string>
     <string name="ux_spectral_fractions">Partial fractions: two poles</string>
     <string name="ux_spectral_fractions_hint">a b r s for (ax+b)/((x-r)(x-s)); distinct real poles. Returns residues and primitive.</string>
+    <string name="ux_large_pinv">Pseudoinverse and condition</string>
+    <string name="ux_large_pinv_hint">Real matrix, one row per line. SVD with numerical rank and 2-norm condition.</string>
+    <string name="ux_large_pca">Principal component analysis</string>
+    <string name="ux_large_pca_hint">Observations in rows, variables in columns. Centered data.</string>
+    <string name="ux_large_cholesky">Cholesky decomposition</string>
+    <string name="ux_large_cholesky_hint">Real symmetric positive-definite matrix.</string>
+    <string name="ux_large_iterative">Large iterative solvers</string>
+    <string name="ux_large_iterative_hint">CG, JACOBI or GAUSS_SEIDEL, dimension, diagonal, off diagonal, tolerance, maximum iterations. Generates a tridiagonal system with known solution.</string>
+    <string name="ux_large_large_product">Large matrices</string>
+    <string name="ux_large_large_product_hint">DIAGONAL n a b for diagonal product; DENSE m k n and two flattened data rows. Memory and work limits.</string>
+    <string name="ux_large_inverse_laplace">Causal inverse Laplace</string>
+    <string name="ux_large_inverse_laplace_hint">First row t; then complex residue and pole per row. Sum of r/(s-p).</string>
+    <string name="ux_large_inverse_z">Causal inverse Z transform</string>
+    <string name="ux_large_inverse_z_hint">First row n; then complex residue and pole per row. Sum of r*z/(z-p).</string>
+    <string name="ux_large_decimal">Decimal transcendental functions</string>
+    <string name="ux_large_decimal_hint">EXP, LN, SIN, COS or SQRT, 16 to 200 digits, value. Angles in radians from -3 to 3; ln positive from 0.000001.</string>
+    <string name="ux_large_box">Box-constrained optimization</string>
+    <string name="ux_large_box_hint">Real objective in x,y; second row x0 y0 xmin xmax ymin ymax. Local minimum.</string>
+    <string name="ux_large_stiff">Scalar stiff ODE</string>
+    <string name="ux_large_stiff_hint">Expression dy/dx in x,y; second row start end initial value steps. Backward Euler.</string>
 </resources>
