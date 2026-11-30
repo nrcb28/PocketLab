@@ -1,0 +1,9 @@
+# Native memory hardening
+
+The JNI FFT and matrix paths own all input/output scratch allocations for one call. No Java array is pinned, and no raw Java pointer survives JNI. C++ vectors release ownership on scope exit, including exception paths. FFT coefficients are also call-owned, avoiding retention on arbitrary worker threads and the stale cache metadata risk after a failed resize. This trades repeated allocation and coefficient calculation for lower persistent native memory; benchmark before reintroducing a bounded cache.
+
+FFT at N=16384: 2 input arrays + 2 half-size coefficient arrays total 393216 bytes of native double payload for C++ (not including allocator overhead, JVM arrays, stack, concurrent calls or code). Rust FFT uses the two input arrays and no coefficient heap. A 128x128 matrix product uses at most 393216 bytes for three native vectors. These are per-call payload limits, not whole-process RSS guarantees.
+
+Each C ABI parameter carries an element count. Dimensions are checked before multiplication, then counts, nullness, alignment, byte-length bounds, address overflow and mutable-range overlap before creating Rust slices. Actual allocation validity, initialization and lifetime cannot be proved from raw pointers: C++ remains responsible for them. The ABI is internal; the new bridge must be compiled and packaged with its matching Rust archive.
+
+Validation: ASan/UBSan C++ host FFT stress; C++ host harness linked to the real Rust archive, including canaries and malformed metadata; Miri strict-provenance checks of FFI tests (scalar path under Miri); Android JNI repeated size/direction, isolation and concurrent matrix tests. Miri does not test SIMD intrinsics. C++ sanitizer instrumentation does not instrument the separately built Rust archive. No physical ARM64 memory or long-duration RSS measurement has been completed. No guarantee of absence of all memory errors.

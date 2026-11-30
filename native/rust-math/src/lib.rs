@@ -33,7 +33,7 @@ fn checked_range(p:*const f64,n:usize)->Option<(usize,usize)> {
     if p.is_null() || n==0 || !p.is_aligned() { return None; }
     let bytes=n.checked_mul(std::mem::size_of::<f64>())?;
     if bytes>isize::MAX as usize { return None; }
-    let start=p as usize;
+    let start=p.addr();
     Some((start,start.checked_add(bytes)?))
 }
 fn overlaps(a:(usize,usize),b:(usize,usize))->bool { a.0<b.1 && b.0<a.1 }
@@ -64,6 +64,7 @@ mod tests{
         let misaligned=p.cast::<u8>().wrapping_add(1).cast::<f64>();
         assert_eq!(unsafe{pocketlab_rust_fft(misaligned,4,p.add(4),4,false)},1);
         assert_eq!(a,[1.,2.,3.,4.,5.,6.,7.,8.]);
+        let p=a.as_mut_ptr();
         assert_eq!(unsafe{pocketlab_rust_fft(p,4,p.add(4),4,false)},0);
         assert_eq!(a[0],10.);
         assert_eq!(a[4],26.);
@@ -101,13 +102,13 @@ pub mod linalg {
     // ARMv7 and other targets retain the scalar implementation.
     fn axpy(dst:&mut [f64], src:&[f64], v:f64) {
         assert_eq!(dst.len(),src.len());
-        #[cfg(target_arch="aarch64")]
+        #[cfg(all(target_arch="aarch64",not(miri)))]
         if std::arch::is_aarch64_feature_detected!("neon") {
             // SAFETY: NEON detected, equally sized disjoint slices, bounded pair loads.
             unsafe { neon_axpy(dst,src,v); }
             return;
         }
-        #[cfg(target_arch="x86_64")]
+        #[cfg(all(target_arch="x86_64",not(miri)))]
         if std::arch::is_x86_feature_detected!("sse2") {
             // SAFETY: SSE2 detected, equally sized disjoint slices, unaligned pair loads.
             unsafe { sse2_axpy(dst,src,v); }
@@ -115,7 +116,7 @@ pub mod linalg {
         }
         scalar_axpy(dst,src,v);
     }
-    #[cfg(target_arch="aarch64")]
+    #[cfg(all(target_arch="aarch64",not(miri)))]
     #[target_feature(enable="neon")]
     unsafe fn neon_axpy(dst:&mut [f64],src:&[f64],v:f64) {
         use std::arch::aarch64::*;
@@ -131,7 +132,7 @@ pub mod linalg {
         }
         scalar_axpy(&mut dst[pairs..],&src[pairs..],v);
     }
-    #[cfg(target_arch="x86_64")]
+    #[cfg(all(target_arch="x86_64",not(miri)))]
     #[target_feature(enable="sse2")]
     unsafe fn sse2_axpy(dst:&mut [f64],src:&[f64],v:f64) {
         use std::arch::x86_64::*;
@@ -248,6 +249,7 @@ pub mod linalg {
             assert_eq!(unsafe{pocketlab_rust_solve(p,usize::MAX,p.add(4),2,2)},1);
             assert_eq!(unsafe{pocketlab_rust_matmul(p,4,p,4,out.as_mut_ptr(),4,usize::MAX,2,2)},1);
             assert_eq!(a,[1.,2.,3.,4.,5.,6.,7.,8.]);
+            let p=a.as_mut_ptr();
             assert_eq!(unsafe{pocketlab_rust_matmul(p,4,p,4,out.as_mut_ptr(),4,2,2,2)},0);
             assert_eq!(out,[7.,10.,15.,22.]);
         }

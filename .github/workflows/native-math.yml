@@ -8,7 +8,21 @@ concurrency:
 permissions:
   contents: read
 jobs:
+  rust-memory-model:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Rust Miri
+        run: rustup toolchain install nightly --profile minimal --component miri
+      - name: Check unsafe FFI with strict provenance
+        env:
+          MIRIFLAGS: -Zmiri-strict-provenance
+        run: |
+          cargo +nightly miri setup
+          cargo +nightly miri test --manifest-path native/rust-math/Cargo.toml ffi_
   native:
+    needs: rust-memory-model
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
