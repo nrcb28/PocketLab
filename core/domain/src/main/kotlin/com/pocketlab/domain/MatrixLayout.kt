@@ -23,7 +23,7 @@ object MatrixLayout {
         val centers=DoubleArray(n){j->sorted.map{r->(r[j].left+r[j].right)/2.0}.average()}
         val tolerance=height*.75
         if(sorted.any{r->r.indices.any{j->abs((r[j].left+r[j].right)/2.0-centers[j])>tolerance}})return null
-        if(centers.zipWithNext().any{(a,b)->b-a<height*.7})return null
+        if(centers.asList().zipWithNext().any{(a,b)->b-a<height*.7})return null
         return sorted.joinToString("\n"){r->r.joinToString(" "){it.text.trim()}}
     }
 }
