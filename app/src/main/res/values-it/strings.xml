@@ -1054,4 +1054,27 @@
     <string name="ux_matrix_candidate">Possible detected matrices. Review rows and choose an operation.</string>
     <string name="ux_interpret_problem">Interpret problem with local AI</string>
     <string name="ux_interpret_review">Unverified proposal. Check the original data before using it.</string>
+    <string name="ux_practice_title">Matematica ed esercizi</string>
+    <string name="ux_practice_intro">Esercitati offline con esercizi locali e soluzioni verificabili. Inserisci un intero, un decimale esatto o una frazione.</string>
+    <string name="ux_practice_topic">Argomento</string>
+    <string name="ux_practice_arithmetic">Aritmetica</string>
+    <string name="ux_practice_fractions">Frazioni</string>
+    <string name="ux_practice_linear">Equazioni lineari</string>
+    <string name="ux_practice_quadratic">Equazioni quadratiche (radice positiva)</string>
+    <string name="ux_practice_derivative">Derivate</string>
+    <string name="ux_practice_integral">Integrali definiti</string>
+    <string name="ux_practice_matrix">Determinanti</string>
+    <string name="ux_practice_probability">Probabilità</string>
+    <string name="ux_practice_answer">La tua risposta</string>
+    <string name="ux_practice_check">Verifica</string>
+    <string name="ux_practice_hint">Suggerimento</string>
+    <string name="ux_practice_solution">Soluzione passo passo</string>
+    <string name="ux_practice_new">Nuovo esercizio</string>
+    <string name="ux_practice_correct">Corretto</string>
+    <string name="ux_practice_incorrect">Errato. Riprova.</string>
+    <string name="ux_practice_invalid">Inserisci un numero o una frazione valida.</string>
+    <string name="ux_practice_score">Corretti al primo tentativo: %1$d / %2$d</string>
+    <string name="ux_practice_reset">Azzera esercizi</string>
+    <string name="ux_practice_open_calc">Apri calcolatrice avanzata</string>
+    <string name="ux_practice_open_lab">Apri laboratorio matematico</string>
 </resources>
