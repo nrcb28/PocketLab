@@ -1046,4 +1046,8 @@
     <string name="ux_next_physics_hint">Velocidad media, fuerza de Newton o voltaje de Ohm; cantidades explícitas en unidades SI.</string>
     <string name="ux_next_contrast">Mejorar perspectiva y contraste en la próxima imagen</string>
     <string name="ux_next_blocks">Bloques detectados: selecciona un ejercicio para revisarlo.</string>
+    <string name="ux_neural_photo">Reconocimiento neuronal local (opcional)</string>
+    <string name="ux_neural_unavailable">Modelo visual no disponible o no preparado. Se conserva el OCR normal; revisa el modelo local en el asistente.</string>
+    <string name="ux_neural_review">Transcripción propuesta por IA. Puede contener errores; compárala con la foto.</string>
+    <string name="ux_neural_use">Usar transcripción editable</string>
 </resources>

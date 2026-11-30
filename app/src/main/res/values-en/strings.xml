@@ -1046,4 +1046,8 @@
     <string name="ux_next_physics_hint">Average speed, Newton force or Ohm voltage; explicit SI quantities.</string>
     <string name="ux_next_contrast">Enhance perspective and contrast on next image</string>
     <string name="ux_next_blocks">Detected blocks: select one exercise to review.</string>
+    <string name="ux_neural_photo">Local neural recognition (optional)</string>
+    <string name="ux_neural_unavailable">Visual model unavailable or not ready. Standard OCR is retained; check local model setup in the assistant.</string>
+    <string name="ux_neural_review">AI transcription candidate. It may contain errors; compare with the photo.</string>
+    <string name="ux_neural_use">Use editable transcription</string>
 </resources>
