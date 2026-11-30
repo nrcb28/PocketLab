@@ -7,6 +7,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -49,6 +50,7 @@ internal fun MathPractice.Topic.symbol()=when(this){
     val context=LocalContext.current
     val progress=remember(context){MathStudyProgress(context)}
     var section by rememberSaveable{mutableIntStateOf(0)}
+    val sectionState=rememberSaveableStateHolder()
     var expanded by rememberSaveable{mutableStateOf(false)}
     var topicIndex by rememberSaveable{mutableIntStateOf(0)}
     var levelIndex by rememberSaveable{mutableIntStateOf(0)}
@@ -59,13 +61,14 @@ internal fun MathPractice.Topic.symbol()=when(this){
     var solved by rememberSaveable{mutableStateOf(false)}
     var hint by rememberSaveable{mutableStateOf(false)}
     var solution by rememberSaveable{mutableStateOf(false)}
+    var revealed by rememberSaveable{mutableStateOf(false)}
     var total by rememberSaveable{mutableIntStateOf(0)}
     var correct by rememberSaveable{mutableIntStateOf(0)}
     val topic=MathPractice.Topic.entries[topicIndex]
     val level=MathPractice.Level.entries[levelIndex]
     val exercise=remember(topic,level,seed){MathPractice.generate(topic,level,seed)}
     fun next(){
-        seed=Random.nextLong();answer="";verdict=-1;attempted=false;solved=false;hint=false;solution=false
+        seed=Random.nextLong();answer="";verdict=-1;attempted=false;solved=false;hint=false;solution=false;revealed=false
     }
     fun count(success:Boolean){
         if(!attempted){if(total<Int.MAX_VALUE){total++;if(success)correct++};progress.record(topic,success);attempted=true}
@@ -83,7 +86,7 @@ internal fun MathPractice.Topic.symbol()=when(this){
                     FilterChip(section==1,{section=1},label={Text(stringResource(R.string.ux_practice_exam))},modifier=Modifier.weight(1f))
                 }
                 OutlinedButton(onClick={section=2},modifier=Modifier.fillMaxWidth()){SymbolLabel(LabSymbol.STATS,stringResource(R.string.ux_practice_progress))}
-                if(section==1){MathExamPanel(progress)}else if(section==2){MathProgressPanel(progress)}else{
+                if(section==1){sectionState.SaveableStateProvider("exam"){MathExamPanel(progress)}}else if(section==2){MathProgressPanel(progress)}else{
                 var topicsOpen by remember{mutableStateOf(false)}
                 Box{
                     OutlinedButton(onClick={topicsOpen=true},modifier=Modifier.fillMaxWidth()){
@@ -109,10 +112,11 @@ internal fun MathPractice.Topic.symbol()=when(this){
                 Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surfaceVariant)){
                     Text(exercise.expression,modifier=Modifier.padding(14.dp),style=MaterialTheme.typography.titleLarge)
                 }
-                exercise.graph?.let{PracticeGraph(it,solved||solution)}
-                OutlinedTextField(answer,{answer=it.take(96);verdict=-1},enabled=!solved&&!solution,
+                if(topic==MathPractice.Topic.TAYLOR)Text(stringResource(R.string.ux_practice_coefficient),style=MaterialTheme.typography.labelMedium)
+                exercise.graph?.let{PracticeGraph(it,solved||revealed)}
+                OutlinedTextField(answer,{answer=it.take(96);verdict=-1},enabled=!solved&&!revealed,
                     label={Text(stringResource(R.string.ux_practice_answer))},singleLine=true,modifier=Modifier.fillMaxWidth())
-                Button(enabled=answer.isNotBlank()&&!solved&&!solution,onClick={
+                Button(enabled=answer.isNotBlank()&&!solved&&!revealed,onClick={
                     val result=MathPractice.check(exercise,answer)
                     verdict=result.ordinal
                     if(result!=MathPractice.Verdict.INVALID)count(result==MathPractice.Verdict.CORRECT&&!hint)
@@ -129,7 +133,7 @@ internal fun MathPractice.Topic.symbol()=when(this){
                     SymbolLabel(LabSymbol.HELP,stringResource(R.string.ux_practice_hint))
                 }
                 if(hint)Text(exercise.hint)
-                OutlinedButton(onClick={solution=!solution;if(solution)count(false)},modifier=Modifier.fillMaxWidth()){
+                OutlinedButton(onClick={solution=!solution;if(solution){revealed=true;count(false)}},modifier=Modifier.fillMaxWidth()){
                     SymbolLabel(LabSymbol.DOCUMENT,stringResource(R.string.ux_practice_solution))
                 }
                 if(solution){
