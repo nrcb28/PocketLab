@@ -69,331 +69,331 @@ private data class LabOutput(val text:String,val mesh:List<List<Double?>>?=null,
     fun execute(){
         if(working||input.isBlank())return
 
-            val raw=input;val op=mode;working=true;error=false;output=null
-            job=scope.launch{
-                try{output=withContext(Dispatchers.Default){
-                    val lines=raw.lineSequence().filter{it.isNotBlank()}.toList()
-                    fun row(i:Int)=words(lines[i]).map(String::toDouble)
-                    fun tokens()=words(raw)
-                    when(op){
-                        0->{val p=SymbolicPolynomial.P.parse(raw);val steps=SymbolicPolynomial.derivativeSteps(p).joinToString("\n"){it.input+" → "+it.output};val ints=SymbolicPolynomial.integralSteps(p).joinToString("\n"){it.input+" → "+it.output};LabOutput("f(x) = "+p.text()+"\nf′(x) = "+p.derivative().text()+"\n"+steps+"\n∫ f(x) dx = "+p.integral().text()+" + C\n"+ints)}
-                        1->{val p=SymbolicPolynomial.P.parse(lines[0]);val args=words(lines[1]);require(args.size==2);val center=SymbolicPolynomial.Q.parse(args[0]);val degree=args[1].toInt();val coeff=p.taylor(center,degree);LabOutput(coeff.mapIndexed{i,c->"f^($i)(a)/$i! = $c"}.joinToString("\n")+"\nP(x) = "+SymbolicPolynomial.P.of(coeff).text("(x-($center))"))}
-                        2->{val v=row(1);require(v.size==4);val mesh=MathLaboratory.surface(AdvancedMath.Expression.parse(lines[0]),v[0],v[1],v[2],v[3]);val all=mesh.flatten().filterNotNull();require(all.isNotEmpty());LabOutput("z min = "+fmt(all.min())+"\nz max = "+fmt(all.max()),mesh)}
-                        3->{val v=row(1);require(v.size==4&&v[3]%1.0==0.0&&v[3] in 1.0..2000.0);val points=MathLaboratory.ode(AdvancedMath.Expression.parse(lines[0]),v[0],v[1],v[2],v[3].toInt());LabOutput("y("+fmt(points.last().x)+") ≈ "+fmt(points.last().y)+"\n"+points.filterIndexed{i,_->i%max(1,points.size/12)==0||i==points.lastIndex}.joinToString("\n"){fmt(it.x)+" → "+fmt(it.y)})}
-                        4->LabOutput(MathLaboratory.inverse(lines.indices.map(::row)).joinToString("\n"){it.joinToString("  ",transform=::fmt)})
-                        5->{val v=row(0);require(v.size==3);LabOutput(MathLaboratory.eigenSymmetric2(v[0],v[1],v[2]).joinToString("\n"){ "λ = "+fmt(it.value)+" · v = ("+it.vector.joinToString(", ",transform=::fmt)+")"})}
-                        6->{val h=words(lines[0]);require(h.size==3&&h[2] in listOf("0","1"));val dir=h[2]=="1";val edges=lines.drop(1).map{line->val s=words(line);require(s.size==3);WeightedGraphs.Edge(s[0],s[1],s[2].toDouble())}
-                            val result=when(h[0].uppercase(Locale.ROOT)){
-                                "BFS","DFS"->GraphAlgorithms.traversal(edges,h[1],dir,h[0].uppercase(Locale.ROOT)=="DFS").joinToString(" → ")
-                                "PRIM","KRUSKAL"->{require(!dir);val forest=if(h[0].uppercase(Locale.ROOT)=="PRIM")GraphAlgorithms.prim(edges)else GraphAlgorithms.kruskal(edges);forest.edges.joinToString("\n"){it.from+" – "+it.to+": "+fmt(it.weight)}+"\nΣ = "+fmt(forest.weight)+"\n"+components+": "+forest.components}
-                                "FLOYD"->{val r=GraphAlgorithms.floyd(edges,dir);r.nodes.joinToString("  ")+"\n"+r.values.mapIndexed{i,v->r.nodes[i]+": "+v.joinToString("  "){it?.let(::fmt)?:"∞"}}.joinToString("\n")}
-                                else->error("algorithm")
-                            };LabOutput(result)}
-                        7->LabOutput(MathLaboratory.dft(tokens().map(String::toDouble)).joinToString("\n"){"k="+it.k+" · Re="+fmt(it.re)+" · Im="+fmt(it.im)+" · |F|="+fmt(it.magnitude)})
-                        8->{val v=row(1);require(v.size==2);val r=MathLaboratory.laplace(AdvancedMath.Expression.parse(lines[0]),v[0],v[1]);LabOutput("L_T ≈ "+fmt(r.value)+"\n"+estimate+": "+fmt(r.difference))}
-                        9->{val v=row(0);require(v.size==3);val constraints=lines.drop(1).map{val s=words(it).map(String::toDouble);require(s.size==3);MathLaboratory.Constraint(s[0],s[1],s[2])};val p=MathLaboratory.linearMax(v[0],v[1],v[2],constraints);LabOutput(if(p==null)noSolution else "x = "+fmt(p.x)+"\ny = "+fmt(p.y)+"\nmax = "+fmt(v[0]*p.x+v[1]*p.y))}
-                        10->{val v=tokens();require(v.size==2);LabOutput(MathLaboratory.truth(v[0].toInt(),v[1].toInt()).joinToString("\n"){it.first+" → "+if(it.second)"1" else "0"})}
-                        11->{val v=tokens();require(v.size==3);LabOutput(MathLaboratory.base(v[0],v[1].toInt(),v[2].toInt()))}
-                        12->{val v=tokens();require(v.size==2);val r=MathLaboratory.monteCarloPi(v[0].toInt(),v[1].toInt());LabOutput("π ≈ "+fmt(r.estimate)+"\nSE = "+fmt(r.standardError)+"\nn = "+r.n)}
-                        13->{require(lines.size==2&&lines[0].uppercase(Locale.ROOT) in listOf("D","I"));val integrate=lines[0].uppercase(Locale.ROOT)=="I";val r=if(integrate)AdvancedMath.symbolicIntegral(lines[1])else AdvancedMath.symbolicDerivative(lines[1]);LabOutput(r.expression+(if(integrate)" + C" else "")+"\n\n"+r.steps.joinToString("\n"))}
-                        14->{val r=BooleanLogic.table(raw);LabOutput(r.variables.joinToString(" ")+" → F\n"+r.rows.joinToString("\n"){it.first.toList().joinToString(" ")+" → "+if(it.second)"1" else "0"})}
-                        15->{require(lines.size==2);val v=words(lines[1]);require(v.size==2);val center=SymbolicPolynomial.Q.parse(v[0]);val coeff=AdvancedMath.exactTaylor(lines[0],center,v[1].toInt());LabOutput(coeff.mapIndexed{i,c->"f^($i)(a)/$i! = $c"}.joinToString("\n")+"\nP(x) = "+SymbolicPolynomial.P.of(coeff).text("(x-($center))"))}
-                        16->{require(lines.size==2);val v=row(1);require(v.size==3);val r=PrecisionMath.integrate(AdvancedMath.Expression.parse(lines[0]),v[0],v[1],v[2]);LabOutput((if(r.converged)converged else notConverged)+"\nI ≈ "+fmt(r.value)+"\n"+estimate+": "+fmt(r.estimatedError)+"\n"+evaluations+": "+r.evaluations)}
-                        17->{require(lines.size==2);val v=row(1);require(v.size==3&&v[2]%1.0==0.0&&v[2] in 16.0..4096.0);val r=PrecisionMath.roots(AdvancedMath.Expression.parse(lines[0]),v[0],v[1],v[2].toInt());LabOutput(if(r.isEmpty())noRoots else r.joinToString("\n"){"x ≈ "+fmt(it.x)+" · |f(x)| = "+fmt(it.residual)})}
-                        18->{val r=PrecisionMath.eigenSymmetric(lines.indices.map(::row));LabOutput((if(r.converged)converged else notConverged)+"\n"+r.values.joinToString("\n"){ "λ = "+fmt(it.value)+" · v = ("+it.vector.joinToString(", ",transform=::fmt)+")"}+"\n"+ "residual = "+fmt(r.residual)+" · n = "+r.rotations)}
-                        19->{val v=tokens();require(v.size==3);LabOutput(ExactArithmetic.calculate(ExactArithmetic.integer(v[1]),ExactArithmetic.integer(v[2]),v[0].uppercase(Locale.ROOT)).toString())}
-                        20->{val v=tokens();require(v.size==4);LabOutput(ExactArithmetic.decimal(v[2],v[3],v[0],v[1].toInt()))}
-                        21->{val v=tokens();val r=when(v[0].uppercase(Locale.ROOT)){"C"->{require(v.size==3);ExactArithmetic.choose(v[1].toInt(),v[2].toInt())};"MODPOW"->{require(v.size==4);ExactArithmetic.modularPower(ExactArithmetic.integer(v[1]),ExactArithmetic.integer(v[2]),ExactArithmetic.integer(v[3]))};else->error("operation")};LabOutput(r.toString())}
-                        22->{require(lines.size==3);val a=SymbolicPolynomial.P.parse(lines[1]);val b=SymbolicPolynomial.P.parse(lines[2]);LabOutput(when(lines[0].trim()){ "+"->(a+b).text();"-"->(a-b).text();"*"->(a*b).text();"/"->{val r=a.divide(b);quotient+": "+r.quotient.text()+"\n"+remainder+": "+r.remainder.text()};else->error("operation")})}
-                        23->{val r=DenseMath.lu(lines.indices.map(::row));val show:(List<List<Double>>)->String={matrix->matrix.joinToString("\n"){row->row.joinToString("  ",transform=::fmt)}};LabOutput("P: "+r.permutation.joinToString(" "){(it+1).toString()}+"\nL:\n"+show(r.lower)+"\nU:\n"+show(r.upper)+"\ndet = "+fmt(r.determinant))}
-                        24->{val a=lines.indices.map(::row);require(a.all{it.size>=2});val r=DenseMath.leastSquares(a.map{it.dropLast(1)},a.map{it.last()});LabOutput(r.coefficients.mapIndexed{i,v->"x"+(i+1)+" = "+fmt(v)}.joinToString("\n")+"\nRMS = "+fmt(r.residualRms))}
-                        25->{val r=SingularValues.decompose(lines.indices.map(::row));LabOutput((if(r.converged)converged else notConverged)+"\n"+r.components.joinToString("\n"){"σ = "+fmt(it.sigma)+"\nu = "+(it.left?.joinToString(" ",transform=::fmt)?:"—")+"\nv = "+it.right.joinToString(" ",transform=::fmt)}+"\nresidual = "+fmt(r.relativeResidual))}
-                        26->{require(lines.size>=3);val degree=lines[0].trim().toInt();val points=lines.drop(1).map{val v=words(it).map(String::toDouble);require(v.size==2);v[0] to v[1]};val r=DenseMath.polynomialFit(points,degree);LabOutput("z = (x - "+fmt(r.center)+") / "+fmt(r.scale)+"\n"+r.coefficients.mapIndexed{i,v->"c"+i+" = "+fmt(v)}.joinToString("\n")+"\nRMS = "+fmt(r.residualRms))}
-                        27->{
-                            require(lines.size>=3)
-                            val options=words(lines[0].uppercase(Locale.ROOT))
-                            require(options.size in 1..2&&options[0] in listOf("FFT","IFFT"))
-                            val requested=options.getOrElse(1){"AUTO"};require(requested in listOf("AUTO","KOTLIN","CPP","RUST"))
-                            val a=lines.drop(1).map{words(it).map(String::toDouble).also{v->require(v.size in 1..2)}}
-                            val re=DoubleArray(a.size){a[it][0]};val im=DoubleArray(a.size){a[it].getOrElse(1){0.0}};val inv=options[0]=="IFFT"
-                            val selected=when(requested){
-                                "RUST"->NativeFft.exactBackend(re,im,inv,true)?.let{it to rustBackend}
-                                "CPP"->NativeFft.exactBackend(re,im,inv,false)?.let{it to nativeBackend}
-                                "AUTO"->{val r=AutomaticMathBackend.fft(re,im,inv,MathDeviceCapabilities.snapshot(context));r.values to when(r.backend){MathExecutionPolicy.Backend.KOTLIN->managedBackend;MathExecutionPolicy.Backend.CPP->nativeBackend;MathExecutionPolicy.Backend.RUST->rustBackend}}
-                                else->null
-                            }
-                            val (r,backend)=selected?: (FastSignalMath.transform(re,im,inv) to managedBackend)
-                            LabOutput(backend+"\n"+(0 until minOf(r.re.size,512)).joinToString("\n"){i->"k="+i+" · Re="+fmt(r.re[i])+" · Im="+fmt(r.im[i])}+(if(r.re.size>512)"\n"+outputTruncated else ""))
+        val raw=input;val op=mode;working=true;error=false;output=null
+        job=scope.launch{
+            try{output=withContext(Dispatchers.Default){
+                val lines=raw.lineSequence().filter{it.isNotBlank()}.toList()
+                fun row(i:Int)=words(lines[i]).map(String::toDouble)
+                fun tokens()=words(raw)
+                when(op){
+                    0->{val p=SymbolicPolynomial.P.parse(raw);val steps=SymbolicPolynomial.derivativeSteps(p).joinToString("\n"){it.input+" → "+it.output};val ints=SymbolicPolynomial.integralSteps(p).joinToString("\n"){it.input+" → "+it.output};LabOutput("f(x) = "+p.text()+"\nf′(x) = "+p.derivative().text()+"\n"+steps+"\n∫ f(x) dx = "+p.integral().text()+" + C\n"+ints)}
+                    1->{val p=SymbolicPolynomial.P.parse(lines[0]);val args=words(lines[1]);require(args.size==2);val center=SymbolicPolynomial.Q.parse(args[0]);val degree=args[1].toInt();val coeff=p.taylor(center,degree);LabOutput(coeff.mapIndexed{i,c->"f^($i)(a)/$i! = $c"}.joinToString("\n")+"\nP(x) = "+SymbolicPolynomial.P.of(coeff).text("(x-($center))"))}
+                    2->{val v=row(1);require(v.size==4);val mesh=MathLaboratory.surface(AdvancedMath.Expression.parse(lines[0]),v[0],v[1],v[2],v[3]);val all=mesh.flatten().filterNotNull();require(all.isNotEmpty());LabOutput("z min = "+fmt(all.min())+"\nz max = "+fmt(all.max()),mesh)}
+                    3->{val v=row(1);require(v.size==4&&v[3]%1.0==0.0&&v[3] in 1.0..2000.0);val points=MathLaboratory.ode(AdvancedMath.Expression.parse(lines[0]),v[0],v[1],v[2],v[3].toInt());LabOutput("y("+fmt(points.last().x)+") ≈ "+fmt(points.last().y)+"\n"+points.filterIndexed{i,_->i%max(1,points.size/12)==0||i==points.lastIndex}.joinToString("\n"){fmt(it.x)+" → "+fmt(it.y)})}
+                    4->LabOutput(MathLaboratory.inverse(lines.indices.map(::row)).joinToString("\n"){it.joinToString("  ",transform=::fmt)})
+                    5->{val v=row(0);require(v.size==3);LabOutput(MathLaboratory.eigenSymmetric2(v[0],v[1],v[2]).joinToString("\n"){ "λ = "+fmt(it.value)+" · v = ("+it.vector.joinToString(", ",transform=::fmt)+")"})}
+                    6->{val h=words(lines[0]);require(h.size==3&&h[2] in listOf("0","1"));val dir=h[2]=="1";val edges=lines.drop(1).map{line->val s=words(line);require(s.size==3);WeightedGraphs.Edge(s[0],s[1],s[2].toDouble())}
+                        val result=when(h[0].uppercase(Locale.ROOT)){
+                            "BFS","DFS"->GraphAlgorithms.traversal(edges,h[1],dir,h[0].uppercase(Locale.ROOT)=="DFS").joinToString(" → ")
+                            "PRIM","KRUSKAL"->{require(!dir);val forest=if(h[0].uppercase(Locale.ROOT)=="PRIM")GraphAlgorithms.prim(edges)else GraphAlgorithms.kruskal(edges);forest.edges.joinToString("\n"){it.from+" – "+it.to+": "+fmt(it.weight)}+"\nΣ = "+fmt(forest.weight)+"\n"+components+": "+forest.components}
+                            "FLOYD"->{val r=GraphAlgorithms.floyd(edges,dir);r.nodes.joinToString("  ")+"\n"+r.values.mapIndexed{i,v->r.nodes[i]+": "+v.joinToString("  "){it?.let(::fmt)?:"∞"}}.joinToString("\n")}
+                            else->error("algorithm")
+                        };LabOutput(result)}
+                    7->LabOutput(MathLaboratory.dft(tokens().map(String::toDouble)).joinToString("\n"){"k="+it.k+" · Re="+fmt(it.re)+" · Im="+fmt(it.im)+" · |F|="+fmt(it.magnitude)})
+                    8->{val v=row(1);require(v.size==2);val r=MathLaboratory.laplace(AdvancedMath.Expression.parse(lines[0]),v[0],v[1]);LabOutput("L_T ≈ "+fmt(r.value)+"\n"+estimate+": "+fmt(r.difference))}
+                    9->{val v=row(0);require(v.size==3);val constraints=lines.drop(1).map{val s=words(it).map(String::toDouble);require(s.size==3);MathLaboratory.Constraint(s[0],s[1],s[2])};val p=MathLaboratory.linearMax(v[0],v[1],v[2],constraints);LabOutput(if(p==null)noSolution else "x = "+fmt(p.x)+"\ny = "+fmt(p.y)+"\nmax = "+fmt(v[0]*p.x+v[1]*p.y))}
+                    10->{val v=tokens();require(v.size==2);LabOutput(MathLaboratory.truth(v[0].toInt(),v[1].toInt()).joinToString("\n"){it.first+" → "+if(it.second)"1" else "0"})}
+                    11->{val v=tokens();require(v.size==3);LabOutput(MathLaboratory.base(v[0],v[1].toInt(),v[2].toInt()))}
+                    12->{val v=tokens();require(v.size==2);val r=MathLaboratory.monteCarloPi(v[0].toInt(),v[1].toInt());LabOutput("π ≈ "+fmt(r.estimate)+"\nSE = "+fmt(r.standardError)+"\nn = "+r.n)}
+                    13->{require(lines.size==2&&lines[0].uppercase(Locale.ROOT) in listOf("D","I"));val integrate=lines[0].uppercase(Locale.ROOT)=="I";val r=if(integrate)AdvancedMath.symbolicIntegral(lines[1])else AdvancedMath.symbolicDerivative(lines[1]);LabOutput(r.expression+(if(integrate)" + C" else "")+"\n\n"+r.steps.joinToString("\n"))}
+                    14->{val r=BooleanLogic.table(raw);LabOutput(r.variables.joinToString(" ")+" → F\n"+r.rows.joinToString("\n"){it.first.toList().joinToString(" ")+" → "+if(it.second)"1" else "0"})}
+                    15->{require(lines.size==2);val v=words(lines[1]);require(v.size==2);val center=SymbolicPolynomial.Q.parse(v[0]);val coeff=AdvancedMath.exactTaylor(lines[0],center,v[1].toInt());LabOutput(coeff.mapIndexed{i,c->"f^($i)(a)/$i! = $c"}.joinToString("\n")+"\nP(x) = "+SymbolicPolynomial.P.of(coeff).text("(x-($center))"))}
+                    16->{require(lines.size==2);val v=row(1);require(v.size==3);val r=PrecisionMath.integrate(AdvancedMath.Expression.parse(lines[0]),v[0],v[1],v[2]);LabOutput((if(r.converged)converged else notConverged)+"\nI ≈ "+fmt(r.value)+"\n"+estimate+": "+fmt(r.estimatedError)+"\n"+evaluations+": "+r.evaluations)}
+                    17->{require(lines.size==2);val v=row(1);require(v.size==3&&v[2]%1.0==0.0&&v[2] in 16.0..4096.0);val r=PrecisionMath.roots(AdvancedMath.Expression.parse(lines[0]),v[0],v[1],v[2].toInt());LabOutput(if(r.isEmpty())noRoots else r.joinToString("\n"){"x ≈ "+fmt(it.x)+" · |f(x)| = "+fmt(it.residual)})}
+                    18->{val r=PrecisionMath.eigenSymmetric(lines.indices.map(::row));LabOutput((if(r.converged)converged else notConverged)+"\n"+r.values.joinToString("\n"){ "λ = "+fmt(it.value)+" · v = ("+it.vector.joinToString(", ",transform=::fmt)+")"}+"\n"+ "residual = "+fmt(r.residual)+" · n = "+r.rotations)}
+                    19->{val v=tokens();require(v.size==3);LabOutput(ExactArithmetic.calculate(ExactArithmetic.integer(v[1]),ExactArithmetic.integer(v[2]),v[0].uppercase(Locale.ROOT)).toString())}
+                    20->{val v=tokens();require(v.size==4);LabOutput(ExactArithmetic.decimal(v[2],v[3],v[0],v[1].toInt()))}
+                    21->{val v=tokens();val r=when(v[0].uppercase(Locale.ROOT)){"C"->{require(v.size==3);ExactArithmetic.choose(v[1].toInt(),v[2].toInt())};"MODPOW"->{require(v.size==4);ExactArithmetic.modularPower(ExactArithmetic.integer(v[1]),ExactArithmetic.integer(v[2]),ExactArithmetic.integer(v[3]))};else->error("operation")};LabOutput(r.toString())}
+                    22->{require(lines.size==3);val a=SymbolicPolynomial.P.parse(lines[1]);val b=SymbolicPolynomial.P.parse(lines[2]);LabOutput(when(lines[0].trim()){ "+"->(a+b).text();"-"->(a-b).text();"*"->(a*b).text();"/"->{val r=a.divide(b);quotient+": "+r.quotient.text()+"\n"+remainder+": "+r.remainder.text()};else->error("operation")})}
+                    23->{val r=DenseMath.lu(lines.indices.map(::row));val show:(List<List<Double>>)->String={matrix->matrix.joinToString("\n"){row->row.joinToString("  ",transform=::fmt)}};LabOutput("P: "+r.permutation.joinToString(" "){(it+1).toString()}+"\nL:\n"+show(r.lower)+"\nU:\n"+show(r.upper)+"\ndet = "+fmt(r.determinant))}
+                    24->{val a=lines.indices.map(::row);require(a.all{it.size>=2});val r=DenseMath.leastSquares(a.map{it.dropLast(1)},a.map{it.last()});LabOutput(r.coefficients.mapIndexed{i,v->"x"+(i+1)+" = "+fmt(v)}.joinToString("\n")+"\nRMS = "+fmt(r.residualRms))}
+                    25->{val r=SingularValues.decompose(lines.indices.map(::row));LabOutput((if(r.converged)converged else notConverged)+"\n"+r.components.joinToString("\n"){"σ = "+fmt(it.sigma)+"\nu = "+(it.left?.joinToString(" ",transform=::fmt)?:"—")+"\nv = "+it.right.joinToString(" ",transform=::fmt)}+"\nresidual = "+fmt(r.relativeResidual))}
+                    26->{require(lines.size>=3);val degree=lines[0].trim().toInt();val points=lines.drop(1).map{val v=words(it).map(String::toDouble);require(v.size==2);v[0] to v[1]};val r=DenseMath.polynomialFit(points,degree);LabOutput("z = (x - "+fmt(r.center)+") / "+fmt(r.scale)+"\n"+r.coefficients.mapIndexed{i,v->"c"+i+" = "+fmt(v)}.joinToString("\n")+"\nRMS = "+fmt(r.residualRms))}
+                    27->{
+                        require(lines.size>=3)
+                        val options=words(lines[0].uppercase(Locale.ROOT))
+                        require(options.size in 1..2&&options[0] in listOf("FFT","IFFT"))
+                        val requested=options.getOrElse(1){"AUTO"};require(requested in listOf("AUTO","KOTLIN","CPP","RUST"))
+                        val a=lines.drop(1).map{words(it).map(String::toDouble).also{v->require(v.size in 1..2)}}
+                        val re=DoubleArray(a.size){a[it][0]};val im=DoubleArray(a.size){a[it].getOrElse(1){0.0}};val inv=options[0]=="IFFT"
+                        val selected=when(requested){
+                            "RUST"->NativeFft.exactBackend(re,im,inv,true)?.let{it to rustBackend}
+                            "CPP"->NativeFft.exactBackend(re,im,inv,false)?.let{it to nativeBackend}
+                            "AUTO"->{val r=AutomaticMathBackend.fft(re,im,inv,MathDeviceCapabilities.snapshot(context));r.values to when(r.backend){MathExecutionPolicy.Backend.KOTLIN->managedBackend;MathExecutionPolicy.Backend.CPP->nativeBackend;MathExecutionPolicy.Backend.RUST->rustBackend}}
+                            else->null
                         }
-                        28->{require(lines.size==2);val r=FastSignalMath.convolution(row(0).toDoubleArray(),row(1).toDoubleArray());LabOutput("n = "+r.size+"\n"+r.take(512).joinToString(" ",transform=::fmt)+(if(r.size>512)"\n"+outputTruncated else ""))}
-                        29->{require(lines.size==2);val v=row(1);require(v.size==2);val r=CalculusKernels.gradient(AdvancedMath.Expression.parse(lines[0]),v[0],v[1]);LabOutput("∂f/∂x ≈ "+fmt(r.dx)+"\n∂f/∂y ≈ "+fmt(r.dy))}
-                        30->{require(lines.size==2);val v=row(1);require(v.size==1);val r=CalculusKernels.finiteLimit(AdvancedMath.Expression.parse(lines[0]),v[0]);LabOutput((if(r.converged)converged else notConverged)+"\nL− ≈ "+(r.left?.let(::fmt)?:"—")+"\nL+ ≈ "+(r.right?.let(::fmt)?:"—")+"\nL ≈ "+(r.estimate?.let(::fmt)?:"—"))}
-                        31->{require(lines.size==2);val v=row(1);require(v.size==2);val r=CalculusKernels.newton(AdvancedMath.Expression.parse(lines[0]),v[0],v[1]);LabOutput((if(r.converged)converged else notConverged)+"\nx ≈ "+fmt(r.x)+"\n|f(x)| = "+fmt(r.residual)+"\nn = "+r.iterations)}
-                        32->{require(lines.size==3);val v=row(2);require(v.size==3);val r=CalculusKernels.nonlinear(AdvancedMath.Expression.parse(lines[0]),AdvancedMath.Expression.parse(lines[1]),v[0],v[1],v[2]);LabOutput((if(r.converged)converged else notConverged)+"\nx ≈ "+fmt(r.x)+"\ny ≈ "+fmt(r.y)+"\nresidual = "+fmt(r.residual)+"\nn = "+r.iterations)}
-                        33->{require(lines.size==2);val v=row(1);require(v.size==3);val r=CalculusKernels.minimize(AdvancedMath.Expression.parse(lines[0]),v[0],v[1],v[2]);LabOutput((if(r.stationary)stationary else notConverged)+"\nx ≈ "+fmt(r.x)+"\ny ≈ "+fmt(r.y)+"\nf(x,y) ≈ "+fmt(r.value)+"\n||∇f|| ≈ "+fmt(r.gradientNorm)+"\nn = "+r.iterations)}
-                        34->{val r=RationalFactors.factor(SymbolicPolynomial.P.parse(raw));LabOutput(r.roots.joinToString("\n"){"x = "+it}+"\nR(x) = "+r.remaining.text()+"\n"+(if(r.complete)converged else partialFactor))}
-                        35->{require(lines.size==2);val r=RationalFactors.simplify(SymbolicPolynomial.P.parse(lines[0]),SymbolicPolynomial.P.parse(lines[1]));LabOutput("("+r.first.text()+") / ("+r.second.text()+")\n"+domainWarning)}
-                        36->{require(lines.size>=2);val r=Simplex.maximize(row(0),lines.indices.drop(1).map(::row));LabOutput(statuses[r.status.ordinal]+"\n"+r.x.mapIndexed{i,v->"x"+(i+1)+" = "+fmt(v)}.joinToString("\n")+"\nz = "+fmt(r.objective)+"\nn = "+r.iterations)}
-                        37->{val v=tokens();val p=when(v[0].uppercase(Locale.ROOT)){"NORMAL"->{require(v.size==2);StatisticalMath.normalCdf(v[1].toDouble())};"BINOM"->{require(v.size==4);StatisticalMath.binomialPmf(v[1].toInt(),v[2].toInt(),v[3].toDouble())};"POISSON"->{require(v.size==3);StatisticalMath.poissonPmf(v[1].toDouble(),v[2].toInt())};else->error("operation")};LabOutput("P ≈ "+fmt(p))}
-                        38->{val v=tokens();val r=when(v[0].uppercase(Locale.ROOT)){"Z"->{require(v.size==5);StatisticalMath.zTest(v[1].toDouble(),v[2].toDouble(),v[3].toDouble(),v[4].toInt())};"SIGN"->{require(v.size==3);StatisticalMath.signTest(v[1].toInt(),v[2].toInt())};else->error("operation")};LabOutput("T = "+fmt(r.statistic)+"\np ≈ "+fmt(r.pValue))}
-                        39,40->{val polar=op==40;require(lines.size==(if(polar)2 else 3));val bounds=row(lines.lastIndex);require(bounds.size==2&&bounds.all{it.isFinite()&&abs(it)<=1e4}&&bounds[0]<bounds[1]);val f=AdvancedMath.Expression.parse(lines[0]);val g=if(polar)null else AdvancedMath.Expression.parse(lines[1]);val curve=List(801){i->val t=bounds[0]+(bounds[1]-bounds[0])*i/800;runCatching{val x=f.real(t);val y=if(polar)x*sin(t)else requireNotNull(g).real(t);val px=if(polar)x*cos(t)else x;require(abs(px)<=1e8&&abs(y)<=1e8);px to y}.getOrNull()};require(curve.count{it!=null}>=2);LabOutput("n = "+curve.count{it!=null},curve=curve)}
-                        41->{val v=tokens();require(v.size==3);val requested=v[2].toInt();require(requested in 1..4);val policy=MathExecutionPolicy.choose(100000,MathDeviceCapabilities.snapshot(context));val r=MathBenchmark.measure(v[0].toInt(),v[1].toInt(),minOf(requested,policy.workers));LabOutput("N = "+r.n+" · n = "+r.repeats+"\n"+r.rows.joinToString("\n"){row->row.backend.name+": "+(row.medianMs?.let{fmt(it)+" ms · "+(if(row.passed)benchPass else benchFail)+" · ε="+(row.relativeError?.let(::fmt)?:"—")}?:benchUnavailable)}+"\n"+benchBatch+": "+r.batchCount+" / "+r.workers+" · "+fmt(r.batchMs)+" ms")}
-                        42->{require(lines.size>=2);val r=TwoPhaseSimplex.maximize(row(0),lines.indices.drop(1).map(::row));LabOutput(lp2Statuses[r.status.ordinal]+"\n"+r.x.mapIndexed{i,v->"x"+(i+1)+" = "+fmt(v)}.joinToString("\n")+(r.objective?.let{"\nz = "+fmt(it)}?:"")+(r.maxViolation?.let{"\nresidual = "+fmt(it)}?:"")+"\nn = "+r.iterations)}
-                        43->{val v=tokens();require(v.size==3);val p=when(v[0].uppercase(Locale.ROOT)){"T"->StatisticalInference.studentTwoSided(v[1].toDouble(),v[2].toDouble());"CHI"->StatisticalInference.chiSquareTail(v[1].toDouble(),v[2].toInt());else->error("distribution")};LabOutput("p ≈ "+fmt(p))}
-                        44->{val v=words(lines[0]);val r=when(v[0].uppercase(Locale.ROOT)){"T"->{require(v.size==2&&lines.size==2);StatisticalInference.oneSample(row(1),v[1].toDouble())};"WELCH"->{require(v.size==1&&lines.size==3);StatisticalInference.welch(row(1),row(2))};"CHI"->{require(v.size==1&&lines.size==3);StatisticalInference.chiGoodness(row(1),row(2))};else->error("test")};LabOutput("T = "+fmt(r.statistic)+"\ndf = "+fmt(r.df)+"\np ≈ "+fmt(r.pValue))}
-
-                        45->{
-                            val op=lines[0].trim().uppercase(Locale.ROOT)
-                            val a=row(1);require(a.size==2)
-                            val x=if(op=="MEASURE")null else RealInterval(a[0],a[1])
-                            val r=when(op){
-                                "MEASURE"->{require(lines.size==2);RealInterval.measurement(a[0],a[1])}
-                                "SQRT"->{require(lines.size==2);requireNotNull(x).sqrt()}
-                                "SQUARE"->{require(lines.size==2);requireNotNull(x).square()}
-                                else->{require(lines.size==3);val b=row(2);require(b.size==2);val u=requireNotNull(x);val v=RealInterval(b[0],b[1]);when(op){"+"->u+v;"-"->u-v;"*"->u*v;"/"->u/v;else->error("operation")}}
-                            }
-                            // Do not round enclosing endpoints inward for display.
-                            LabOutput("["+r.lo.toString()+", "+r.hi.toString()+"]")
-                        }
-                        46->{val r=MultivariateStatistics.anova(lines.indices.map(::row));LabOutput("SSB = "+fmt(r.between)+"\nSSW = "+fmt(r.within)+"\ndf = "+r.dfBetween+", "+r.dfWithin+"\nF = "+fmt(r.f)+"\np ≈ "+fmt(r.p))}
-                        47->{val a=lines.indices.map(::row);require(a.all{it.size>=2});val r=MultivariateStatistics.regress(a.map{it.dropLast(1)},a.map{it.last()});LabOutput("β0 = "+fmt(r.intercept)+"\n"+r.slopes.mapIndexed{i,v->"β"+(i+1)+" = "+fmt(v)}.joinToString("\n")+"\nRMS = "+fmt(r.residualRms)+"\nR² = "+(r.rSquared?.let(::fmt)?:"—")+"\nR²adj = "+(r.adjustedRSquared?.let(::fmt)?:"—")+"\nF = "+(r.f?.let(::fmt)?:"—")+"\np ≈ "+(r.p?.let(::fmt)?:"—"))}
-                        48->{require(lines.size==2);val v=row(1);require(v.size==2);val r=AdvancedMath.automaticGradient(lines[0],v[0],v[1]);LabOutput("f = "+fmt(r.value)+"\n∂f/∂x = "+fmt(r.dx)+"\n∂f/∂y = "+fmt(r.dy))}
-                        49->{require(lines.size==2);val v=row(1);require(v.size==5);val f=AdvancedMath.Expression.parse(lines[0]);val r=AdaptiveOde.solve({x,y->f.real(x,y)},v[0],v[1],v[2],v[3],v[4]);val last=r.points.last();LabOutput(r.status.name+"\ny("+fmt(last.x)+") ≈ "+fmt(last.y)+"\nN+ = "+r.accepted+" · N− = "+r.rejected+"\nε ≈ "+fmt(r.maxLocalError),curve=r.points.map{it.x to it.y})}
-                        50->{require(raw.trim().equals("DEVICE",true));val d=MathDeviceCapabilities.snapshot(context);val v=MathDeviceCapabilities.vulkan(context);val p=MathExecutionPolicy.choose(100000,d);LabOutput("Vulkan version (raw) = "+(v.version?: "—")+"\nVulkan level = "+(v.level?:"—")+"\nGPU compute = OFF\nCPU = "+d.cores+"\nThermal = "+(d.thermal?:"—")+"\nBattery saver = "+d.batterySaver+"\n"+p.candidates.joinToString(" → ")+"\nWorker budget = "+p.workers+NativeMemoryMonitor.snapshot(context).let{m->"\nNative heap bytes = "+m.nativeHeapBytes+"\nManaged used bytes = "+m.managedUsedBytes+"\nPSS KiB = "+m.pssKiB+"\nNative scratch (active, peak, limit, admitted, rejected) = "+(m.budget?.joinToString(", ")?: "—")+"\nPool (idle bytes, allocations, reuses) = "+(NativeMemoryMonitor.poolStats()?.joinToString(", ")?: "—")})}
-                        51->{require(lines.size==3);val dims=words(lines[0]).map(String::toInt);require(dims.size==3);val (m,k,n)=dims;val r=AutomaticMathBackend.multiply(row(1).toDoubleArray(),row(2).toDoubleArray(),m,k,n,MathDeviceCapabilities.snapshot(context));LabOutput(r.backend.name+"\n"+(0 until minOf(m,16)).joinToString("\n"){i->(0 until minOf(n,16)).joinToString("  "){j->fmt(r.values[i*n+j])}}+(if(m>16||n>16)"\n"+outputTruncated else ""))}
-                        52->{require(lines.size==2);val v=row(1);require(v.size==4);val bounds=FieldPlots.Bounds(v[0],v[1],v[2],v[3]);val segments=FieldPlots.contour(AdvancedMath.Expression.parse(lines[0]),bounds);LabOutput("N ≈ "+segments.size,curve=segments.flatMap{listOf(it.a.x to it.a.y,it.b.x to it.b.y,null)})}
-                        53->{require(lines.size==3);val v=row(2);require(v.size==4);val bounds=FieldPlots.Bounds(v[0],v[1],v[2],v[3]);val arrows=FieldPlots.vectors(AdvancedMath.Expression.parse(lines[0]),AdvancedMath.Expression.parse(lines[1]),bounds);LabOutput("N = "+arrows.size,arrows=arrows,fieldBounds=bounds)}
-                        54->{
-                            val v=words(lines[0]);fun integer(s:String)=ExactArithmetic.integer(s)
-                            val result=when(v[0].uppercase(Locale.ROOT)){
-                                "PRIME"->{require(v.size==2&&lines.size==1);AdvancedNumberTheory.isPrime(v[1].toLong()).toString()}
-                                "FACTOR"->{require(v.size==2&&lines.size==1);val r=AdvancedNumberTheory.factor(v[1].toLong());r.primes.joinToString(" × ")+"\nR = "+r.remainder+"\n"+(if(r.complete)converged else partialFactor)}
-                                "BEZOUT"->{require(v.size==3&&lines.size==1);val r=AdvancedNumberTheory.bezout(integer(v[1]),integer(v[2]));"gcd = "+r.gcd+"\nx = "+r.x+"\ny = "+r.y}
-                                "INV"->{require(v.size==3&&lines.size==1);AdvancedNumberTheory.inverse(integer(v[1]),integer(v[2])).toString()}
-                                "CRT"->{require(v.size==1);val r=AdvancedNumberTheory.crt(lines.drop(1).map{val p=words(it);require(p.size==2);AdvancedNumberTheory.Congruence(integer(p[0]),integer(p[1]))});"x ≡ "+r.residue+" (mod "+r.modulus+")"}
-                                else->error("operation")
-                            };LabOutput(result)
-                        }
-
-                        55->{
-                            val task=currentCoroutineContext()
-                            val c=lines.map{AdvancedMath.Expression.parse(it).complex()}
-                            val r=ComplexAlgebra.roots(c){task.ensureActive()}
-                            LabOutput((if(r.converged)converged else notConverged)+"\nN = "+r.iterations+"\nε ≈ "+fmt(r.maxResidual)+"\n"+r.values.mapIndexed{i,z->"z"+(i+1)+" = "+formatExtendedComplex(z)}.joinToString("\n"),roots=r.values)
-                        }
-                        56->{
-                            val rows=lines.map{words(it).map{v->AdvancedMath.Expression.parse(v).complex()}}
-                            require(rows.isNotEmpty()&&rows.all{it.size==rows.size+1})
-                            val r=ComplexAlgebra.solve(rows.map{it.dropLast(1)},rows.map{it.last()})
-                            LabOutput(r.values.mapIndexed{i,z->"z"+(i+1)+" = "+formatExtendedComplex(z)}.joinToString("\n")+"\nε ≈ "+fmt(r.relativeResidual),roots=r.values)
-                        }
-                        57->{
-                            require(lines.size==3);val args=words(lines[0]);require(args.size==2)
-                            fun number(i:Int):DecimalComplex{val v=words(lines[i]);require(v.size==2);return DecimalComplex.parse(v[0],v[1])}
-                            val r=number(1).operation(number(2),args[0],args[1].toInt())
-                            LabOutput("Re = "+r.re.toEngineeringString()+"\nIm = "+r.im.toEngineeringString())
-                        }
-                        58->{
-                            require(lines.size==2);val task=currentCoroutineContext()
-                            val h=words(lines[0]);val v=row(1);require(v.size==5&&v[3]%1==0.0&&v[4]%1==0.0&&v[3] in 64.0..512.0&&v[4] in 16.0..512.0)
-                            val julia=when(h[0].uppercase(Locale.ROOT)){
-                                "MANDELBROT"->{require(h.size==1);null}
-                                "JULIA"->{require(h.size==2);AdvancedMath.Expression.parse(h[1]).complex()}
-                                else->error("fractal")
-                            }
-                            val r=FractalMath.render(julia,v[0],v[1],v[2],v[3].toInt(),v[4].toInt()){task.ensureActive()}
-                            LabOutput(h[0]+" · "+r.width+" × "+r.height+"\nN = "+v[4].toInt()+"\nX = "+fmt(v[0])+" · Y = "+fmt(v[1])+" · Δ = "+fmt(v[2]),raster=r)
-                        }
-                        59->{
-                            require(lines.size==3);val task=currentCoroutineContext()
-                            val r=ComplexTransforms.laplace(AdvancedMath.Expression.parse(lines[0]),AdvancedMath.Expression.parse(lines[1]).complex(),lines[2].toDouble()){task.ensureActive()}
-                            LabOutput("L[0,T] ≈ "+(r.value?.let(::formatExtendedComplex)?:"—")+"\nε ≈ "+(r.estimatedError?.let(::fmt)?:"—")+"\nN = "+r.evaluations+"\n"+(if(r.converged)converged else notConverged))
-                        }
-                        60->{
-                            require(lines.size in 2..1025)
-                            val r=ComplexTransforms.zTransform(lines.drop(1).map{AdvancedMath.Expression.parse(it).complex()},AdvancedMath.Expression.parse(lines[0]).complex())
-                            LabOutput("Z_N = "+formatExtendedComplex(r)+"\nN = "+(lines.size-1),roots=listOf(r))
-                        }
-                        61->{
-                            require(lines.size==1)
-                            val x=AdvancedMath.symbolicPartial(lines[0],'x')
-                            val y=AdvancedMath.symbolicPartial(lines[0],'y')
-                            LabOutput("∂f/∂x = "+x.expression+"\n∂f/∂y = "+y.expression+"\n\n"+x.steps.joinToString("\n")+"\n\n"+y.steps.joinToString("\n"))
-                        }
-
-                        62->{
-                            require(lines.size>=3)
-                            val task=currentCoroutineContext()
-                            fun ints(i:Int)=words(lines[i]).map(String::toInt).toIntArray()
-                            val a=DenseTensor.of(ints(1),row(2).toDoubleArray())
-                            val r=when(lines[0].trim().uppercase(Locale.ROOT)){
-                                "CONTRACT","ADD"->{require(lines.size==5);val b=DenseTensor.of(ints(3),row(4).toDoubleArray());if(lines[0].trim().equals("ADD",true))a.add(b)else a.contract(b){task.ensureActive()}}
-                                "SUM"->{require(lines.size==4);a.sum(lines[3].trim().toInt())}
-                                "PERMUTE"->{require(lines.size==4);a.permute(ints(3))}
-                                "RESHAPE"->{require(lines.size==4);a.reshape(ints(3))}
-                                else->error("tensor")
-                            }
-                            val values=r.values()
-                            LabOutput("Shape = "+r.shape.joinToString(" × ")+"\nN = "+values.size+"\n"+values.take(512).joinToString("  ",transform=::fmt)+(if(values.size>512)"\n"+outputTruncated else ""))
-                        }
-                        63->{
-                            require(lines.size==4)
-                            val f=AdvancedMath.Expression.parse(lines[0]);val g=AdvancedMath.Expression.parse(lines[1])
-                            val v=row(2);val initial=row(3)
-                            require(v.size==3&&v[2] in 1.0..4096.0&&v[2]%1==0.0&&initial.size==2)
-                            val task=currentCoroutineContext()
-                            val r=DifferentialSystems.solve({_,y->doubleArrayOf(f.real(y[0],y[1]),g.real(y[0],y[1]))},v[0],v[1],initial.toDoubleArray(),v[2].toInt()){task.ensureActive()}
-                            LabOutput("t = "+fmt(r.time)+"\nx = "+fmt(r.values[0])+"\ny = "+fmt(r.values[1])+"\nΔ ≈ "+fmt(r.coarseFineDifference)+"\nN = "+r.evaluations)
-                        }
-
-                        64->{
-                            require(lines.size>=2)
-                            val dims=words(lines[0]).map(String::toInt);require(dims.size==2)
-                            val entries=lines.drop(1).dropLast(1).map{line->
-                                val v=words(line);require(v.size==3)
-                                SparseMatrix.Entry(v[0].toInt(),v[1].toInt(),v[2].toDouble())
-                            }
-                            val a=SparseMatrix.fromEntries(dims[0],dims[1],entries)
-                            val task=currentCoroutineContext()
-                            val result=NativeSparseMath.multiply(a,row(lines.lastIndex).toDoubleArray()){task.ensureActive()}
-                            LabOutput(result.backend+" · "+a.rows+" × "+a.cols+"\nnnz = "+a.nonzeros+"\n"+result.values.take(512).joinToString("  ",transform=::fmt)+(if(result.values.size>512)"\n"+outputTruncated else ""))
-                        }
-                        65->{
-                            require(lines.size==4)
-                            val f=AdvancedMath.Expression.parse(lines[0]);val g=AdvancedMath.Expression.parse(lines[1])
-                            val v=row(2);val initial=row(3);require(v.size==4&&initial.size==2)
-                            val task=currentCoroutineContext()
-                            val r=AdaptiveSystems.solve({_,y->doubleArrayOf(f.real(y[0],y[1]),g.real(y[0],y[1]))},v[0],v[1],initial.toDoubleArray(),v[2],v[3]){task.ensureActive()}
-                            LabOutput(r.status.name+"\nt = "+fmt(r.time)+"\nx = "+fmt(r.values[0])+"\ny = "+fmt(r.values[1])+"\nN+ = "+r.accepted+" · N− = "+r.rejected+"\nN = "+r.evaluations)
-                        }
-
-                        66->{
-                            val task=currentCoroutineContext()
-                            val r=SpectralMath.svd(lines.indices.map(::row)){task.ensureActive()}
-                            fun matrix(columns:List<DoubleArray>):String=(0 until columns[0].size).joinToString("\n"){i->columns.joinToString("  "){fmt(it[i])}}
-                            LabOutput((if(r.converged)converged else notConverged)+"\nσ = "+r.singularValues.joinToString("  ",transform=::fmt)+"\nε ≈ "+fmt(r.relativeResidual)+"\nN = "+r.sweeps+"\nU:\n"+matrix(r.u)+"\nV:\n"+matrix(r.v))
-                        }
-                        67->{
-                            require(lines.size==2)
-                            val a=lines.map{words(it).map{v->AdvancedMath.Expression.parse(v).complex()}}
-                            require(a.all{it.size==2})
-                            val r=SpectralMath.eigen2(a[0][0],a[0][1],a[1][0],a[1][1])
-                            LabOutput(r.mapIndexed{i,e->"λ"+(i+1)+" = "+formatExtendedComplex(e.value)+"\nv = "+e.vector.joinToString(" ; ",transform=::formatExtendedComplex)+"\nε ≈ "+fmt(e.residual)}.joinToString("\n\n"),roots=r.map{it.value})
-                        }
-                        68->{
-                            require(lines.size==1)
-                            val v=row(0);require(v.size==4)
-                            val r=PartialFractions.twoPoles(v[0],v[1],v[2],v[3])
-                            LabOutput("A = "+fmt(r.first)+"\nB = "+fmt(r.second)+"\nA/(x − r) + B/(x − s)\n∫ = A ln|x − r| + B ln|x − s| + C\nr = "+fmt(v[2])+" · s = "+fmt(v[3]))
-                        }
-
-                        69->{
-                            val task=currentCoroutineContext();val r=LargeLinearMath.pinv(lines.indices.map(::row)){task.ensureActive()}
-                            LabOutput("Rank = "+r.rank+"\nκ₂ ≈ "+fmt(r.condition)+"\n"+r.rows+" × "+r.cols+"\n"+(0 until minOf(r.rows,32)).joinToString("\n"){i->(0 until minOf(r.cols,32)).joinToString(" "){j->fmt(r.values[i*r.cols+j])}}+(if(r.rows>32||r.cols>32)"\n"+outputTruncated else ""))
-                        }
-                        70->{
-                            val task=currentCoroutineContext();val r=LargeLinearMath.pca(lines.indices.map(::row)){task.ensureActive()}
-                            LabOutput("μ = "+r.mean.joinToString(" ",transform=::fmt)+"\nλ = "+r.variance.joinToString(" ",transform=::fmt)+"\nV:\n"+r.components.take(32).joinToString("\n"){it.take(32).joinToString(" ",transform=::fmt)})
-                        }
-                        71->{
-                            val task=currentCoroutineContext();val a=lines.indices.map(::row);val n=a.size
-                            require(a.all{it.size==n})
-                            val r=LargeLinearMath.cholesky(a.flatten().toDoubleArray(),n){task.ensureActive()}
-                            LabOutput("L · "+n+" × "+n+"\n"+(0 until minOf(n,32)).joinToString("\n"){i->(0 until minOf(n,32)).joinToString(" "){j->fmt(r[i*n+j])}}+(if(n>32)"\n"+outputTruncated else ""))
-                        }
-                        72->{
-                            require(lines.size==1);val v=words(lines[0]);require(v.size==6)
-                            val method=LargeLinearMath.Method.valueOf(v[0].uppercase(Locale.ROOT));val n=v[1].toInt()
-                            val a=LargeLinearMath.tridiagonal(n,v[2].toDouble(),v[3].toDouble())
-                            val task=currentCoroutineContext()
-                            val b=a.multiply(DoubleArray(n){1.0}){task.ensureActive()}
-                            val r=LargeLinearMath.iterative(a,b,method,v[4].toDouble(),v[5].toInt()){task.ensureActive()}
-                            LabOutput(method.name+" · "+n+" × "+n+"\n"+(if(r.converged)converged else notConverged)+"\nN = "+r.iterations+"\n||Ax−b|| = "+fmt(r.residual)+"\n"+r.values.take(64).joinToString(" ",transform=::fmt)+(if(n>64)"\n"+outputTruncated else ""))
-                        }
-                        73->{
-                            val task=currentCoroutineContext();val h=words(lines[0]);require(h.size==4)
-                            val n=h[1].toInt();require(n in 1..8192)
-                            if(h[0].equals("DIAGONAL",true)){
-                                require(lines.size==1);val a=h[2].toDouble();val b=h[3].toDouble()
-                                val matrix=LargeLinearMath.tridiagonal(n,a,0.0)
-                                val result=NativeSparseMath.multiply(matrix,DoubleArray(n){b}){task.ensureActive()}
-                                LabOutput(result.backend+" · diagonal "+n+" × "+n+"\nA × (b · I) diagonal = "+result.values.take(32).joinToString(" ",transform=::fmt)+(if(n>32)"\n"+outputTruncated else ""))
-                            }else{
-                                require(h[0].equals("DENSE",true)&&lines.size==3)
-                                val k=h[2].toInt();val cols=h[3].toInt()
-                                val r=LargeLinearMath.multiply(row(1).toDoubleArray(),row(2).toDoubleArray(),n,k,cols){task.ensureActive()}
-                                LabOutput(n.toString()+" × "+cols+"\n"+(0 until minOf(n,32)).joinToString("\n"){i->(0 until minOf(cols,32)).joinToString(" "){j->fmt(r[i*cols+j])}}+(if(n>32||cols>32)"\n"+outputTruncated else ""))
-                            }
-                        }
-                        74,75->{
-                            require(lines.size in 2..65)
-                            val poles=lines.drop(1).map{line->val v=words(line);require(v.size==2);InverseSimpleTransforms.Pole(AdvancedMath.Expression.parse(v[0]).complex(),AdvancedMath.Expression.parse(v[1]).complex())}
-                            val r=if(op==74)InverseSimpleTransforms.laplace(poles,lines[0].toDouble())else InverseSimpleTransforms.z(poles,lines[0].toInt())
-                            LabOutput(formatExtendedComplex(r),roots=listOf(r))
-                        }
-                        76->{
-                            require(lines.size==1);val v=words(lines[0]);require(v.size==3)
-                            val task=currentCoroutineContext();val r=DecimalTranscendentals.evaluate(v[0],v[2],v[1].toInt()){task.ensureActive()}
-                            LabOutput(r.toEngineeringString())
-                        }
-                        77->{
-                            require(lines.size==2);val v=row(1);require(v.size==6);val task=currentCoroutineContext()
-                            val r=BoxOptimization.minimize(lines[0],v[0],v[1],v[2],v[3],v[4],v[5]){task.ensureActive()}
-                            LabOutput((if(r.converged)converged else notConverged)+"\nx = "+fmt(r.x)+"\ny = "+fmt(r.y)+"\nf = "+fmt(r.value)+"\n||G|| = "+fmt(r.projectedGradient)+"\nN = "+r.iterations)
-                        }
-                        78->{
-                            require(lines.size==2);val v=row(1);require(v.size==4&&v[3] in 1.0..4096.0&&v[3]%1==0.0);val task=currentCoroutineContext()
-                            val r=StiffScalar.solve(lines[0],v[0],v[1],v[2],v[3].toInt()){task.ensureActive()}
-                            LabOutput("y = "+fmt(r.value)+"\nΔ ≈ "+fmt(r.difference)+"\nN = "+r.steps)
-                        }
-                        79->{MathTypesetting.parse(raw);LabOutput(raw,latex=raw)}
-
-                        80->{
-                            require(lines.size==1&&AdvancedMath.freeVariables(raw).isEmpty())
-                            val z=AdvancedMath.Expression.parse(raw).complex()
-                            LabOutput(formatExtendedComplex(z),roots=listOf(z))
-                        }
-                        81->{
-                            require(lines.size==2);val bounds=row(1)
-                            require(bounds.size==2&&bounds[0]<bounds[1]&&'y' !in AdvancedMath.freeVariables(lines[0]))
-                            val task=currentCoroutineContext()
-                            val samples=PlotSampling.sample(AdvancedMath.Expression.parse(lines[0]),bounds[0],bounds[1],801){task.ensureActive()}
-                            val curve=buildList<Pair<Double,Double>?>{
-                                samples.points.forEachIndexed{i,v->
-                                    if(i>0&&i-1 in samples.breaks)add(null)
-                                    add(v.y?.let{v.x to it})
-                                }
-                            }
-                            require(curve.count{it!=null}>=2)
-                            LabOutput("f(x) = "+lines[0]+"\n["+fmt(bounds[0])+", "+fmt(bounds[1])+"]",curve=curve)
-                        }
-
-                        82->{
-                            val task=currentCoroutineContext()
-                            val r=EquationSolver.solve(raw){task.ensureActive()}
-                            val label=when(r.status){
-                                EquationSolver.Status.FINITE->converged
-                                EquationSolver.Status.ALL_REAL->allReal
-                                EquationSolver.Status.NO_SOLUTION->noSolution
-                                EquationSolver.Status.NOT_CONVERGED->notConverged
-                            }
-                            LabOutput(label+"\n"+r.steps.joinToString("\n")+"\n"+r.roots.mapIndexed{i,z->"x"+(i+1)+" ≈ "+formatExtendedComplex(z)}.joinToString("\n")+(r.residual?.let{"\nε ≈ "+fmt(it)}?:""),roots=r.roots.takeIf{it.isNotEmpty()})
-                        }
-                        83->{
-                            require(lines.size==3&&'y' !in AdvancedMath.freeVariables(lines[0]))
-                            fun bound(i:Int):Double{
-                                require(AdvancedMath.freeVariables(lines[i]).isEmpty())
-                                return AdvancedMath.Expression.parse(lines[i]).complex().real()
-                            }
-                            val a=bound(1);val b=bound(2)
-                            val f=AdvancedMath.Expression.parse(lines[0]);val task=currentCoroutineContext()
-                            val r=AdaptiveQuadrature.integrate({x->task.ensureActive();f.real(x)},a,b)
-                            LabOutput("∫ ["+fmt(a)+", "+fmt(b)+"] "+lines[0]+" dx\n"+(r.value?.let(::fmt)?:"—")+"\nε ≈ "+(r.estimatedError?.let(::fmt)?:"—")+"\nN = "+r.evaluations+"\n"+r.status.name)
-                        }
-                        else->error("operation")
+                        val (r,backend)=selected?: (FastSignalMath.transform(re,im,inv) to managedBackend)
+                        LabOutput(backend+"\n"+(0 until minOf(r.re.size,512)).joinToString("\n"){i->"k="+i+" · Re="+fmt(r.re[i])+" · Im="+fmt(r.im[i])}+(if(r.re.size>512)"\n"+outputTruncated else ""))
                     }
-                }}catch(e:CancellationException){throw e}catch(e:Exception){error=true}finally{working=false}
-            }
+                    28->{require(lines.size==2);val r=FastSignalMath.convolution(row(0).toDoubleArray(),row(1).toDoubleArray());LabOutput("n = "+r.size+"\n"+r.take(512).joinToString(" ",transform=::fmt)+(if(r.size>512)"\n"+outputTruncated else ""))}
+                    29->{require(lines.size==2);val v=row(1);require(v.size==2);val r=CalculusKernels.gradient(AdvancedMath.Expression.parse(lines[0]),v[0],v[1]);LabOutput("∂f/∂x ≈ "+fmt(r.dx)+"\n∂f/∂y ≈ "+fmt(r.dy))}
+                    30->{require(lines.size==2);val v=row(1);require(v.size==1);val r=CalculusKernels.finiteLimit(AdvancedMath.Expression.parse(lines[0]),v[0]);LabOutput((if(r.converged)converged else notConverged)+"\nL− ≈ "+(r.left?.let(::fmt)?:"—")+"\nL+ ≈ "+(r.right?.let(::fmt)?:"—")+"\nL ≈ "+(r.estimate?.let(::fmt)?:"—"))}
+                    31->{require(lines.size==2);val v=row(1);require(v.size==2);val r=CalculusKernels.newton(AdvancedMath.Expression.parse(lines[0]),v[0],v[1]);LabOutput((if(r.converged)converged else notConverged)+"\nx ≈ "+fmt(r.x)+"\n|f(x)| = "+fmt(r.residual)+"\nn = "+r.iterations)}
+                    32->{require(lines.size==3);val v=row(2);require(v.size==3);val r=CalculusKernels.nonlinear(AdvancedMath.Expression.parse(lines[0]),AdvancedMath.Expression.parse(lines[1]),v[0],v[1],v[2]);LabOutput((if(r.converged)converged else notConverged)+"\nx ≈ "+fmt(r.x)+"\ny ≈ "+fmt(r.y)+"\nresidual = "+fmt(r.residual)+"\nn = "+r.iterations)}
+                    33->{require(lines.size==2);val v=row(1);require(v.size==3);val r=CalculusKernels.minimize(AdvancedMath.Expression.parse(lines[0]),v[0],v[1],v[2]);LabOutput((if(r.stationary)stationary else notConverged)+"\nx ≈ "+fmt(r.x)+"\ny ≈ "+fmt(r.y)+"\nf(x,y) ≈ "+fmt(r.value)+"\n||∇f|| ≈ "+fmt(r.gradientNorm)+"\nn = "+r.iterations)}
+                    34->{val r=RationalFactors.factor(SymbolicPolynomial.P.parse(raw));LabOutput(r.roots.joinToString("\n"){"x = "+it}+"\nR(x) = "+r.remaining.text()+"\n"+(if(r.complete)converged else partialFactor))}
+                    35->{require(lines.size==2);val r=RationalFactors.simplify(SymbolicPolynomial.P.parse(lines[0]),SymbolicPolynomial.P.parse(lines[1]));LabOutput("("+r.first.text()+") / ("+r.second.text()+")\n"+domainWarning)}
+                    36->{require(lines.size>=2);val r=Simplex.maximize(row(0),lines.indices.drop(1).map(::row));LabOutput(statuses[r.status.ordinal]+"\n"+r.x.mapIndexed{i,v->"x"+(i+1)+" = "+fmt(v)}.joinToString("\n")+"\nz = "+fmt(r.objective)+"\nn = "+r.iterations)}
+                    37->{val v=tokens();val p=when(v[0].uppercase(Locale.ROOT)){"NORMAL"->{require(v.size==2);StatisticalMath.normalCdf(v[1].toDouble())};"BINOM"->{require(v.size==4);StatisticalMath.binomialPmf(v[1].toInt(),v[2].toInt(),v[3].toDouble())};"POISSON"->{require(v.size==3);StatisticalMath.poissonPmf(v[1].toDouble(),v[2].toInt())};else->error("operation")};LabOutput("P ≈ "+fmt(p))}
+                    38->{val v=tokens();val r=when(v[0].uppercase(Locale.ROOT)){"Z"->{require(v.size==5);StatisticalMath.zTest(v[1].toDouble(),v[2].toDouble(),v[3].toDouble(),v[4].toInt())};"SIGN"->{require(v.size==3);StatisticalMath.signTest(v[1].toInt(),v[2].toInt())};else->error("operation")};LabOutput("T = "+fmt(r.statistic)+"\np ≈ "+fmt(r.pValue))}
+                    39,40->{val polar=op==40;require(lines.size==(if(polar)2 else 3));val bounds=row(lines.lastIndex);require(bounds.size==2&&bounds.all{it.isFinite()&&abs(it)<=1e4}&&bounds[0]<bounds[1]);val f=AdvancedMath.Expression.parse(lines[0]);val g=if(polar)null else AdvancedMath.Expression.parse(lines[1]);val curve=List(801){i->val t=bounds[0]+(bounds[1]-bounds[0])*i/800;runCatching{val x=f.real(t);val y=if(polar)x*sin(t)else requireNotNull(g).real(t);val px=if(polar)x*cos(t)else x;require(abs(px)<=1e8&&abs(y)<=1e8);px to y}.getOrNull()};require(curve.count{it!=null}>=2);LabOutput("n = "+curve.count{it!=null},curve=curve)}
+                    41->{val v=tokens();require(v.size==3);val requested=v[2].toInt();require(requested in 1..4);val policy=MathExecutionPolicy.choose(100000,MathDeviceCapabilities.snapshot(context));val r=MathBenchmark.measure(v[0].toInt(),v[1].toInt(),minOf(requested,policy.workers));LabOutput("N = "+r.n+" · n = "+r.repeats+"\n"+r.rows.joinToString("\n"){row->row.backend.name+": "+(row.medianMs?.let{fmt(it)+" ms · "+(if(row.passed)benchPass else benchFail)+" · ε="+(row.relativeError?.let(::fmt)?:"—")}?:benchUnavailable)}+"\n"+benchBatch+": "+r.batchCount+" / "+r.workers+" · "+fmt(r.batchMs)+" ms")}
+                    42->{require(lines.size>=2);val r=TwoPhaseSimplex.maximize(row(0),lines.indices.drop(1).map(::row));LabOutput(lp2Statuses[r.status.ordinal]+"\n"+r.x.mapIndexed{i,v->"x"+(i+1)+" = "+fmt(v)}.joinToString("\n")+(r.objective?.let{"\nz = "+fmt(it)}?:"")+(r.maxViolation?.let{"\nresidual = "+fmt(it)}?:"")+"\nn = "+r.iterations)}
+                    43->{val v=tokens();require(v.size==3);val p=when(v[0].uppercase(Locale.ROOT)){"T"->StatisticalInference.studentTwoSided(v[1].toDouble(),v[2].toDouble());"CHI"->StatisticalInference.chiSquareTail(v[1].toDouble(),v[2].toInt());else->error("distribution")};LabOutput("p ≈ "+fmt(p))}
+                    44->{val v=words(lines[0]);val r=when(v[0].uppercase(Locale.ROOT)){"T"->{require(v.size==2&&lines.size==2);StatisticalInference.oneSample(row(1),v[1].toDouble())};"WELCH"->{require(v.size==1&&lines.size==3);StatisticalInference.welch(row(1),row(2))};"CHI"->{require(v.size==1&&lines.size==3);StatisticalInference.chiGoodness(row(1),row(2))};else->error("test")};LabOutput("T = "+fmt(r.statistic)+"\ndf = "+fmt(r.df)+"\np ≈ "+fmt(r.pValue))}
+
+                    45->{
+                        val op=lines[0].trim().uppercase(Locale.ROOT)
+                        val a=row(1);require(a.size==2)
+                        val x=if(op=="MEASURE")null else RealInterval(a[0],a[1])
+                        val r=when(op){
+                            "MEASURE"->{require(lines.size==2);RealInterval.measurement(a[0],a[1])}
+                            "SQRT"->{require(lines.size==2);requireNotNull(x).sqrt()}
+                            "SQUARE"->{require(lines.size==2);requireNotNull(x).square()}
+                            else->{require(lines.size==3);val b=row(2);require(b.size==2);val u=requireNotNull(x);val v=RealInterval(b[0],b[1]);when(op){"+"->u+v;"-"->u-v;"*"->u*v;"/"->u/v;else->error("operation")}}
+                        }
+                        // Do not round enclosing endpoints inward for display.
+                        LabOutput("["+r.lo.toString()+", "+r.hi.toString()+"]")
+                    }
+                    46->{val r=MultivariateStatistics.anova(lines.indices.map(::row));LabOutput("SSB = "+fmt(r.between)+"\nSSW = "+fmt(r.within)+"\ndf = "+r.dfBetween+", "+r.dfWithin+"\nF = "+fmt(r.f)+"\np ≈ "+fmt(r.p))}
+                    47->{val a=lines.indices.map(::row);require(a.all{it.size>=2});val r=MultivariateStatistics.regress(a.map{it.dropLast(1)},a.map{it.last()});LabOutput("β0 = "+fmt(r.intercept)+"\n"+r.slopes.mapIndexed{i,v->"β"+(i+1)+" = "+fmt(v)}.joinToString("\n")+"\nRMS = "+fmt(r.residualRms)+"\nR² = "+(r.rSquared?.let(::fmt)?:"—")+"\nR²adj = "+(r.adjustedRSquared?.let(::fmt)?:"—")+"\nF = "+(r.f?.let(::fmt)?:"—")+"\np ≈ "+(r.p?.let(::fmt)?:"—"))}
+                    48->{require(lines.size==2);val v=row(1);require(v.size==2);val r=AdvancedMath.automaticGradient(lines[0],v[0],v[1]);LabOutput("f = "+fmt(r.value)+"\n∂f/∂x = "+fmt(r.dx)+"\n∂f/∂y = "+fmt(r.dy))}
+                    49->{require(lines.size==2);val v=row(1);require(v.size==5);val f=AdvancedMath.Expression.parse(lines[0]);val r=AdaptiveOde.solve({x,y->f.real(x,y)},v[0],v[1],v[2],v[3],v[4]);val last=r.points.last();LabOutput(r.status.name+"\ny("+fmt(last.x)+") ≈ "+fmt(last.y)+"\nN+ = "+r.accepted+" · N− = "+r.rejected+"\nε ≈ "+fmt(r.maxLocalError),curve=r.points.map{it.x to it.y})}
+                    50->{require(raw.trim().equals("DEVICE",true));val d=MathDeviceCapabilities.snapshot(context);val v=MathDeviceCapabilities.vulkan(context);val p=MathExecutionPolicy.choose(100000,d);LabOutput("Vulkan version (raw) = "+(v.version?: "—")+"\nVulkan level = "+(v.level?:"—")+"\nGPU compute = OFF\nCPU = "+d.cores+"\nThermal = "+(d.thermal?:"—")+"\nBattery saver = "+d.batterySaver+"\n"+p.candidates.joinToString(" → ")+"\nWorker budget = "+p.workers+NativeMemoryMonitor.snapshot(context).let{m->"\nNative heap bytes = "+m.nativeHeapBytes+"\nManaged used bytes = "+m.managedUsedBytes+"\nPSS KiB = "+m.pssKiB+"\nNative scratch (active, peak, limit, admitted, rejected) = "+(m.budget?.joinToString(", ")?: "—")+"\nPool (idle bytes, allocations, reuses) = "+(NativeMemoryMonitor.poolStats()?.joinToString(", ")?: "—")})}
+                    51->{require(lines.size==3);val dims=words(lines[0]).map(String::toInt);require(dims.size==3);val (m,k,n)=dims;val r=AutomaticMathBackend.multiply(row(1).toDoubleArray(),row(2).toDoubleArray(),m,k,n,MathDeviceCapabilities.snapshot(context));LabOutput(r.backend.name+"\n"+(0 until minOf(m,16)).joinToString("\n"){i->(0 until minOf(n,16)).joinToString("  "){j->fmt(r.values[i*n+j])}}+(if(m>16||n>16)"\n"+outputTruncated else ""))}
+                    52->{require(lines.size==2);val v=row(1);require(v.size==4);val bounds=FieldPlots.Bounds(v[0],v[1],v[2],v[3]);val segments=FieldPlots.contour(AdvancedMath.Expression.parse(lines[0]),bounds);LabOutput("N ≈ "+segments.size,curve=segments.flatMap{listOf(it.a.x to it.a.y,it.b.x to it.b.y,null)})}
+                    53->{require(lines.size==3);val v=row(2);require(v.size==4);val bounds=FieldPlots.Bounds(v[0],v[1],v[2],v[3]);val arrows=FieldPlots.vectors(AdvancedMath.Expression.parse(lines[0]),AdvancedMath.Expression.parse(lines[1]),bounds);LabOutput("N = "+arrows.size,arrows=arrows,fieldBounds=bounds)}
+                    54->{
+                        val v=words(lines[0]);fun integer(s:String)=ExactArithmetic.integer(s)
+                        val result=when(v[0].uppercase(Locale.ROOT)){
+                            "PRIME"->{require(v.size==2&&lines.size==1);AdvancedNumberTheory.isPrime(v[1].toLong()).toString()}
+                            "FACTOR"->{require(v.size==2&&lines.size==1);val r=AdvancedNumberTheory.factor(v[1].toLong());r.primes.joinToString(" × ")+"\nR = "+r.remainder+"\n"+(if(r.complete)converged else partialFactor)}
+                            "BEZOUT"->{require(v.size==3&&lines.size==1);val r=AdvancedNumberTheory.bezout(integer(v[1]),integer(v[2]));"gcd = "+r.gcd+"\nx = "+r.x+"\ny = "+r.y}
+                            "INV"->{require(v.size==3&&lines.size==1);AdvancedNumberTheory.inverse(integer(v[1]),integer(v[2])).toString()}
+                            "CRT"->{require(v.size==1);val r=AdvancedNumberTheory.crt(lines.drop(1).map{val p=words(it);require(p.size==2);AdvancedNumberTheory.Congruence(integer(p[0]),integer(p[1]))});"x ≡ "+r.residue+" (mod "+r.modulus+")"}
+                            else->error("operation")
+                        };LabOutput(result)
+                    }
+
+                    55->{
+                        val task=currentCoroutineContext()
+                        val c=lines.map{AdvancedMath.Expression.parse(it).complex()}
+                        val r=ComplexAlgebra.roots(c){task.ensureActive()}
+                        LabOutput((if(r.converged)converged else notConverged)+"\nN = "+r.iterations+"\nε ≈ "+fmt(r.maxResidual)+"\n"+r.values.mapIndexed{i,z->"z"+(i+1)+" = "+formatExtendedComplex(z)}.joinToString("\n"),roots=r.values)
+                    }
+                    56->{
+                        val rows=lines.map{words(it).map{v->AdvancedMath.Expression.parse(v).complex()}}
+                        require(rows.isNotEmpty()&&rows.all{it.size==rows.size+1})
+                        val r=ComplexAlgebra.solve(rows.map{it.dropLast(1)},rows.map{it.last()})
+                        LabOutput(r.values.mapIndexed{i,z->"z"+(i+1)+" = "+formatExtendedComplex(z)}.joinToString("\n")+"\nε ≈ "+fmt(r.relativeResidual),roots=r.values)
+                    }
+                    57->{
+                        require(lines.size==3);val args=words(lines[0]);require(args.size==2)
+                        fun number(i:Int):DecimalComplex{val v=words(lines[i]);require(v.size==2);return DecimalComplex.parse(v[0],v[1])}
+                        val r=number(1).operation(number(2),args[0],args[1].toInt())
+                        LabOutput("Re = "+r.re.toEngineeringString()+"\nIm = "+r.im.toEngineeringString())
+                    }
+                    58->{
+                        require(lines.size==2);val task=currentCoroutineContext()
+                        val h=words(lines[0]);val v=row(1);require(v.size==5&&v[3]%1==0.0&&v[4]%1==0.0&&v[3] in 64.0..512.0&&v[4] in 16.0..512.0)
+                        val julia=when(h[0].uppercase(Locale.ROOT)){
+                            "MANDELBROT"->{require(h.size==1);null}
+                            "JULIA"->{require(h.size==2);AdvancedMath.Expression.parse(h[1]).complex()}
+                            else->error("fractal")
+                        }
+                        val r=FractalMath.render(julia,v[0],v[1],v[2],v[3].toInt(),v[4].toInt()){task.ensureActive()}
+                        LabOutput(h[0]+" · "+r.width+" × "+r.height+"\nN = "+v[4].toInt()+"\nX = "+fmt(v[0])+" · Y = "+fmt(v[1])+" · Δ = "+fmt(v[2]),raster=r)
+                    }
+                    59->{
+                        require(lines.size==3);val task=currentCoroutineContext()
+                        val r=ComplexTransforms.laplace(AdvancedMath.Expression.parse(lines[0]),AdvancedMath.Expression.parse(lines[1]).complex(),lines[2].toDouble()){task.ensureActive()}
+                        LabOutput("L[0,T] ≈ "+(r.value?.let(::formatExtendedComplex)?:"—")+"\nε ≈ "+(r.estimatedError?.let(::fmt)?:"—")+"\nN = "+r.evaluations+"\n"+(if(r.converged)converged else notConverged))
+                    }
+                    60->{
+                        require(lines.size in 2..1025)
+                        val r=ComplexTransforms.zTransform(lines.drop(1).map{AdvancedMath.Expression.parse(it).complex()},AdvancedMath.Expression.parse(lines[0]).complex())
+                        LabOutput("Z_N = "+formatExtendedComplex(r)+"\nN = "+(lines.size-1),roots=listOf(r))
+                    }
+                    61->{
+                        require(lines.size==1)
+                        val x=AdvancedMath.symbolicPartial(lines[0],'x')
+                        val y=AdvancedMath.symbolicPartial(lines[0],'y')
+                        LabOutput("∂f/∂x = "+x.expression+"\n∂f/∂y = "+y.expression+"\n\n"+x.steps.joinToString("\n")+"\n\n"+y.steps.joinToString("\n"))
+                    }
+
+                    62->{
+                        require(lines.size>=3)
+                        val task=currentCoroutineContext()
+                        fun ints(i:Int)=words(lines[i]).map(String::toInt).toIntArray()
+                        val a=DenseTensor.of(ints(1),row(2).toDoubleArray())
+                        val r=when(lines[0].trim().uppercase(Locale.ROOT)){
+                            "CONTRACT","ADD"->{require(lines.size==5);val b=DenseTensor.of(ints(3),row(4).toDoubleArray());if(lines[0].trim().equals("ADD",true))a.add(b)else a.contract(b){task.ensureActive()}}
+                            "SUM"->{require(lines.size==4);a.sum(lines[3].trim().toInt())}
+                            "PERMUTE"->{require(lines.size==4);a.permute(ints(3))}
+                            "RESHAPE"->{require(lines.size==4);a.reshape(ints(3))}
+                            else->error("tensor")
+                        }
+                        val values=r.values()
+                        LabOutput("Shape = "+r.shape.joinToString(" × ")+"\nN = "+values.size+"\n"+values.take(512).joinToString("  ",transform=::fmt)+(if(values.size>512)"\n"+outputTruncated else ""))
+                    }
+                    63->{
+                        require(lines.size==4)
+                        val f=AdvancedMath.Expression.parse(lines[0]);val g=AdvancedMath.Expression.parse(lines[1])
+                        val v=row(2);val initial=row(3)
+                        require(v.size==3&&v[2] in 1.0..4096.0&&v[2]%1==0.0&&initial.size==2)
+                        val task=currentCoroutineContext()
+                        val r=DifferentialSystems.solve({_,y->doubleArrayOf(f.real(y[0],y[1]),g.real(y[0],y[1]))},v[0],v[1],initial.toDoubleArray(),v[2].toInt()){task.ensureActive()}
+                        LabOutput("t = "+fmt(r.time)+"\nx = "+fmt(r.values[0])+"\ny = "+fmt(r.values[1])+"\nΔ ≈ "+fmt(r.coarseFineDifference)+"\nN = "+r.evaluations)
+                    }
+
+                    64->{
+                        require(lines.size>=2)
+                        val dims=words(lines[0]).map(String::toInt);require(dims.size==2)
+                        val entries=lines.drop(1).dropLast(1).map{line->
+                            val v=words(line);require(v.size==3)
+                            SparseMatrix.Entry(v[0].toInt(),v[1].toInt(),v[2].toDouble())
+                        }
+                        val a=SparseMatrix.fromEntries(dims[0],dims[1],entries)
+                        val task=currentCoroutineContext()
+                        val result=NativeSparseMath.multiply(a,row(lines.lastIndex).toDoubleArray()){task.ensureActive()}
+                        LabOutput(result.backend+" · "+a.rows+" × "+a.cols+"\nnnz = "+a.nonzeros+"\n"+result.values.take(512).joinToString("  ",transform=::fmt)+(if(result.values.size>512)"\n"+outputTruncated else ""))
+                    }
+                    65->{
+                        require(lines.size==4)
+                        val f=AdvancedMath.Expression.parse(lines[0]);val g=AdvancedMath.Expression.parse(lines[1])
+                        val v=row(2);val initial=row(3);require(v.size==4&&initial.size==2)
+                        val task=currentCoroutineContext()
+                        val r=AdaptiveSystems.solve({_,y->doubleArrayOf(f.real(y[0],y[1]),g.real(y[0],y[1]))},v[0],v[1],initial.toDoubleArray(),v[2],v[3]){task.ensureActive()}
+                        LabOutput(r.status.name+"\nt = "+fmt(r.time)+"\nx = "+fmt(r.values[0])+"\ny = "+fmt(r.values[1])+"\nN+ = "+r.accepted+" · N− = "+r.rejected+"\nN = "+r.evaluations)
+                    }
+
+                    66->{
+                        val task=currentCoroutineContext()
+                        val r=SpectralMath.svd(lines.indices.map(::row)){task.ensureActive()}
+                        fun matrix(columns:List<DoubleArray>):String=(0 until columns[0].size).joinToString("\n"){i->columns.joinToString("  "){fmt(it[i])}}
+                        LabOutput((if(r.converged)converged else notConverged)+"\nσ = "+r.singularValues.joinToString("  ",transform=::fmt)+"\nε ≈ "+fmt(r.relativeResidual)+"\nN = "+r.sweeps+"\nU:\n"+matrix(r.u)+"\nV:\n"+matrix(r.v))
+                    }
+                    67->{
+                        require(lines.size==2)
+                        val a=lines.map{words(it).map{v->AdvancedMath.Expression.parse(v).complex()}}
+                        require(a.all{it.size==2})
+                        val r=SpectralMath.eigen2(a[0][0],a[0][1],a[1][0],a[1][1])
+                        LabOutput(r.mapIndexed{i,e->"λ"+(i+1)+" = "+formatExtendedComplex(e.value)+"\nv = "+e.vector.joinToString(" ; ",transform=::formatExtendedComplex)+"\nε ≈ "+fmt(e.residual)}.joinToString("\n\n"),roots=r.map{it.value})
+                    }
+                    68->{
+                        require(lines.size==1)
+                        val v=row(0);require(v.size==4)
+                        val r=PartialFractions.twoPoles(v[0],v[1],v[2],v[3])
+                        LabOutput("A = "+fmt(r.first)+"\nB = "+fmt(r.second)+"\nA/(x − r) + B/(x − s)\n∫ = A ln|x − r| + B ln|x − s| + C\nr = "+fmt(v[2])+" · s = "+fmt(v[3]))
+                    }
+
+                    69->{
+                        val task=currentCoroutineContext();val r=LargeLinearMath.pinv(lines.indices.map(::row)){task.ensureActive()}
+                        LabOutput("Rank = "+r.rank+"\nκ₂ ≈ "+fmt(r.condition)+"\n"+r.rows+" × "+r.cols+"\n"+(0 until minOf(r.rows,32)).joinToString("\n"){i->(0 until minOf(r.cols,32)).joinToString(" "){j->fmt(r.values[i*r.cols+j])}}+(if(r.rows>32||r.cols>32)"\n"+outputTruncated else ""))
+                    }
+                    70->{
+                        val task=currentCoroutineContext();val r=LargeLinearMath.pca(lines.indices.map(::row)){task.ensureActive()}
+                        LabOutput("μ = "+r.mean.joinToString(" ",transform=::fmt)+"\nλ = "+r.variance.joinToString(" ",transform=::fmt)+"\nV:\n"+r.components.take(32).joinToString("\n"){it.take(32).joinToString(" ",transform=::fmt)})
+                    }
+                    71->{
+                        val task=currentCoroutineContext();val a=lines.indices.map(::row);val n=a.size
+                        require(a.all{it.size==n})
+                        val r=LargeLinearMath.cholesky(a.flatten().toDoubleArray(),n){task.ensureActive()}
+                        LabOutput("L · "+n+" × "+n+"\n"+(0 until minOf(n,32)).joinToString("\n"){i->(0 until minOf(n,32)).joinToString(" "){j->fmt(r[i*n+j])}}+(if(n>32)"\n"+outputTruncated else ""))
+                    }
+                    72->{
+                        require(lines.size==1);val v=words(lines[0]);require(v.size==6)
+                        val method=LargeLinearMath.Method.valueOf(v[0].uppercase(Locale.ROOT));val n=v[1].toInt()
+                        val a=LargeLinearMath.tridiagonal(n,v[2].toDouble(),v[3].toDouble())
+                        val task=currentCoroutineContext()
+                        val b=a.multiply(DoubleArray(n){1.0}){task.ensureActive()}
+                        val r=LargeLinearMath.iterative(a,b,method,v[4].toDouble(),v[5].toInt()){task.ensureActive()}
+                        LabOutput(method.name+" · "+n+" × "+n+"\n"+(if(r.converged)converged else notConverged)+"\nN = "+r.iterations+"\n||Ax−b|| = "+fmt(r.residual)+"\n"+r.values.take(64).joinToString(" ",transform=::fmt)+(if(n>64)"\n"+outputTruncated else ""))
+                    }
+                    73->{
+                        val task=currentCoroutineContext();val h=words(lines[0]);require(h.size==4)
+                        val n=h[1].toInt();require(n in 1..8192)
+                        if(h[0].equals("DIAGONAL",true)){
+                            require(lines.size==1);val a=h[2].toDouble();val b=h[3].toDouble()
+                            val matrix=LargeLinearMath.tridiagonal(n,a,0.0)
+                            val result=NativeSparseMath.multiply(matrix,DoubleArray(n){b}){task.ensureActive()}
+                            LabOutput(result.backend+" · diagonal "+n+" × "+n+"\nA × (b · I) diagonal = "+result.values.take(32).joinToString(" ",transform=::fmt)+(if(n>32)"\n"+outputTruncated else ""))
+                        }else{
+                            require(h[0].equals("DENSE",true)&&lines.size==3)
+                            val k=h[2].toInt();val cols=h[3].toInt()
+                            val r=LargeLinearMath.multiply(row(1).toDoubleArray(),row(2).toDoubleArray(),n,k,cols){task.ensureActive()}
+                            LabOutput(n.toString()+" × "+cols+"\n"+(0 until minOf(n,32)).joinToString("\n"){i->(0 until minOf(cols,32)).joinToString(" "){j->fmt(r[i*cols+j])}}+(if(n>32||cols>32)"\n"+outputTruncated else ""))
+                        }
+                    }
+                    74,75->{
+                        require(lines.size in 2..65)
+                        val poles=lines.drop(1).map{line->val v=words(line);require(v.size==2);InverseSimpleTransforms.Pole(AdvancedMath.Expression.parse(v[0]).complex(),AdvancedMath.Expression.parse(v[1]).complex())}
+                        val r=if(op==74)InverseSimpleTransforms.laplace(poles,lines[0].toDouble())else InverseSimpleTransforms.z(poles,lines[0].toInt())
+                        LabOutput(formatExtendedComplex(r),roots=listOf(r))
+                    }
+                    76->{
+                        require(lines.size==1);val v=words(lines[0]);require(v.size==3)
+                        val task=currentCoroutineContext();val r=DecimalTranscendentals.evaluate(v[0],v[2],v[1].toInt()){task.ensureActive()}
+                        LabOutput(r.toEngineeringString())
+                    }
+                    77->{
+                        require(lines.size==2);val v=row(1);require(v.size==6);val task=currentCoroutineContext()
+                        val r=BoxOptimization.minimize(lines[0],v[0],v[1],v[2],v[3],v[4],v[5]){task.ensureActive()}
+                        LabOutput((if(r.converged)converged else notConverged)+"\nx = "+fmt(r.x)+"\ny = "+fmt(r.y)+"\nf = "+fmt(r.value)+"\n||G|| = "+fmt(r.projectedGradient)+"\nN = "+r.iterations)
+                    }
+                    78->{
+                        require(lines.size==2);val v=row(1);require(v.size==4&&v[3] in 1.0..4096.0&&v[3]%1==0.0);val task=currentCoroutineContext()
+                        val r=StiffScalar.solve(lines[0],v[0],v[1],v[2],v[3].toInt()){task.ensureActive()}
+                        LabOutput("y = "+fmt(r.value)+"\nΔ ≈ "+fmt(r.difference)+"\nN = "+r.steps)
+                    }
+                    79->{MathTypesetting.parse(raw);LabOutput(raw,latex=raw)}
+
+                    80->{
+                        require(lines.size==1&&AdvancedMath.freeVariables(raw).isEmpty())
+                        val z=AdvancedMath.Expression.parse(raw).complex()
+                        LabOutput(formatExtendedComplex(z),roots=listOf(z))
+                    }
+                    81->{
+                        require(lines.size==2);val bounds=row(1)
+                        require(bounds.size==2&&bounds[0]<bounds[1]&&'y' !in AdvancedMath.freeVariables(lines[0]))
+                        val task=currentCoroutineContext()
+                        val samples=PlotSampling.sample(AdvancedMath.Expression.parse(lines[0]),bounds[0],bounds[1],801){task.ensureActive()}
+                        val curve=buildList<Pair<Double,Double>?>{
+                            samples.points.forEachIndexed{i,v->
+                                if(i>0&&i-1 in samples.breaks)add(null)
+                                add(v.y?.let{v.x to it})
+                            }
+                        }
+                        require(curve.count{it!=null}>=2)
+                        LabOutput("f(x) = "+lines[0]+"\n["+fmt(bounds[0])+", "+fmt(bounds[1])+"]",curve=curve)
+                    }
+
+                    82->{
+                        val task=currentCoroutineContext()
+                        val r=EquationSolver.solve(raw){task.ensureActive()}
+                        val label=when(r.status){
+                            EquationSolver.Status.FINITE->converged
+                            EquationSolver.Status.ALL_REAL->allReal
+                            EquationSolver.Status.NO_SOLUTION->noSolution
+                            EquationSolver.Status.NOT_CONVERGED->notConverged
+                        }
+                        LabOutput(label+"\n"+r.steps.joinToString("\n")+"\n"+r.roots.mapIndexed{i,z->"x"+(i+1)+" ≈ "+formatExtendedComplex(z)}.joinToString("\n")+(r.residual?.let{"\nε ≈ "+fmt(it)}?:""),roots=r.roots.takeIf{it.isNotEmpty()})
+                    }
+                    83->{
+                        require(lines.size==3&&'y' !in AdvancedMath.freeVariables(lines[0]))
+                        fun bound(i:Int):Double{
+                            require(AdvancedMath.freeVariables(lines[i]).isEmpty())
+                            return AdvancedMath.Expression.parse(lines[i]).complex().real()
+                        }
+                        val a=bound(1);val b=bound(2)
+                        val f=AdvancedMath.Expression.parse(lines[0]);val task=currentCoroutineContext()
+                        val r=AdaptiveQuadrature.integrate({x->task.ensureActive();f.real(x)},a,b)
+                        LabOutput("∫ ["+fmt(a)+", "+fmt(b)+"] "+lines[0]+" dx\n"+(r.value?.let(::fmt)?:"—")+"\nε ≈ "+(r.estimatedError?.let(::fmt)?:"—")+"\nN = "+r.evaluations+"\n"+r.status.name)
+                    }
+                    else->error("operation")
+                }
+            }}catch(e:CancellationException){throw e}catch(e:Exception){error=true}finally{working=false}
+        }
 
     }
     LaunchedEffect(autoRun){if(autoRun&&!autoConsumed){autoConsumed=true;execute()}}
