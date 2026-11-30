@@ -46,6 +46,7 @@ private fun PhotoTaskRouter.Tool.label():Int=when(this){
 @Composable internal fun PhotoSmartPanel(enabled:Boolean,onRun:(PhotoTaskRouter.Route)->Unit){
     val context=LocalContext.current;val scope=rememberCoroutineScope()
     var text by rememberSaveable{mutableStateOf("")}
+    var matrices by remember{mutableStateOf(emptyList<String>())}
     var blocks by remember{mutableStateOf(emptyList<String>())}
     var neural by rememberSaveable{mutableStateOf(false)}
     var neuralText by remember{mutableStateOf<String?>(null)}
@@ -66,11 +67,11 @@ private fun PhotoTaskRouter.Tool.label():Int=when(this){
         if(busy){owned?.delete();return}
         busy=true;failed=false;empty=false;text="";manual=null;prepared="";alternatives=emptyList();blocks=emptyList()
         val improve=enhance;val useNeural=neural
-        neuralText=null;neuralUnavailable=false
+        neuralText=null;neuralUnavailable=false;matrices=emptyList()
         job=scope.launch{
             try{
                 val found=PhotoOcr.read(context.contentResolver,uri,improve)
-                ensureActive();text=found.text;alternatives=found.candidates;blocks=found.exercises;empty=found.text.isBlank()
+                ensureActive();text=found.text;alternatives=found.candidates;blocks=found.exercises;matrices=found.matrices;empty=found.text.isBlank()
                 if(useNeural){val candidate=NeuralPhoto.transcribe(context.contentResolver,uri);ensureActive();neuralText=candidate;neuralUnavailable=candidate==null}
             }catch(e:CancellationException){throw e}catch(e:Exception){failed=true}
             finally{owned?.delete();busy=false}
@@ -129,6 +130,12 @@ private fun PhotoTaskRouter.Tool.label():Int=when(this){
                 }
             }
         }
+    }
+    if(matrices.isNotEmpty()){
+        Text(stringResource(R.string.ux_matrix_candidate),style=MaterialTheme.typography.bodySmall)
+        matrices.forEach{matrix->OutlinedButton(enabled=!busy,onClick={
+            text=matrix;manual=null;prepared="";empty=false;alternatives=emptyList()
+        },modifier=Modifier.fillMaxWidth()){Text(matrix,maxLines=8)}}
     }
     if(blocks.size>1){
         Text(stringResource(R.string.ux_next_blocks))

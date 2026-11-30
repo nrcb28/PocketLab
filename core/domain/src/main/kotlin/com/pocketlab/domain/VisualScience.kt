@@ -69,15 +69,29 @@ object PhysicsWordProblems {
             return if(m.size==1)m.single().groupValues[1].toDouble().takeIf{it.isFinite()&&abs(it)<=1e100}else null
         }
         fun result(formula:String,value:Double,unit:String)=Result(formula,value.also{require(it.isFinite())},unit)
+        fun asks(words:String)=Regex("(?:calcula|calcular|determina|halla|calculate|find|determine|cu[aá]l\\s+es)\\s+(?:(?:la|el|the)\\s+)?(?:"+words+")\\b").containsMatchIn(s)
+        val requests=listOf("velocidad(?: media)?|speed","fuerza|force","voltaje|tensi[oó]n|voltage","energ[ií]a cin[eé]tica|kinetic energy","cantidad de movimiento|momentum","potencia el[eé]ctrica|electric power","resistencia|resistance","corriente|current")
+        require(requests.count(::asks)==1){"ambiguous requested quantity"}
         return when{
-            Regex("\\b(velocidad|speed)\\b").containsMatchIn(s)->{
+            asks(requests[0])->{
                 val d=requireNotNull(quantity("m|metros?"));val t=requireNotNull(quantity("s|segundos?"));require(d>=0&&t>0);result("v = d/t",d/t,"m/s")
             }
-            Regex("\\b(fuerza|force)\\b").containsMatchIn(s)->{
+            asks(requests[1])->{
                 val m=requireNotNull(quantity("kg|kilogramos?"));val a=requireNotNull(quantity("m/s\\^2|m/s²"));require(m>=0);result("F = m*a",m*a,"N")
             }
-            Regex("\\b(voltaje|tensi[oó]n|voltage)\\b").containsMatchIn(s)->{
+            asks(requests[2])->{
                 val i=requireNotNull(quantity("a|amperios?"));val r=requireNotNull(quantity("ω|ohmios?|ohms?"));require(r>=0);result("V = I*R",i*r,"V")
+            }
+            asks(requests[3])||asks(requests[4])->{
+                val m=requireNotNull(quantity("kg|kilogramos?"));val v=requireNotNull(quantity("m/s"));require(m>=0)
+                if(asks(requests[3]))result("E = m*v²/2",m*v*v/2,"J")else result("p = m*v",m*v,"kg·m/s")
+            }
+            asks(requests[5])||asks(requests[6])->{
+                val v=requireNotNull(quantity("v|voltios?|volts?"));val i=requireNotNull(quantity("a|amperios?"))
+                if(asks(requests[5]))result("P = V*I",v*i,"W")else{require(i!=0.0);result("R = V/I",v/i,"Ω")}
+            }
+            asks(requests[7])->{
+                val v=requireNotNull(quantity("v|voltios?|volts?"));val r=requireNotNull(quantity("ω|ohmios?|ohms?"));require(r>0);result("I = V/R",v/r,"A")
             }
             else->throw IllegalArgumentException("unsupported word problem")
         }

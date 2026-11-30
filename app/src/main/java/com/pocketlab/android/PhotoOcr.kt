@@ -16,7 +16,7 @@ import kotlin.coroutines.resumeWithException
 /** Full-resolution source is decoded with a bounded target before running the local model. */
 internal object PhotoOcr {
     private const val MAX_EDGE=2400
-    data class Reading(val text:String,val candidates:List<String>,val exercises:List<String>)
+    data class Reading(val text:String,val candidates:List<String>,val exercises:List<String>,val matrices:List<String> = emptyList())
     suspend fun recognize(resolver:ContentResolver,uri:Uri):String=read(resolver,uri).text
     suspend fun read(resolver:ContentResolver,uri:Uri,enhance:Boolean=false):Reading=withContext(Dispatchers.IO){
         var bitmap=ImageDecoder.decodeBitmap(ImageDecoder.createSource(resolver,uri)){decoder,info,_->
@@ -55,7 +55,14 @@ internal object PhotoOcr {
                                         if(tokens.size==elements.size)com.pocketlab.domain.FormulaLayout.candidates(tokens)else emptyList()
                                     }.getOrDefault(emptyList())else emptyList()
                                     val blocks=task.result.textBlocks.take(128).map{it.text}
-                                    continuation.resume(Reading(text,candidates,com.pocketlab.domain.PhotoTaskRouter.exercises(blocks)))
+                                    val matrices=task.result.textBlocks.take(24).mapNotNull{block->
+                                        val es=block.lines.flatMap{it.elements}
+                                        runCatching{
+                                            val ts=es.mapNotNull{e->e.boundingBox?.let{b->com.pocketlab.domain.FormulaLayout.Token(e.text,b.left,b.top,b.right,b.bottom)}}
+                                            if(ts.size==es.size)com.pocketlab.domain.MatrixLayout.reconstruct(ts)else null
+                                        }.getOrNull()
+                                    }.distinct().take(8)
+                                    continuation.resume(Reading(text,candidates,com.pocketlab.domain.PhotoTaskRouter.exercises(blocks),matrices))
                                 }
                                 else continuation.resumeWithException(IllegalArgumentException("Recognized text exceeds limit"))
                             }else continuation.resumeWithException(task.exception?:IllegalStateException("Recognition failed"))

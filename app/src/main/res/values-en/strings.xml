@@ -1050,4 +1050,5 @@
     <string name="ux_neural_unavailable">Visual model unavailable or not ready. Standard OCR is retained; check local model setup in the assistant.</string>
     <string name="ux_neural_review">AI transcription candidate. It may contain errors; compare with the photo.</string>
     <string name="ux_neural_use">Use editable transcription</string>
+    <string name="ux_matrix_candidate">Possible detected matrices. Review rows and choose an operation.</string>
 </resources>
