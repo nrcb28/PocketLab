@@ -103,6 +103,83 @@ object AdvancedMath {
             }
         }
     }
+
+    data class SymbolicResult(val expression:String,val steps:List<String>)
+    private fun Node.literal():Double?=when(this){is Literal->n.takeIf{it.im==0.0}?.re;is Neg->a.literal()?.let{-it};else->null}
+    private fun Node.constant():Boolean=when(this){is Literal->true;is Variable->false;is Neg->a.constant();is Binary->a.constant()&&b.constant();is Call->a.constant()}
+    private fun Node.render():String=when(this){
+        is Literal->{require(n.im==0.0);n.re.toString()}
+        is Variable->{require(!second); "x"}
+        is Neg->"(-"+a.render()+")"
+        is Binary->"("+a.render()+op+b.render()+")"
+        is Call->name+"("+a.render()+")"
+    }
+    private fun combine(op:Char,a:String,b:String):String{
+        val out=when{
+            op=='+'&&a=="0"->b;op=='+'&&b=="0"->a
+            op=='-'&&b=="0"->a
+            op=='*'&&(a=="0"||b=="0")->"0"
+            op=='*'&&a=="1"->b;op=='*'&&b=="1"->a
+            op=='/'&&b=="1"->a
+            op=='^'&&b=="1"->a
+            else->"($a$op$b)"
+        }
+        require(out.length<=8000);return out
+    }
+    fun symbolicDerivative(source:String):SymbolicResult{
+        val root=Parser(source).parse();val steps=mutableListOf<String>()
+        fun diff(n:Node):String{
+            val a:String;val b:String
+            val out=when(n){
+                is Literal->{require(n.n.im==0.0);"0"}
+                is Variable->{require(!n.second);"1"}
+                is Neg->"(-"+diff(n.a)+")"
+                is Binary->{a=n.a.render();b=n.b.render();val da=diff(n.a);val db=diff(n.b)
+                    when(n.op){
+                        '+'->combine('+',da,db);'-'->combine('-',da,db)
+                        '*'->combine('+',combine('*',da,b),combine('*',a,db))
+                        '/'->combine('/',combine('-',combine('*',da,b),combine('*',a,db)),combine('^',b,"2"))
+                        '^'->{val p=n.b.literal();require(p!=null){"only constant literal powers"};if(p==0.0)"0" else if(p==1.0)da else combine('*',combine('*',p.toString(),combine('^',a,(p-1).toString())),da)}
+                        else->error("operator")
+                    }
+                }
+                is Call->{a=n.a.render();val outer=when(n.name){
+                    "sin"->"cos($a)";"cos"->"(-sin($a))";"tan"->"(1/(cos($a)^2))";"exp"->"exp($a)";"ln"->"(1/$a)";"log"->"(1/($a*ln(10)))";"sqrt"->"(1/(2*sqrt($a)))"
+                    "asin"->"(1/sqrt(1-$a^2))";"acos"->"(-1/sqrt(1-$a^2))";"atan"->"(1/(1+$a^2))"
+                    else->error("unsupported symbolic function")
+                };combine('*',outer,diff(n.a))}
+            }
+            require(out.length<=8000&&steps.size<160)
+            steps.add("d/dx "+n.render()+" = "+out)
+            return out
+        }
+        val result=diff(root);return SymbolicResult(result,steps.takeLast(30))
+    }
+    /** Elementary primitives, on real intervals where the original expression and primitive are defined. */
+    fun symbolicIntegral(source:String):SymbolicResult{
+        val root=Parser(source).parse();val steps=mutableListOf<String>()
+        fun isX(n:Node)=n is Variable&&!n.second
+        fun integrate(n:Node):String{
+            val out=when(n){
+                is Literal->{require(n.n.im==0.0);combine('*',n.render(),"x")}
+                is Variable->{require(!n.second);"(x^2/2)"}
+                is Neg->"(-"+integrate(n.a)+")"
+                is Binary->when(n.op){
+                    '+','-'->combine(n.op,integrate(n.a),integrate(n.b))
+                    '*'->when{n.a.constant()->combine('*',n.a.render(),integrate(n.b));n.b.constant()->combine('*',n.b.render(),integrate(n.a));else->error("unsupported integral")}
+                    '/'->when{n.b.constant()->{require(n.b.eval(0.0).real()!=0.0);combine('/',integrate(n.a),n.b.render())};n.a.constant()&&isX(n.b)->combine('*',n.a.render(),"ln(abs(x))");else->error("unsupported integral")}
+                    '^'->{require(isX(n.a));val p=n.b.literal()?:error("power");require(p.isFinite());if(p== -1.0)"ln(abs(x))" else "(x^("+(p+1)+")/("+(p+1)+"))"}
+                    else->error("operator")
+                }
+                is Call->{require(isX(n.a));when(n.name){
+                    "sin"->"(-cos(x))";"cos"->"sin(x)";"exp"->"exp(x)";"ln"->"(x*ln(x)-x)";"log"->"((x*ln(x)-x)/ln(10))";"sqrt"->"(2*x^1.5/3)";"tan"->"(-ln(abs(cos(x))))";else->error("unsupported integral")
+                }}
+            }
+            require(out.length<=8000&&steps.size<160);steps.add("integral "+n.render()+" = "+out);return out
+        }
+        val result=integrate(root);return SymbolicResult(result,steps.takeLast(30))
+    }
+
     data class Point(val x:Double,val y:Double?)
     fun plot(f:Expression,a:Double,b:Double,n:Int=401):List<Point>{
         require(a.isFinite()&&b.isFinite()&&a<b&&abs(a)<=1e6&&abs(b)<=1e6&&n in 2..2001)

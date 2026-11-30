@@ -851,4 +851,8 @@
     <string name="ux_lab_fit_intercept">Intercept</string>
     <string name="ux_lab_fit_rms">Residual RMS</string>
     <string name="ux_lab_fit_blocks">Blocks used</string>
+    <string name="ux_lab_symbolic">Symbolic differentiation and integration</string>
+    <string name="ux_lab_symbolic_hint">First line D (derivative) or I (integral); second expression. Elementary differentiation with product, quotient and chain rules; integration of powers, sums and basic functions of x. Valid real domains only; not a general CAS.</string>
+    <string name="ux_lab_bool_expr">Boolean expression logic</string>
+    <string name="ux_lab_bool_hint">Variables A–D; ! NOT, &amp; AND, ^ XOR, | OR, parentheses. Precedence in that order. Example !(A^B).</string>
 </resources>

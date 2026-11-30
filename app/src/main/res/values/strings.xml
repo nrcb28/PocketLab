@@ -850,4 +850,8 @@
     <string name="ux_lab_fit_intercept">Intersección</string>
     <string name="ux_lab_fit_rms">RMS residual</string>
     <string name="ux_lab_fit_blocks">Bloques utilizados</string>
+    <string name="ux_lab_symbolic">Derivación e integración simbólicas</string>
+    <string name="ux_lab_symbolic_hint">Primera línea D (derivada) o I (integral); segunda expresión. Derivación de funciones elementales con reglas de producto, cociente y cadena; integración de potencias, sumas y funciones básicas de x. Solo dominios reales válidos; no es un CAS general.</string>
+    <string name="ux_lab_bool_expr">Lógica booleana por expresiones</string>
+    <string name="ux_lab_bool_hint">Variables A–D; ! negación, &amp; AND, ^ XOR, | OR, paréntesis. Prioridad en ese orden. Ejemplo !(A^B).</string>
 </resources>
