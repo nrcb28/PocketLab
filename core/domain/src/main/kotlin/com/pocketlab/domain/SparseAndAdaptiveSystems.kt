@@ -47,7 +47,7 @@ class SparseMatrix private constructor(val rows:Int,val cols:Int,private val off
         return SparseMatrix(cols,rows,start,outIndex,out)
     }
     fun entries():List<Entry> = buildList{
-        for(r in 0 until rows)for(i in offsets[r] until offsets[r+1])add(Entry(r,indices[i],data[i]))
+        for(r in 0 until rows)for(i in offsets[r] until offsets[r+1])add(Entry(r,this@SparseMatrix.indices[i],data[i]))
     }
 }
 
