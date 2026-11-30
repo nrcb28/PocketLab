@@ -954,4 +954,11 @@
     <string name="ux_extended_vectors_hint">Dos expresiones u(x,y) y v(x,y); tercera fila: xmin xmax ymin ymax. Flechas escaladas.</string>
     <string name="ux_extended_number">Teoría de números</string>
     <string name="ux_extended_number_hint">PRIME n, FACTOR n, BEZOUT a b, INV a m, o CRT seguido de filas residuo módulo.</string>
+    <string name="ux_calc_share">Compartir cálculo</string>
+    <string name="ux_calc_library">Biblioteca de cálculos</string>
+    <string name="ux_calc_favorites">Fórmulas favoritas</string>
+    <string name="ux_calc_name">Nombre de fórmula</string>
+    <string name="ux_calc_save">Guardar fórmula</string>
+    <string name="ux_calc_restore">Recuperar expresión</string>
+    <string name="ux_calc_storage_error">No se pudo guardar o leer el historial local.</string>
 </resources>

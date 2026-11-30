@@ -18,6 +18,9 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
+import com.pocketlab.android.data.CalculatorDatabase
+import com.pocketlab.android.data.CalculationRecord
 import androidx.compose.ui.text.AnnotatedString
 import com.pocketlab.domain.*
 import kotlinx.coroutines.*
@@ -69,6 +72,10 @@ private data class MathOutput(val text:String?=null,val plot:MathPlot?=null,val 
     val scope=rememberCoroutineScope()
     var job by remember{mutableStateOf<Job?>(null)}
     val clipboard=LocalClipboardManager.current
+    val context=LocalContext.current
+    val dao=remember(context){CalculatorDatabase.get(context).dao()}
+    var libraryRevision by remember{mutableIntStateOf(0)}
+    var storageError by remember{mutableStateOf(false)}
     val determinant=stringResource(R.string.ux_math_determinant)
     val noPath=stringResource(R.string.ux_math_no_path)
     val pathLabel=stringResource(R.string.ux_math_path)
@@ -78,7 +85,8 @@ private data class MathOutput(val text:String?=null,val plot:MathPlot?=null,val 
     fun key(token:String){val e=CalculatorEditor.key(editor.text,editor.selection.start,editor.selection.end,token);editor=TextFieldValue(e.text,TextRange(e.cursor));clear()}
     fun run(action:()->MathOutput){
         if(working)return
-        working=true;result=null;plot=null;graph=null;error=false
+        working=true;result=null;plot=null;graph=null;error=false;storageError=false
+        val savedExpression=expression;val savedX=x;val savedY=y;val savedTab=tab
         job=scope.launch{
             try{
                 val out=withContext(Dispatchers.Default){action()}
@@ -86,6 +94,7 @@ private data class MathOutput(val text:String?=null,val plot:MathPlot?=null,val 
                 result=out.text;plot=out.plot;graph=out.graph
                 out.answer?.let{answer=it}
                 out.text?.let{history=ArrayList((listOf(it.take(2000))+history).take(8))}
+                if(savedTab==0&&out.text!=null){try{dao.record(CalculationRecord(expression=savedExpression,x=savedX,y=savedY,result=out.text.take(12000),createdAt=System.currentTimeMillis()));libraryRevision++}catch(e:CancellationException){throw e}catch(e:Exception){storageError=true}}
             }catch(e:CancellationException){throw e}
             catch(e:Exception){error=true}
             finally{working=false}
@@ -196,9 +205,11 @@ private data class MathOutput(val text:String?=null,val plot:MathPlot?=null,val 
         }
         if(working){LinearProgressIndicator(Modifier.fillMaxWidth());Text(stringResource(R.string.ux_math_processing));TextButton(onClick={job?.cancel()}){Text(stringResource(R.string.cancel))}}
         if(error)Text(stringResource(R.string.ux_math_invalid),color=MaterialTheme.colorScheme.error)
-        result?.let{value->OutlinedCard(Modifier.fillMaxWidth()){Column(Modifier.padding(12.dp)){Text(stringResource(R.string.ux_math_result),style=MaterialTheme.typography.titleMedium);SelectionContainer{Text(value,style=MaterialTheme.typography.bodyLarge)};TextButton(onClick={clipboard.setText(AnnotatedString(value))}){Text(stringResource(R.string.copy_result))}}}}
+        result?.let{value->OutlinedCard(Modifier.fillMaxWidth()){Column(Modifier.padding(12.dp)){Text(stringResource(R.string.ux_math_result),style=MaterialTheme.typography.titleMedium);SelectionContainer{Text(value,style=MaterialTheme.typography.bodyLarge)};ShareCalculation(value);TextButton(onClick={clipboard.setText(AnnotatedString(value))}){Text(stringResource(R.string.copy_result))}}}}
         plot?.let{FunctionCanvas(it)}
         graph?.let{GraphCanvas(it)}
+        if(storageError)Text(stringResource(R.string.ux_calc_storage_error),color=MaterialTheme.colorScheme.error)
+        if(tab==0)CalculatorLibrary(expression,{exp,oldX,oldY->editor=TextFieldValue(exp,TextRange(exp.length));oldX?.let{x=it};oldY?.let{y=it};clear()},libraryRevision,!working)
         if(history.isNotEmpty()){
             Text(stringResource(R.string.ux_math_history),style=MaterialTheme.typography.titleMedium)
             history.take(5).forEach{entry->OutlinedCard(Modifier.fillMaxWidth()){Column(Modifier.padding(8.dp)){Text(entry,style=MaterialTheme.typography.bodySmall,maxLines=4);TextButton(onClick={clipboard.setText(AnnotatedString(entry))}){Text(stringResource(R.string.copy_result))}}}}
