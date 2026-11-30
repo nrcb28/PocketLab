@@ -6,6 +6,8 @@ plugins {
 }
 val pocketlabLocalAi = providers.gradleProperty("pocketlabLocalAi").orElse("true").map { it.toBooleanStrict() }
 val pocketlabNativeMath = providers.gradleProperty("pocketlabNativeMath").orElse("false").map { it.toBooleanStrict() }
+val pocketlabRustMath = providers.gradleProperty("pocketlabRustMath").orElse("false").map { it.toBooleanStrict() }
+require(!pocketlabRustMath.get()||pocketlabNativeMath.get())
 android {
     namespace = "com.pocketlab.android"
     compileSdk = 35
@@ -17,6 +19,8 @@ android {
         versionName = "1.0.0-beta13"
         buildConfigField("boolean","LOCAL_AI_INCLUDED",pocketlabLocalAi.get().toString())
         buildConfigField("boolean","NATIVE_MATH_INCLUDED",pocketlabNativeMath.get().toString())
+        buildConfigField("boolean","RUST_MATH_INCLUDED",pocketlabRustMath.get().toString())
+        if(pocketlabNativeMath.get()) externalNativeBuild { cmake { arguments += "-DPOCKETLAB_RUST="+(if(pocketlabRustMath.get())"ON" else "OFF") } }
         if(pocketlabNativeMath.get()) ndk { abiFilters += listOf("arm64-v8a","armeabi-v7a","x86_64") }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

@@ -24,11 +24,17 @@ jobs:
       - run: bash scripts/setup_android_ci.sh
       - name: Install native Android tools
         run: sdkmanager --sdk_root="$ANDROID_HOME" "ndk;27.2.12479018" "cmake;3.22.1"
+      - name: Test and cross-compile Rust kernels
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          cargo test --manifest-path native/rust-math/Cargo.toml
+          bash scripts/build_rust_math.sh
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.13'
       - name: Build native Full APK
-        run: gradle -PpocketlabNativeMath=true -PpocketlabLocalAi=true :core:domain:test :app:lintDebug :app:assembleDebug --stacktrace
+        run: gradle -PpocketlabNativeMath=true -PpocketlabRustMath=true -PpocketlabLocalAi=true :core:domain:test :app:lintDebug :app:assembleDebug --stacktrace
       - name: Check APK and included ABIs
         run: |
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose app/build/outputs/apk/debug/app-debug.apk
