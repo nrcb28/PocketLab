@@ -411,3 +411,36 @@ mod sparse_tests{
         assert!(sparse::multiply(&offsets,&indices,&a,&x,&mut y));assert!(y.iter().all(|v|*v==6.));
     }
 }
+
+pub fn photo_contrast(pixels:&mut [u32])->bool{
+    if pixels.is_empty()||pixels.len()>262_144{return false}
+    fn gray(p:u32)->usize { ((77*((p>>16)&255)+150*((p>>8)&255)+29*(p&255))>>8) as usize }
+    let mut hist=[0usize;256];
+    for &p in pixels.iter(){hist[gray(p)]+=1;}
+    let tail=pixels.len()/100;let mut lo=0;let mut hi=255;let mut sum=0;
+    while lo<255&&sum+hist[lo]<=tail{sum+=hist[lo];lo+=1}
+    sum=0;while hi>0&&sum+hist[hi]<=tail{sum+=hist[hi];hi-=1}
+    if hi.saturating_sub(lo)<24{return true}
+    for p in pixels{
+        let g=(((gray(*p) as i32-lo as i32)*255/(hi-lo) as i32).clamp(0,255)) as u32;
+        *p=(*p&0xff000000)|(g<<16)|(g<<8)|g;
+    }
+    true
+}
+/// # Safety
+/// Caller provides an initialized, exclusively writable allocation of len pixels.
+#[no_mangle]
+pub unsafe extern "C" fn pocketlab_rust_photo_contrast(pixels:*mut u32,len:usize)->i32{
+    if !(1..=262_144).contains(&len)||checked_range(pixels,len).is_none(){return 1}
+    if photo_contrast(unsafe{std::slice::from_raw_parts_mut(pixels,len)}){0}else{2}
+}
+#[cfg(test)]
+mod photo_tests{
+    use super::*;
+    #[test]fn ffi_photo_contrast(){
+        let mut pixels=[0xff404040,0xff808080,0xffc0c0c0];
+        assert_eq!(unsafe{pocketlab_rust_photo_contrast(pixels.as_mut_ptr(),3)},0);
+        assert_eq!(pixels,[0xff000000,0xff7f7f7f,0xffffffff]);
+        assert_eq!(unsafe{pocketlab_rust_photo_contrast(pixels.as_mut_ptr(),0)},1);
+    }
+}

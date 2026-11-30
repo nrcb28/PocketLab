@@ -148,3 +148,24 @@ Java_com_pocketlab_android_NativeSparseMath_nativeMultiply(JNIEnv* env,jobject,j
     (void)env;(void)offsets;(void)indices;(void)values;(void)x;return nullptr;
 #endif
 }
+
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_pocketlab_android_PhotoContrast_nativeStretch(JNIEnv* env,jobject,jintArray pixels) noexcept {
+#if defined(POCKETLAB_RUST)
+    if(!pixels)return JNI_FALSE;
+    const auto n=env->GetArrayLength(pixels);
+    if(n<1||n>262144)return JNI_FALSE;
+    try{
+        const auto count=static_cast<std::size_t>(n);
+        pocketlab::MemoryBudget::Lease lease(mathBudget,count*sizeof(jint));
+        if(!lease)return JNI_FALSE;
+        std::vector<jint> data(count);
+        env->GetIntArrayRegion(pixels,0,n,data.data());if(env->ExceptionCheck())return JNI_FALSE;
+        static_assert(sizeof(jint)==sizeof(std::uint32_t));
+        if(pocketlab_rust_photo_contrast(reinterpret_cast<std::uint32_t*>(data.data()),count)!=0)return JNI_FALSE;
+        env->SetIntArrayRegion(pixels,0,n,data.data());return env->ExceptionCheck()?JNI_FALSE:JNI_TRUE;
+    }catch(...){return JNI_FALSE;}
+#else
+    (void)env;(void)pixels;return JNI_FALSE;
+#endif
+}
