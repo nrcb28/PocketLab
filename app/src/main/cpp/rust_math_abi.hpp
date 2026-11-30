@@ -7,3 +7,5 @@ extern "C" int pocketlab_rust_matmul(const double*,std::size_t,const double*,std
 extern "C" int pocketlab_rust_solve(double*,std::size_t,double*,std::size_t,std::size_t) noexcept;
 #include <cstdint>
 extern "C" int pocketlab_rust_csr(const std::int32_t*,std::size_t,const std::int32_t*,std::size_t,const double*,std::size_t,const double*,std::size_t,double*,std::size_t) noexcept;
+
+extern "C" int pocketlab_rust_photo_contrast(std::uint32_t*,std::size_t) noexcept;

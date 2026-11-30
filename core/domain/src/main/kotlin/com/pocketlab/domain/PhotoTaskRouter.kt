@@ -4,7 +4,7 @@ package com.pocketlab.domain
  * The selected input must be confirmed by the user before a calculation starts. */
 object PhotoTaskRouter {
     enum class Tool(val mode:Int){
-        EXPRESSION(80), EQUATION(82), DEFINITE(83), RELATION(84), SYMBOLIC(13), ROOTS(17), INVERSE(4), SVD(66),
+        EXPRESSION(80), EQUATION(82), DEFINITE(83), RELATION(84), TRANSCENDENTAL(85), LIMIT(86), PHYSICS(87), SYMBOLIC(13), ROOTS(17), INVERSE(4), SVD(66),
         PINV(69), PCA(70), CHOLESKY(71), COMPLEX_SYSTEM(56), MATRIX_PRODUCT(73),
         SPARSE(64), STATISTICS(44), LAPLACE(59), Z_TRANSFORM(60), GRAPH(81), LATEX(79)
     }
@@ -55,8 +55,23 @@ object PhotoTaskRouter {
             row.size==parsed[0].size&&row.all{it.toDoubleOrNull()?.isFinite()==true}
         }
     }
+    /** Split independently reviewable OCR blocks; never infer where a multi-line matrix ends. */
+    fun exercises(blocks:List<String>):List<String>{
+        require(blocks.size<=128)
+        return blocks.flatMap{block->block.split(Regex("\\n\\s*\\n"))}.map{it.trim()}
+            .filter{it.isNotBlank()&&it.length<=6000}.distinct().take(24)
+    }
     fun detect(raw:String):Route?{
         var text=normalize(raw);if(text.isBlank())return null
+        val limit=Regex("^(?:l[ií]mite|limit|lim)\\s+(?:x\\s*(?:→|->)\\s*)?([^:\\n]+):\\s*(.+)$",RegexOption.IGNORE_CASE).matchEntire(text)
+        if(limit!=null&&expression(limit.groupValues[2]))return Route(Tool.LIMIT,limit.groupValues[2]+"\n"+limit.groupValues[1].trim())
+        val bracket=Regex("^(.+=.+)\\n\\s*\\[([^,\\]]+),([^\\]]+)\\]\\s*$").matchEntire(text)
+        if(bracket!=null){
+            val eq=bracket.groupValues[1];val a=bracket.groupValues[2].trim();val b=bracket.groupValues[3].trim()
+            if(eq.split('=').size==2&&eq.split('=').all(::expression)&&constant(a)&&constant(b))return Route(Tool.TRANSCENDENTAL,"$eq\n$a\n$b")
+        }
+        if(runCatching{PhysicsWordProblems.solve(text)}.isSuccess)return Route(Tool.PHYSICS,text)
+        if(text.lines().size in 2..12&&text.lines().all{line->Regex("<=|>=|!=|≤|≥|≠|=|<|>").findAll(line).count()==1}&&runCatching{RationalRelations.solve(text)}.isSuccess)return Route(Tool.RELATION,text)
         // Accept an explicit request for a sign relation in either language.
         text=text.replace(Regex("^(?:resuelve|resolver|solve)\\s+(?:(?:la|the)\\s+)?(?:inecuaci[oó]n|desigualdad|inequality)(?:\\s*:\\s*|\\s+)",RegexOption.IGNORE_CASE),"")
         // Explicit equation requests or a standalone equality; no assumed values.
@@ -94,7 +109,8 @@ object PhotoTaskRouter {
             if(!lower.startsWith(name))continue
             val rest=text.substring(name.length)
             if(rest.isEmpty()||rest.first() !in listOf(' ',':','\n','\t'))continue
-            val body=rest.trimStart(' ',':','\n','\t')
+            var body=rest.trimStart(' ',':','\n','\t')
+            if(tool in setOf(Tool.SVD,Tool.PINV,Tool.PCA,Tool.INVERSE,Tool.CHOLESKY))body=body.lines().joinToString("\n"){it.trim().trim('[',']','(',')','│','|').trim()}
             if(body.isBlank())return null
             return when(tool){
                 Tool.SYMBOLIC->if(expression(body))Route(tool,(if(names.first()=="integra")"I" else "D")+"\n"+body)else null
