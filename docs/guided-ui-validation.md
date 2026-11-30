@@ -79,3 +79,6 @@ Cambios sobre validation/alpha11: navegación compacta, contraste de barras del 
 
 ## Beta14 inference and two-phase optimization
 - Separate two-phase simplex supports negative RHS with artificial variable, bounded pivots and normalized residual/objective checks. Distinguishes infeasible, unbounded, optimum and numerical/iteration failures. No claims of exact optimality; ill-conditioned problems may fail. Added Student t and chi-square tails (bounded incomplete beta/gamma), one-sample and Welch t tests and chi-square goodness-of-fit with explicit assumptions. Tests in AdvancedInferenceTest. Existing simplex and statistical operations retained.
+
+## Beta14 stabilization gate
+- Do not advance to new features until the same commit passes conventional Core/Full, native Full and Android API 29–36 matrix. Added Android NativeMathIntegrationTest: mandatory JNI execution when packaged, independent direct DFT reference for complex forward/inverse cases, maximum-length round trip, cache size/direction reuse, input immutability, rejection of invalid input and simultaneous worker isolation. Native workflow runs these on API35 x86_64 before publishing its APK. Host and emulator checks do not certify ARM64 NEON on physical hardware: a physical ARM64 run, sensor smoke tests and benchmark remain necessary for device-specific release confidence. No promise of zero defects.

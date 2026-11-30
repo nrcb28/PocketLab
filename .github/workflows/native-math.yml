@@ -10,7 +10,7 @@ permissions:
 jobs:
   native:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - name: Native FFT host sanitizers
@@ -35,6 +35,19 @@ jobs:
           gradle-version: '8.13'
       - name: Build native Full APK
         run: gradle -PpocketlabNativeMath=true -PpocketlabRustMath=true -PpocketlabLocalAi=true :core:domain:test :app:lintDebug :app:assembleDebug --stacktrace
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Validate actual JNI execution on Android
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: gradle -PpocketlabNativeMath=true -PpocketlabRustMath=true -PpocketlabLocalAi=true -Pandroid.testInstrumentationRunnerArguments.class=com.pocketlab.android.NativeMathIntegrationTest :app:connectedDebugAndroidTest --stacktrace
       - name: Check APK and included ABIs
         run: |
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose app/build/outputs/apk/debug/app-debug.apk
@@ -46,3 +59,12 @@ jobs:
         with:
           name: pocketlab-full-native
           path: app/build/outputs/apk/debug/pocketlab-full-native-debug.apk
+      - name: Upload native instrumentation diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pocketlab-native-test-reports
+          if-no-files-found: ignore
+          path: |
+            app/build/reports/androidTests/
+            app/build/outputs/androidTest-results/
