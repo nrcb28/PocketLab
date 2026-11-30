@@ -342,4 +342,28 @@ class NativeMathIntegrationTest {
             assertTrue(after[1]<=2097152L)
         }finally{NativeMemoryMonitor.pressure(false)}
     }
+
+    @Test fun sustainedNativeMemoryProfile(){
+        if(!BuildConfig.NATIVE_MATH_INCLUDED)return
+        try{
+            NativeMemoryMonitor.pressure(false)
+            val baseline=requireNotNull(NativeMemoryMonitor.stats())
+            assertEquals(0L,baseline[0])
+            for(i in 0 until 120){
+                val n=if(i%2==0)4096 else 16384
+                val re=DoubleArray(n){sin(it*0.1)};val im=DoubleArray(n)
+                val result=required(re,im,false,BuildConfig.RUST_MATH_INCLUDED)
+                if(i%20==0){
+                    val inverse=required(result.re,result.im,true,BuildConfig.RUST_MATH_INCLUDED)
+                    assertParity(FastSignalMath.ComplexBuffer(re,im),inverse)
+                    val s=requireNotNull(NativeMemoryMonitor.stats())
+                    assertEquals(0L,s[0])
+                    android.util.Log.i("PocketLabMemory","iteration="+i+" scratch="+s.joinToString(",")+" nativeHeap="+android.os.Debug.getNativeHeapAllocatedSize()+" pssKiB="+android.os.Debug.getPss())
+                }
+            }
+            val end=requireNotNull(NativeMemoryMonitor.stats())
+            assertEquals(0L,end[0]);assertTrue(end[3]>=baseline[3]+120)
+            android.util.Log.i("PocketLabMemory","complete scratch="+end.joinToString(","))
+        }finally{NativeMemoryMonitor.pressure(false)}
+    }
 }

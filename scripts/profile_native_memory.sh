@@ -16,9 +16,10 @@ adbdev shell dumpsys package com.pocketlab.android | grep -E 'versionName=|versi
 printf 'run,elapsed_seconds\n' > "$out/times.csv"
 for ((i=1;i<=runs;i++)); do
     start=$SECONDS
-    adbdev shell am instrument -w -r -e class 'com.pocketlab.android.NativeMathIntegrationTest#boundedNativeStressAndIndependentOutputs' com.pocketlab.android.test/androidx.test.runner.AndroidJUnitRunner | tr -d '\r' | tee "$out/run-$i.log"
+    adbdev shell am instrument -w -r -e class 'com.pocketlab.android.NativeMathIntegrationTest#sustainedNativeMemoryProfile' com.pocketlab.android.test/androidx.test.runner.AndroidJUnitRunner | tr -d '\r' | tee "$out/run-$i.log"
     grep -Eq '^OK \(1 test\)' "$out/run-$i.log" || exit 1
     printf '%s,%s\n' "$i" "$((SECONDS-start))" >> "$out/times.csv"
+    adbdev logcat -d -s PocketLabMemory:I "*:S" > "$out/counters-$i.txt" || true
     adbdev shell dumpsys meminfo com.pocketlab.android > "$out/meminfo-$i.txt" || true
     adbdev shell dumpsys thermalservice > "$out/thermal-$i.txt" || true
 done
