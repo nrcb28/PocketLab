@@ -1016,4 +1016,18 @@
     <string name="ux_large_stiff_hint">Expresión dy/dx en x,y; segunda fila inicio fin valor inicial pasos. Euler implícito.</string>
     <string name="ux_large_latex">Visor de notación LaTeX</string>
     <string name="ux_large_latex_hint">Subconjunto local de LaTeX: fracciones, raíces, índices, potencias, integrales y símbolos. No ejecuta comandos.</string>
+    <string name="ux_photo_title">Resolver desde una foto</string>
+    <string name="ux_photo_intro">Haz una foto de un ejercicio o selecciona una imagen. Revisa los símbolos y la herramienta sugerida antes de ejecutar. Reconocimiento local de texto; las fórmulas manuscritas o bidimensionales pueden requerir corrección.</string>
+    <string name="ux_photo_gallery">Galería</string>
+    <string name="ux_photo_recognized">Texto reconocido (editable)</string>
+    <string name="ux_photo_ambiguous">No se ha identificado una operación inequívoca. Selecciona la herramienta y prepara los datos.</string>
+    <string name="ux_photo_detected">Herramienta sugerida. Comprueba los datos antes de ejecutar.</string>
+    <string name="ux_photo_prepared">Datos que recibirá la herramienta</string>
+    <string name="ux_photo_execute">Abrir y ejecutar</string>
+    <string name="ux_photo_empty">No se ha reconocido texto. Prueba otra foto o escribe los datos.</string>
+    <string name="ux_photo_error">No se pudo leer la imagen. Puedes escribir el ejercicio manualmente.</string>
+    <string name="ux_photo_expression">Evaluación de expresiones</string>
+    <string name="ux_photo_expression_hint">Expresión numérica real o compleja, sin variables libres.</string>
+    <string name="ux_photo_graph">Gráfica de función desde texto</string>
+    <string name="ux_photo_graph_hint">Primera fila f(x), segunda fila extremos del intervalo. La sugerencia por defecto es -10 a 10.</string>
 </resources>

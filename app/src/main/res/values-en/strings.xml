@@ -1016,4 +1016,18 @@
     <string name="ux_large_stiff_hint">Expression dy/dx in x,y; second row start end initial value steps. Backward Euler.</string>
     <string name="ux_large_latex">LaTeX notation viewer</string>
     <string name="ux_large_latex_hint">Offline LaTeX subset: fractions, roots, scripts, integrals and symbols. No command execution.</string>
+    <string name="ux_photo_title">Solve from a photo</string>
+    <string name="ux_photo_intro">Take a photo of a problem or select an image. Review the symbols and suggested tool before execution. Local text recognition; handwritten or two-dimensional formulas may need correction.</string>
+    <string name="ux_photo_gallery">Gallery</string>
+    <string name="ux_photo_recognized">Recognized text (editable)</string>
+    <string name="ux_photo_ambiguous">No unambiguous operation detected. Select a tool and prepare its data.</string>
+    <string name="ux_photo_detected">Suggested tool. Check its input before execution.</string>
+    <string name="ux_photo_prepared">Input sent to the tool</string>
+    <string name="ux_photo_execute">Open and run</string>
+    <string name="ux_photo_empty">No text detected. Try another image or enter the data.</string>
+    <string name="ux_photo_error">Could not read the image. You can enter the problem manually.</string>
+    <string name="ux_photo_expression">Expression evaluation</string>
+    <string name="ux_photo_expression_hint">Real or complex numeric expression without free variables.</string>
+    <string name="ux_photo_graph">Function graph from text</string>
+    <string name="ux_photo_graph_hint">First row f(x), second row interval endpoints. Default suggestion is -10 to 10.</string>
 </resources>

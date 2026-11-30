@@ -1,0 +1,113 @@
+package com.pocketlab.android
+
+import android.Manifest
+import android.content.pm.PackageManager
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.FileProvider
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.pocketlab.domain.PhotoTaskRouter
+import kotlinx.coroutines.*
+import java.io.File
+import java.util.UUID
+
+private fun PhotoTaskRouter.Tool.label():Int=when(this){
+    PhotoTaskRouter.Tool.EXPRESSION->R.string.ux_photo_expression
+    PhotoTaskRouter.Tool.SYMBOLIC->R.string.ux_lab_symbolic
+    PhotoTaskRouter.Tool.ROOTS->R.string.ux_precision_roots
+    PhotoTaskRouter.Tool.INVERSE->R.string.ux_lab_inverse
+    PhotoTaskRouter.Tool.SVD->R.string.ux_spectral_svd
+    PhotoTaskRouter.Tool.PINV->R.string.ux_large_pinv
+    PhotoTaskRouter.Tool.PCA->R.string.ux_large_pca
+    PhotoTaskRouter.Tool.CHOLESKY->R.string.ux_large_cholesky
+    PhotoTaskRouter.Tool.COMPLEX_SYSTEM->R.string.ux_new_complex_system
+    PhotoTaskRouter.Tool.MATRIX_PRODUCT->R.string.ux_large_large_product
+    PhotoTaskRouter.Tool.SPARSE->R.string.ux_sparse_sparse
+    PhotoTaskRouter.Tool.STATISTICS->R.string.ux_inference_ttest
+    PhotoTaskRouter.Tool.LAPLACE->R.string.ux_new_laplace_finite
+    PhotoTaskRouter.Tool.Z_TRANSFORM->R.string.ux_new_z_finite
+    PhotoTaskRouter.Tool.GRAPH->R.string.ux_photo_graph
+    PhotoTaskRouter.Tool.LATEX->R.string.ux_large_latex
+}
+@Composable internal fun PhotoSmartPanel(enabled:Boolean,onRun:(PhotoTaskRouter.Route)->Unit){
+    val context=LocalContext.current;val scope=rememberCoroutineScope()
+    var text by rememberSaveable{mutableStateOf("")}
+    var manual by rememberSaveable{mutableStateOf<String?>(null)}
+    var prepared by rememberSaveable{mutableStateOf("")}
+    var busy by remember{mutableStateOf(false)}
+    var failed by remember{mutableStateOf(false)}
+    var empty by remember{mutableStateOf(false)}
+    var pending by rememberSaveable{mutableStateOf<String?>(null)}
+    var job by remember{mutableStateOf<Job?>(null)}
+    var menu by remember{mutableStateOf(false)}
+    val directory=remember(context){File(context.cacheDir,"photo-scan")}
+    fun file(name:String?):File?=name?.takeIf{it.matches(Regex("scan-[a-f0-9-]{36}\\.jpg"))}?.let{File(directory,it)}
+    fun recognize(uri:Uri,owned:File?=null){
+        if(busy){owned?.delete();return}
+        busy=true;failed=false;empty=false;text="";manual=null;prepared=""
+        job=scope.launch{
+            try{
+                val found=PhotoOcr.recognize(context.contentResolver,uri)
+                ensureActive();text=found;empty=found.isBlank()
+            }catch(e:CancellationException){throw e}catch(e:Exception){failed=true}
+            finally{owned?.delete();busy=false}
+        }
+    }
+    val capture=rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()){success->
+        val f=file(pending);pending=null
+        if(success&&f!=null&&f.isFile&&f.length()>0){
+            try{recognize(FileProvider.getUriForFile(context,context.packageName+".photo",f),f)}catch(e:Exception){f.delete();failed=true}
+        }else {f?.delete();if(success)failed=true}
+    }
+    fun launchCamera(){
+        if(busy||pending!=null)return
+        try{
+            check(directory.mkdirs()||directory.isDirectory)
+            // Clean abandoned captures from interrupted sessions, not current captures.
+            directory.listFiles()?.filter{it.name.startsWith("scan-")&&System.currentTimeMillis()-it.lastModified()>86_400_000L}?.forEach{it.delete()}
+            val f=File(directory,"scan-"+UUID.randomUUID()+".jpg")
+            check(f.createNewFile());pending=f.name
+            capture.launch(FileProvider.getUriForFile(context,context.packageName+".photo",f))
+        }catch(e:Exception){file(pending)?.delete();pending=null;failed=true}
+    }
+    val permission=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()){granted->if(granted&&enabled)launchCamera()else failed=true}
+    val gallery=rememberLauncherForActivityResult(ActivityResultContracts.GetContent()){uri->if(uri!=null)recognize(uri)}
+    val route=remember(text){runCatching{PhotoTaskRouter.detect(text)}.getOrNull()}
+    val selected=manual?.let{runCatching{PhotoTaskRouter.Tool.valueOf(it)}.getOrNull()}?:route?.tool
+    val input=if(manual!=null)prepared else route?.input.orEmpty()
+    Text(stringResource(R.string.ux_photo_intro),style=MaterialTheme.typography.bodyMedium)
+    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+        Button(enabled=enabled&&!busy&&pending==null,onClick={
+            failed=false
+            if(context.checkSelfPermission(Manifest.permission.CAMERA)==PackageManager.PERMISSION_GRANTED)launchCamera()
+            else permission.launch(Manifest.permission.CAMERA)
+        }){Text(stringResource(R.string.camera_capture))}
+        OutlinedButton(enabled=!busy&&pending==null,onClick={try{gallery.launch("image/*")}catch(e:Exception){failed=true}}){Text(stringResource(R.string.ux_photo_gallery))}
+    }
+    if(busy){LinearProgressIndicator(Modifier.fillMaxWidth());TextButton(onClick={job?.cancel()}){Text(stringResource(R.string.cancel))}}
+    if(failed||empty)Text(stringResource(if(empty)R.string.ux_photo_empty else R.string.ux_photo_error),color=MaterialTheme.colorScheme.error)
+    OutlinedTextField(text,{text=it.take(6000);manual=null;prepared="";empty=false},enabled=!busy,label={Text(stringResource(R.string.ux_photo_recognized))},minLines=3,maxLines=8,modifier=Modifier.fillMaxWidth())
+    if(text.isNotBlank()){
+        Text(stringResource(if(route==null)R.string.ux_photo_ambiguous else R.string.ux_photo_detected),style=MaterialTheme.typography.bodySmall)
+        Box{
+            OutlinedButton(enabled=!busy,onClick={menu=true},modifier=Modifier.fillMaxWidth()){Text(selected?.let{stringResource(it.label())}?:stringResource(R.string.ux_science_select))}
+            DropdownMenu(expanded=menu,onDismissRequest={menu=false}){
+                PhotoTaskRouter.Tool.entries.forEach{tool->DropdownMenuItem(text={Text(stringResource(tool.label()))},onClick={
+                    prepared=route?.takeIf{it.tool==tool}?.input?:text;manual=tool.name;menu=false
+                })}
+            }
+        }
+        if(selected!=null){
+            OutlinedTextField(input,{prepared=it.take(6000);manual=selected.name},enabled=!busy,label={Text(stringResource(R.string.ux_photo_prepared))},minLines=2,maxLines=8,modifier=Modifier.fillMaxWidth())
+            Button(enabled=!busy&&input.isNotBlank(),onClick={onRun(PhotoTaskRouter.Route(selected,input))},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.ux_photo_execute))}
+        }
+    }
+}

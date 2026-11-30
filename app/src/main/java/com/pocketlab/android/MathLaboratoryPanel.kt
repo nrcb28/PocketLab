@@ -25,12 +25,13 @@ import kotlin.math.*
 private fun fmt(v:Double)=String.format(Locale.ROOT,"%.8g",v)
 private fun words(s:String)=s.trim().split(Regex("\\s+"))
 private data class LabOutput(val text:String,val mesh:List<List<Double?>>?=null,val curve:List<Pair<Double,Double>?>?=null,val arrows:List<FieldPlots.Arrow>?=null,val fieldBounds:FieldPlots.Bounds?=null,val raster:FractalMath.Raster?=null,val roots:List<ComplexValue>?=null,val latex:String?=null)
-@Composable internal fun MathLaboratoryPanel(){
-    val modes=listOf(R.string.ux_lab_poly,R.string.ux_lab_taylor,R.string.ux_lab_surface,R.string.ux_lab_ode,R.string.ux_lab_inverse,R.string.ux_lab_eigen,R.string.ux_lab_graphs,R.string.ux_lab_fourier,R.string.ux_lab_laplace,R.string.ux_lab_linear,R.string.ux_lab_truth,R.string.ux_lab_base,R.string.ux_lab_mc,R.string.ux_lab_symbolic,R.string.ux_lab_bool_expr,R.string.ux_lab_series,R.string.ux_precision_integral,R.string.ux_precision_roots,R.string.ux_precision_eigen,R.string.ux_kernel_exact_int,R.string.ux_kernel_exact_dec,R.string.ux_kernel_exact_comb,R.string.ux_kernel_poly_ops,R.string.ux_kernel_lu,R.string.ux_kernel_qr,R.string.ux_kernel_svd,R.string.ux_kernel_poly_fit,R.string.ux_kernel_fft,R.string.ux_kernel_conv,R.string.ux_kernel_gradient,R.string.ux_kernel_limit,R.string.ux_kernel_newton,R.string.ux_kernel_nonlinear,R.string.ux_kernel_descent,R.string.ux_opt_factor,R.string.ux_opt_simplify,R.string.ux_opt_simplex,R.string.ux_opt_probability,R.string.ux_opt_hypothesis,R.string.ux_opt_parametric,R.string.ux_opt_polar,R.string.ux_bench_title,R.string.ux_inference_simplex2,R.string.ux_inference_tails,R.string.ux_inference_ttest,R.string.ux_extended_interval,R.string.ux_extended_anova,R.string.ux_extended_regression,R.string.ux_extended_autodiff,R.string.ux_extended_adaptiveode,R.string.ux_extended_device,R.string.ux_extended_matrix,R.string.ux_extended_implicit,R.string.ux_extended_vectors,R.string.ux_extended_number,R.string.ux_new_complex_roots,R.string.ux_new_complex_system,R.string.ux_new_decimal_complex,R.string.ux_new_fractal,R.string.ux_new_laplace_finite,R.string.ux_new_z_finite,R.string.ux_new_partial,R.string.ux_system_tensor,R.string.ux_system_odesystem,R.string.ux_sparse_sparse,R.string.ux_sparse_adaptive_system,R.string.ux_spectral_svd,R.string.ux_spectral_eigen,R.string.ux_spectral_fractions,R.string.ux_large_pinv,R.string.ux_large_pca,R.string.ux_large_cholesky,R.string.ux_large_iterative,R.string.ux_large_large_product,R.string.ux_large_inverse_laplace,R.string.ux_large_inverse_z,R.string.ux_large_decimal,R.string.ux_large_box,R.string.ux_large_stiff,R.string.ux_large_latex)
-    val hints=listOf(R.string.ux_lab_poly_hint,R.string.ux_lab_taylor_hint,R.string.ux_lab_surface_hint,R.string.ux_lab_ode_hint,R.string.ux_lab_inverse_hint,R.string.ux_lab_eigen_hint,R.string.ux_lab_graph_hint,R.string.ux_lab_fourier_hint,R.string.ux_lab_laplace_hint,R.string.ux_lab_linear_hint,R.string.ux_lab_truth_hint,R.string.ux_lab_base_hint,R.string.ux_lab_mc_hint,R.string.ux_lab_symbolic_hint,R.string.ux_lab_bool_hint,R.string.ux_lab_series_hint,R.string.ux_precision_integral_hint,R.string.ux_precision_roots_hint,R.string.ux_precision_eigen_hint,R.string.ux_kernel_exact_int_hint,R.string.ux_kernel_exact_dec_hint,R.string.ux_kernel_exact_comb_hint,R.string.ux_kernel_poly_ops_hint,R.string.ux_kernel_lu_hint,R.string.ux_kernel_qr_hint,R.string.ux_kernel_svd_hint,R.string.ux_kernel_poly_fit_hint,R.string.ux_kernel_fft_hint,R.string.ux_kernel_conv_hint,R.string.ux_kernel_gradient_hint,R.string.ux_kernel_limit_hint,R.string.ux_kernel_newton_hint,R.string.ux_kernel_nonlinear_hint,R.string.ux_kernel_descent_hint,R.string.ux_opt_factor_hint,R.string.ux_opt_simplify_hint,R.string.ux_opt_simplex_hint,R.string.ux_opt_probability_hint,R.string.ux_opt_hypothesis_hint,R.string.ux_opt_parametric_hint,R.string.ux_opt_polar_hint,R.string.ux_bench_hint,R.string.ux_inference_simplex2_hint,R.string.ux_inference_tails_hint,R.string.ux_inference_ttest_hint,R.string.ux_extended_interval_hint,R.string.ux_extended_anova_hint,R.string.ux_extended_regression_hint,R.string.ux_extended_autodiff_hint,R.string.ux_extended_adaptiveode_hint,R.string.ux_extended_device_hint,R.string.ux_extended_matrix_hint,R.string.ux_extended_implicit_hint,R.string.ux_extended_vectors_hint,R.string.ux_extended_number_hint,R.string.ux_new_complex_roots_hint,R.string.ux_new_complex_system_hint,R.string.ux_new_decimal_complex_hint,R.string.ux_new_fractal_hint,R.string.ux_new_laplace_finite_hint,R.string.ux_new_z_finite_hint,R.string.ux_new_partial_hint,R.string.ux_system_tensor_hint,R.string.ux_system_odesystem_hint,R.string.ux_sparse_sparse_hint,R.string.ux_sparse_adaptive_system_hint,R.string.ux_spectral_svd_hint,R.string.ux_spectral_eigen_hint,R.string.ux_spectral_fractions_hint,R.string.ux_large_pinv_hint,R.string.ux_large_pca_hint,R.string.ux_large_cholesky_hint,R.string.ux_large_iterative_hint,R.string.ux_large_large_product_hint,R.string.ux_large_inverse_laplace_hint,R.string.ux_large_inverse_z_hint,R.string.ux_large_decimal_hint,R.string.ux_large_box_hint,R.string.ux_large_stiff_hint,R.string.ux_large_latex_hint)
-    val examples=listOf("1 0 3","1 0 3\n1 2","x^2-y^2\n-2 2 -2 2","y\n0 1 1 100","2 1\n1 2","2 1 2","KRUSKAL A 0\nA B 2\nB C 3\nA C 9","1 0 -1 0 1 0 -1 0","1\n1 20","3 2 10\n1 1 4\n1 0 2","2 8","FF 16 10","100000 42","D\nx*sin(x)","!(A^B)","exp(x)*sin(x)\n0 5","sin(x)\n0 3.141592653589793 1e-8","x^3-x\n-2 2 1000","2 1 0\n1 2 0\n0 0 4","+ 9223372036854775807 1","/ 80 1 7","C 100 50","*\n1 1\n1 -1","0 2\n1 3","1 0 1\n1 1 3\n1 2 5","3 0\n0 2\n0 0","2\n-2 5\n-1 2\n0 1\n1 2\n2 5","FFT\n1\n0\n-1\n0","1 2\n3 4","x^2+3*y^2\n2 1","sin(x)/x\n0","x^2-2\n1 1e-9","x+y-3\nx-y-1\n0 0 1e-8","(x-1)^2+(y+2)^2\n0 0 1e-7","-1 0 1","-1 0 1\n-1 1","3 2\n1 1 4\n1 0 2","BINOM 10 5 0.5","Z 2 0 1 1","cos(x)\nsin(x)\n0 6.283185307","cos(3*x)\n0 6.283185307","4096 7 2","1\n-1 -2\n1 5","T 2.2281388519649385 10","WELCH\n1 2 3\n2 3 4","*\n0.1 0.2\n0.3 0.4","1 2 3\n4 5 6","0 0 3\n1 0 5\n0 1 -1\n2 3 -5\n4 -2 19","sin(x*y)+x^3\n2 0.4","y\n0 1 2 1e-9 1e-7","DEVICE","2 3 2\n1 2 3 4 5 6\n7 8 9 10 11 12","x^2+y^2-1\n-2 2 -2 2","-y\nx\n-2 2 -2 2","CRT\n2 6\n5 9","1\n0\n0\n-1","1+i 2 3-i\ni 3-i 2+4i","+ 80\n0.1 0.2\n0.2 0.1","MANDELBROT\n-0.5 0 3 256 160","1\n1+i\n5","2\n1\n2\n3","x^2*y+sin(y)","CONTRACT\n2 3\n1 2 3 4 5 6\n3 2\n7 8 9 10 11 12","y\n-x\n0 1.5707963267948966 128\n1 0","3 3\n0 0 2\n1 2 3\n2 1 4\n1 2 3","y\n-x\n0 1.5707963267948966 1e-10 1e-9\n1 0","3 0\n0 2\n0 0","1 i\n-i 1","1 0 1 -1","1 0\n0 2\n0 0","1 2\n2 4\n3 6","4 2\n2 3","CG 10000 4 -1 1e-8 100","DIAGONAL 1024 2 3","2\n1 -1","5\n1 0.5","EXP 80 1","(x-3)^2+(y-2)^2\n0 0 -1 1 -1 4","-1000*y\n0 1 1 128","\\frac{x^{2}+1}{\\sqrt{x}}+\\int_{0}^{1}x dx")
-    var mode by rememberSaveable{mutableIntStateOf(0)}
-    var input by rememberSaveable{mutableStateOf(examples[0])}
+@Composable internal fun MathLaboratoryPanel(initialMode:Int=0,initialInput:String?=null,autoRun:Boolean=false){
+    val modes=listOf(R.string.ux_lab_poly,R.string.ux_lab_taylor,R.string.ux_lab_surface,R.string.ux_lab_ode,R.string.ux_lab_inverse,R.string.ux_lab_eigen,R.string.ux_lab_graphs,R.string.ux_lab_fourier,R.string.ux_lab_laplace,R.string.ux_lab_linear,R.string.ux_lab_truth,R.string.ux_lab_base,R.string.ux_lab_mc,R.string.ux_lab_symbolic,R.string.ux_lab_bool_expr,R.string.ux_lab_series,R.string.ux_precision_integral,R.string.ux_precision_roots,R.string.ux_precision_eigen,R.string.ux_kernel_exact_int,R.string.ux_kernel_exact_dec,R.string.ux_kernel_exact_comb,R.string.ux_kernel_poly_ops,R.string.ux_kernel_lu,R.string.ux_kernel_qr,R.string.ux_kernel_svd,R.string.ux_kernel_poly_fit,R.string.ux_kernel_fft,R.string.ux_kernel_conv,R.string.ux_kernel_gradient,R.string.ux_kernel_limit,R.string.ux_kernel_newton,R.string.ux_kernel_nonlinear,R.string.ux_kernel_descent,R.string.ux_opt_factor,R.string.ux_opt_simplify,R.string.ux_opt_simplex,R.string.ux_opt_probability,R.string.ux_opt_hypothesis,R.string.ux_opt_parametric,R.string.ux_opt_polar,R.string.ux_bench_title,R.string.ux_inference_simplex2,R.string.ux_inference_tails,R.string.ux_inference_ttest,R.string.ux_extended_interval,R.string.ux_extended_anova,R.string.ux_extended_regression,R.string.ux_extended_autodiff,R.string.ux_extended_adaptiveode,R.string.ux_extended_device,R.string.ux_extended_matrix,R.string.ux_extended_implicit,R.string.ux_extended_vectors,R.string.ux_extended_number,R.string.ux_new_complex_roots,R.string.ux_new_complex_system,R.string.ux_new_decimal_complex,R.string.ux_new_fractal,R.string.ux_new_laplace_finite,R.string.ux_new_z_finite,R.string.ux_new_partial,R.string.ux_system_tensor,R.string.ux_system_odesystem,R.string.ux_sparse_sparse,R.string.ux_sparse_adaptive_system,R.string.ux_spectral_svd,R.string.ux_spectral_eigen,R.string.ux_spectral_fractions,R.string.ux_large_pinv,R.string.ux_large_pca,R.string.ux_large_cholesky,R.string.ux_large_iterative,R.string.ux_large_large_product,R.string.ux_large_inverse_laplace,R.string.ux_large_inverse_z,R.string.ux_large_decimal,R.string.ux_large_box,R.string.ux_large_stiff,R.string.ux_large_latex,R.string.ux_photo_expression,R.string.ux_photo_graph)
+    val hints=listOf(R.string.ux_lab_poly_hint,R.string.ux_lab_taylor_hint,R.string.ux_lab_surface_hint,R.string.ux_lab_ode_hint,R.string.ux_lab_inverse_hint,R.string.ux_lab_eigen_hint,R.string.ux_lab_graph_hint,R.string.ux_lab_fourier_hint,R.string.ux_lab_laplace_hint,R.string.ux_lab_linear_hint,R.string.ux_lab_truth_hint,R.string.ux_lab_base_hint,R.string.ux_lab_mc_hint,R.string.ux_lab_symbolic_hint,R.string.ux_lab_bool_hint,R.string.ux_lab_series_hint,R.string.ux_precision_integral_hint,R.string.ux_precision_roots_hint,R.string.ux_precision_eigen_hint,R.string.ux_kernel_exact_int_hint,R.string.ux_kernel_exact_dec_hint,R.string.ux_kernel_exact_comb_hint,R.string.ux_kernel_poly_ops_hint,R.string.ux_kernel_lu_hint,R.string.ux_kernel_qr_hint,R.string.ux_kernel_svd_hint,R.string.ux_kernel_poly_fit_hint,R.string.ux_kernel_fft_hint,R.string.ux_kernel_conv_hint,R.string.ux_kernel_gradient_hint,R.string.ux_kernel_limit_hint,R.string.ux_kernel_newton_hint,R.string.ux_kernel_nonlinear_hint,R.string.ux_kernel_descent_hint,R.string.ux_opt_factor_hint,R.string.ux_opt_simplify_hint,R.string.ux_opt_simplex_hint,R.string.ux_opt_probability_hint,R.string.ux_opt_hypothesis_hint,R.string.ux_opt_parametric_hint,R.string.ux_opt_polar_hint,R.string.ux_bench_hint,R.string.ux_inference_simplex2_hint,R.string.ux_inference_tails_hint,R.string.ux_inference_ttest_hint,R.string.ux_extended_interval_hint,R.string.ux_extended_anova_hint,R.string.ux_extended_regression_hint,R.string.ux_extended_autodiff_hint,R.string.ux_extended_adaptiveode_hint,R.string.ux_extended_device_hint,R.string.ux_extended_matrix_hint,R.string.ux_extended_implicit_hint,R.string.ux_extended_vectors_hint,R.string.ux_extended_number_hint,R.string.ux_new_complex_roots_hint,R.string.ux_new_complex_system_hint,R.string.ux_new_decimal_complex_hint,R.string.ux_new_fractal_hint,R.string.ux_new_laplace_finite_hint,R.string.ux_new_z_finite_hint,R.string.ux_new_partial_hint,R.string.ux_system_tensor_hint,R.string.ux_system_odesystem_hint,R.string.ux_sparse_sparse_hint,R.string.ux_sparse_adaptive_system_hint,R.string.ux_spectral_svd_hint,R.string.ux_spectral_eigen_hint,R.string.ux_spectral_fractions_hint,R.string.ux_large_pinv_hint,R.string.ux_large_pca_hint,R.string.ux_large_cholesky_hint,R.string.ux_large_iterative_hint,R.string.ux_large_large_product_hint,R.string.ux_large_inverse_laplace_hint,R.string.ux_large_inverse_z_hint,R.string.ux_large_decimal_hint,R.string.ux_large_box_hint,R.string.ux_large_stiff_hint,R.string.ux_large_latex_hint,R.string.ux_photo_expression_hint,R.string.ux_photo_graph_hint)
+    val examples=listOf("1 0 3","1 0 3\n1 2","x^2-y^2\n-2 2 -2 2","y\n0 1 1 100","2 1\n1 2","2 1 2","KRUSKAL A 0\nA B 2\nB C 3\nA C 9","1 0 -1 0 1 0 -1 0","1\n1 20","3 2 10\n1 1 4\n1 0 2","2 8","FF 16 10","100000 42","D\nx*sin(x)","!(A^B)","exp(x)*sin(x)\n0 5","sin(x)\n0 3.141592653589793 1e-8","x^3-x\n-2 2 1000","2 1 0\n1 2 0\n0 0 4","+ 9223372036854775807 1","/ 80 1 7","C 100 50","*\n1 1\n1 -1","0 2\n1 3","1 0 1\n1 1 3\n1 2 5","3 0\n0 2\n0 0","2\n-2 5\n-1 2\n0 1\n1 2\n2 5","FFT\n1\n0\n-1\n0","1 2\n3 4","x^2+3*y^2\n2 1","sin(x)/x\n0","x^2-2\n1 1e-9","x+y-3\nx-y-1\n0 0 1e-8","(x-1)^2+(y+2)^2\n0 0 1e-7","-1 0 1","-1 0 1\n-1 1","3 2\n1 1 4\n1 0 2","BINOM 10 5 0.5","Z 2 0 1 1","cos(x)\nsin(x)\n0 6.283185307","cos(3*x)\n0 6.283185307","4096 7 2","1\n-1 -2\n1 5","T 2.2281388519649385 10","WELCH\n1 2 3\n2 3 4","*\n0.1 0.2\n0.3 0.4","1 2 3\n4 5 6","0 0 3\n1 0 5\n0 1 -1\n2 3 -5\n4 -2 19","sin(x*y)+x^3\n2 0.4","y\n0 1 2 1e-9 1e-7","DEVICE","2 3 2\n1 2 3 4 5 6\n7 8 9 10 11 12","x^2+y^2-1\n-2 2 -2 2","-y\nx\n-2 2 -2 2","CRT\n2 6\n5 9","1\n0\n0\n-1","1+i 2 3-i\ni 3-i 2+4i","+ 80\n0.1 0.2\n0.2 0.1","MANDELBROT\n-0.5 0 3 256 160","1\n1+i\n5","2\n1\n2\n3","x^2*y+sin(y)","CONTRACT\n2 3\n1 2 3 4 5 6\n3 2\n7 8 9 10 11 12","y\n-x\n0 1.5707963267948966 128\n1 0","3 3\n0 0 2\n1 2 3\n2 1 4\n1 2 3","y\n-x\n0 1.5707963267948966 1e-10 1e-9\n1 0","3 0\n0 2\n0 0","1 i\n-i 1","1 0 1 -1","1 0\n0 2\n0 0","1 2\n2 4\n3 6","4 2\n2 3","CG 10000 4 -1 1e-8 100","DIAGONAL 1024 2 3","2\n1 -1","5\n1 0.5","EXP 80 1","(x-3)^2+(y-2)^2\n0 0 -1 1 -1 4","-1000*y\n0 1 1 128","\\frac{x^{2}+1}{\\sqrt{x}}+\\int_{0}^{1}x dx","(2+3i)/(1-i)","sin(x)\n-10 10")
+    var mode by rememberSaveable{mutableIntStateOf(initialMode.coerceIn(modes.indices))}
+    var input by rememberSaveable{mutableStateOf(initialInput?:examples[mode])}
+    var autoConsumed by rememberSaveable{mutableStateOf(false)}
     var expanded by remember{mutableStateOf(false)}
     var query by remember{mutableStateOf("")}
     var output by remember{mutableStateOf<LabOutput?>(null)}
@@ -64,31 +65,9 @@ private data class LabOutput(val text:String,val mesh:List<List<Double?>>?=null,
     val nativeBackend=stringResource(R.string.ux_kernel_native_backend)
     val rustBackend=stringResource(R.string.ux_kernel_rust_backend)
     val managedBackend=stringResource(R.string.ux_kernel_managed_backend)
-    Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(8.dp)){
-        val names=modes.map{stringResource(it)}
-        OutlinedButton(enabled=!working,onClick={query="";expanded=true},modifier=Modifier.fillMaxWidth()){Text(names[mode]+" ▾")}
-        if(expanded){
-            val filtered=names.indices.filter{names[it].contains(query.trim(),ignoreCase=true)}
-            AlertDialog(onDismissRequest={expanded=false},title={Text(names[mode])},text={
-                Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
-                    OutlinedTextField(query,{query=it.take(80)},singleLine=true,modifier=Modifier.fillMaxWidth(),label={Text("⌕")})
-                    Text(filtered.size.toString()+" / "+names.size,style=MaterialTheme.typography.bodySmall)
-                    LazyColumn(Modifier.heightIn(max=320.dp)){
-                        items(filtered,key={it}){i->
-                            TextButton(onClick={
-                                if(i!=mode){mode=i;input=examples[i];output=null;error=false}
-                                expanded=false
-                            },modifier=Modifier.fillMaxWidth()){Text((if(i==mode)"✓  " else "")+names[i])}
-                        }
-                    }
-                }
-            },confirmButton={TextButton(onClick={expanded=false}){Text(stringResource(R.string.cancel))}})
-        }
-        Text(stringResource(hints[mode]),style=MaterialTheme.typography.bodyMedium)
-        if(mode==73)LargeMatrixFileTool()
-        OutlinedTextField(input,{input=it.take(6000);output=null;error=false},label={Text(stringResource(R.string.ux_lab_input))},enabled=!working,minLines=3,modifier=Modifier.fillMaxWidth())
-        OutlinedButton(enabled=!working,onClick={input=examples[mode];output=null;error=false}){Text(stringResource(R.string.ux_lab_example))}
-        Button(enabled=!working&&input.isNotBlank(),onClick={
+    fun execute(){
+        if(working||input.isBlank())return
+
             val raw=input;val op=mode;working=true;error=false;output=null
             job=scope.launch{
                 try{output=withContext(Dispatchers.Default){
@@ -367,11 +346,59 @@ private data class LabOutput(val text:String,val mesh:List<List<Double?>>?=null,
                             LabOutput("y = "+fmt(r.value)+"\nΔ ≈ "+fmt(r.difference)+"\nN = "+r.steps)
                         }
                         79->{MathTypesetting.parse(raw);LabOutput(raw,latex=raw)}
+
+                        80->{
+                            require(lines.size==1&&AdvancedMath.freeVariables(raw).isEmpty())
+                            val z=AdvancedMath.Expression.parse(raw).complex()
+                            LabOutput(formatExtendedComplex(z),roots=listOf(z))
+                        }
+                        81->{
+                            require(lines.size==2);val bounds=row(1)
+                            require(bounds.size==2&&bounds[0]<bounds[1]&&'y' !in AdvancedMath.freeVariables(lines[0]))
+                            val task=currentCoroutineContext()
+                            val samples=PlotSampling.sample(AdvancedMath.Expression.parse(lines[0]),bounds[0],bounds[1],801){task.ensureActive()}
+                            val curve=buildList<Pair<Double,Double>?>{
+                                samples.points.forEachIndexed{i,v->
+                                    if(i>0&&i-1 in samples.breaks)add(null)
+                                    add(v.y?.let{v.x to it})
+                                }
+                            }
+                            require(curve.count{it!=null}>=2)
+                            LabOutput("f(x) = "+lines[0]+"\n["+fmt(bounds[0])+", "+fmt(bounds[1])+"]",curve=curve)
+                        }
                         else->error("operation")
                     }
                 }}catch(e:CancellationException){throw e}catch(e:Exception){error=true}finally{working=false}
             }
-        }){Text(stringResource(R.string.ux_math_run))}
+
+    }
+    LaunchedEffect(autoRun){if(autoRun&&!autoConsumed){autoConsumed=true;execute()}}
+    Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(8.dp)){
+        val names=modes.map{stringResource(it)}
+        OutlinedButton(enabled=!working,onClick={query="";expanded=true},modifier=Modifier.fillMaxWidth()){Text(names[mode]+" ▾")}
+        if(expanded){
+            val filtered=names.indices.filter{names[it].contains(query.trim(),ignoreCase=true)}
+            AlertDialog(onDismissRequest={expanded=false},title={Text(names[mode])},text={
+                Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
+                    OutlinedTextField(query,{query=it.take(80)},singleLine=true,modifier=Modifier.fillMaxWidth(),label={Text("⌕")})
+                    Text(filtered.size.toString()+" / "+names.size,style=MaterialTheme.typography.bodySmall)
+                    LazyColumn(Modifier.heightIn(max=320.dp)){
+                        items(filtered,key={it}){i->
+                            TextButton(onClick={
+                                if(i!=mode){mode=i;input=examples[i];output=null;error=false}
+                                expanded=false
+                            },modifier=Modifier.fillMaxWidth()){Text((if(i==mode)"✓  " else "")+names[i])}
+                        }
+                    }
+                }
+            },confirmButton={TextButton(onClick={expanded=false}){Text(stringResource(R.string.cancel))}})
+        }
+        Text(stringResource(hints[mode]),style=MaterialTheme.typography.bodyMedium)
+        if(mode==73)LargeMatrixFileTool()
+        OutlinedTextField(input,{input=it.take(6000);output=null;error=false},label={Text(stringResource(R.string.ux_lab_input))},enabled=!working,minLines=3,modifier=Modifier.fillMaxWidth())
+        OutlinedButton(enabled=!working,onClick={input=examples[mode];output=null;error=false}){Text(stringResource(R.string.ux_lab_example))}
+        Button(enabled=!working&&input.isNotBlank(),onClick={execute()}){Text(stringResource(R.string.ux_math_run))}
+
         if(working){LinearProgressIndicator(Modifier.fillMaxWidth());TextButton(onClick={job?.cancel()}){Text(stringResource(R.string.cancel))}}
         if(error)Text(stringResource(R.string.ux_math_invalid),color=MaterialTheme.colorScheme.error)
         output?.let{r->

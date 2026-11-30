@@ -30,7 +30,8 @@ class LargeScienceTest{
    val p=listOf(InverseSimpleTransforms.Pole(ComplexValue(1.0),ComplexValue(-1.0)))
    assertEquals(exp(-2.0),InverseSimpleTransforms.laplace(p,2.0).re,1e-12)
    assertEquals(-1.0,InverseSimpleTransforms.z(p,3).re,0.0)
-   assertTrue(DecimalTranscendentals.evaluate("EXP","1",80).toPlainString().startsWith("2.7182818284590452353602874713527"))
+   val eReference=java.math.BigDecimal("2.718281828459045235360287471352662497757247093699959574966967627724076630353547594571")
+   assertTrue(DecimalTranscendentals.evaluate("EXP","1",80).subtract(eReference).abs()<java.math.BigDecimal("1e-78"))
    assertTrue(DecimalTranscendentals.evaluate("LN","2",80).toPlainString().startsWith("0.693147180559945309417232121458"))
  }
  @Test fun boxAndStiff(){
