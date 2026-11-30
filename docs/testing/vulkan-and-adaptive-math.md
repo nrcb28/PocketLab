@@ -1,0 +1,7 @@
+# Stages 9–11: Vulkan evaluation, dispatch and energy
+
+Vulkan capability discovery reads Android's advertised hardware version and level. These are not proof that a compute pipeline, shader, buffer layout, queue, or float64 arithmetic is supported. No GPU backend is selected yet. Android devices may expose Vulkan graphics while shaderFloat64 is absent. A future prototype must query VkPhysicalDeviceFeatures.shaderFloat64, a compute queue, limits and memory types, create a pipeline with validated SPIR-V, and compare against CPU reference outputs before opt-in. Measure transfer, setup and execution latency separately on physical hardware. Keep CPU as default until measurements justify a GPU path.
+
+Automatic FFT/matrix dispatch uses bounded work estimates and advertised compiled CPU backends. Unknown or moderate-and-higher thermal status and battery saver select managed serial work first. Native failure to load falls back to Kotlin; a numerical rejection is not treated as a successful result. Device capabilities are snapshots, not ongoing monitoring. The policy exposes a conservative worker budget but does not spawn workers or modify CPU frequencies. Thresholds are heuristics, not measured speed or energy savings.
+
+Physical validation pending: compare identical workload/precision under cool and warm states, log device/ABI/thermal status and actual backend, repeated median/p95 latency, battery current/energy only if supported and calibrated, and verify results. No physical thermal or GPU measurements have been performed.
