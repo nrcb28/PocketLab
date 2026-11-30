@@ -12,12 +12,42 @@ object AdvancedMath {
         operator fun times(b:Z)=Z(re*b.re-im*b.im,re*b.im+im*b.re)
         operator fun div(b:Z):Z{
             require(b.re!=0.0||b.im!=0.0)
-            val s=max(abs(b.re),abs(b.im))
-            val c=b.re/s;val d=b.im/s;val q=c*c+d*d
-            return Z((re/s*c+im/s*d)/q,(im/s*c-re/s*d)/q)
+            // Normalize numerator and denominator separately, then restore their exponent.
+            val ascale=max(abs(re),abs(im));if(ascale==0.0)return Z(0.0)
+            val bscale=max(abs(b.re),abs(b.im))
+            val ae=Math.getExponent(ascale);val be=Math.getExponent(bscale)
+            val a=Math.scalb(re,-ae);val t=Math.scalb(im,-ae)
+            val c=Math.scalb(b.re,-be);val d=Math.scalb(b.im,-be);val q=c*c+d*d
+            return Z(Math.scalb((a*c+t*d)/q,ae-be),Math.scalb((t*c-a*d)/q,ae-be))
         }
         fun real():Double{require(abs(im)<=1e-10*max(1.0,abs(re)));return re}
-        fun log():Z=Z(ln(hypot(re,im)),atan2(if(im==0.0)0.0 else im,re))
+        fun log():Z{
+            val m=max(abs(re),abs(im));require(m>0.0)
+            return Z(ln(m)+ln(hypot(re/m,im/m)),atan2(if(im==0.0)0.0 else im,re))
+        }
+        fun sqrt():Z{
+            if(re==0.0&&im==0.0)return Z(0.0)
+            val m=max(abs(re),abs(im));val a=re/m;val b=im/m
+            val t=kotlin.math.sqrt(m)*kotlin.math.sqrt((hypot(a,b)+abs(a))/2)
+            return if(re>=0)Z(t,im/(2*t))else Z(abs(im)/(2*t),if(im<0)-t else t)
+        }
+        fun conjugate()=Z(re,-im)
+        fun sinh()=Z(kotlin.math.sinh(re)*cos(im),kotlin.math.cosh(re)*sin(im))
+        fun cosh()=Z(kotlin.math.cosh(re)*cos(im),kotlin.math.sinh(re)*sin(im))
+        fun tan():Z{
+            if(abs(im)>20){
+                val e=kotlin.math.exp(-2*abs(im));val den=1+2*cos(2*re)*e+e*e
+                return Z(2*sin(2*re)*e/den,im.sign*(1-e*e)/den)
+            }
+            return sin()/cos()
+        }
+        fun tanh():Z{
+            if(abs(re)>20){
+                val e=kotlin.math.exp(-2*abs(re));val den=1+2*cos(2*im)*e+e*e
+                return Z(re.sign*(1-e*e)/den,2*sin(2*im)*e/den)
+            }
+            return sinh()/cosh()
+        }
         fun exp():Z{val r=exp(re);return Z(r*cos(im),r*sin(im))}
         fun pow(b:Z):Z{
             if(b.im==0.0&&b.re==0.0){require(re!=0.0||im!=0.0);return Z(1.0)}
@@ -28,21 +58,20 @@ object AdvancedMath {
         fun sin()=Z(sin(re)*cosh(im),cos(re)*sinh(im))
         fun cos()=Z(cos(re)*cosh(im),-sin(re)*sinh(im))
     }
-    private sealed interface Node{fun eval(x:Double):Z}
-    private data class Literal(val n:Z,val token:String?=null):Node{override fun eval(x:Double)=n}
-    private data class Variable(val second:Boolean=false):Node{override fun eval(x:Double)=Z(if(second)secondVariable.get() else x)}
-    private val secondVariable=ThreadLocal.withInitial{0.0}
-    private data class Neg(val a:Node):Node{override fun eval(x:Double)=-a.eval(x)}
+    private sealed interface Node{fun eval(x:Z,y:Z):Z;fun eval(x:Double):Z=eval(Z(x),Z(0.0))}
+    private data class Literal(val n:Z,val token:String?=null):Node{override fun eval(x:Z,y:Z)=n}
+    private data class Variable(val second:Boolean=false):Node{override fun eval(x:Z,y:Z)=if(second)y else x}
+    private data class Neg(val a:Node):Node{override fun eval(x:Z,y:Z)=-a.eval(x,y)}
     private data class Binary(val op:Char,val a:Node,val b:Node):Node{
-        override fun eval(x:Double):Z{val l=a.eval(x);val r=b.eval(x);return when(op){'+'->l+r;'-'->l-r;'*'->l*r;'/'->l/r;'^'->l.pow(r);else->error("operator")}}
+        override fun eval(x:Z,y:Z):Z{val l=a.eval(x,y);val r=b.eval(x,y);return when(op){'+'->l+r;'-'->l-r;'*'->l*r;'/'->l/r;'^'->l.pow(r);else->error("operator")}}
     }
     private data class Call(val name:String,val a:Node):Node{
-        override fun eval(x:Double):Z{
-            val z=a.eval(x)
+        override fun eval(x:Z,y:Z):Z{
+            val z=a.eval(x,y)
             return when(name){
-                "sin"->z.sin();"cos"->z.cos();"tan"->z.sin()/z.cos()
+                "sin"->z.sin();"cos"->z.cos();"tan"->z.tan(); "sinh"->z.sinh();"cosh"->z.cosh();"tanh"->z.tanh()
                 "exp"->z.exp();"ln"->z.log();"log"->z.log()/Z(ln(10.0))
-                "sqrt"->z.pow(Z(.5));"abs"->Z(hypot(z.re,z.im));"arg"->{require(z.re!=0.0||z.im!=0.0);Z(atan2(z.im,z.re))}
+                "sqrt"->z.sqrt();"abs"->Z(hypot(z.re,z.im));"arg"->{require(z.re!=0.0||z.im!=0.0);Z(atan2(z.im,z.re))}
                 "re"->Z(z.re);"im"->Z(z.im);"conj"->Z(z.re,-z.im)
                 "asin"->Z(asin(z.real()));"acos"->Z(acos(z.real()));"atan"->Z(atan(z.real()))
                 "floor"->Z(floor(z.real()));"ceil"->Z(ceil(z.real()))
@@ -51,12 +80,13 @@ object AdvancedMath {
             }
         }
     }
-    class Expression private constructor(private val evaluate:(Double)->Z){
-        fun complex(x:Double=0.0):Z{require(x.isFinite());return evaluate(x)}
+    class Expression private constructor(private val evaluate:(Z,Z)->Z){
+        fun complex(x:Double=0.0):Z=complexAt(Z(x))
+        fun complexAt(x:Z,y:Z=Z(0.0)):Z=evaluate(x,y)
         fun real(x:Double):Double=complex(x).real()
-        fun real(x:Double,y:Double):Double{require(y.isFinite());val old=secondVariable.get();return try{secondVariable.set(y);real(x)}finally{secondVariable.set(old)}}
+        fun real(x:Double,y:Double):Double=complexAt(Z(x),Z(y)).real()
         companion object{fun parse(source:String):Expression{
-            val node=Parser(source).parse();return Expression{node.eval(it)}
+            val node=Parser(source).parse();return Expression{ x,y->node.eval(x,y) }
         }}
     }
     private class Parser(source:String){
@@ -73,7 +103,15 @@ object AdvancedMath {
         }
         private fun product(depth:Int):Node{
             var n=unary(depth+1)
-            while(true)n=when{take('*')->add(Binary('*',n,unary(depth+1)));take('/')->add(Binary('/',n,unary(depth+1)));else->return n}
+            while(true)n=when{
+                take('*')->add(Binary('*',n,unary(depth+1)))
+                take('/')->add(Binary('/',n,unary(depth+1)))
+                implicitFactor()->add(Binary('*',n,unary(depth+1)))
+                else->return n
+            }
+        }
+        private fun implicitFactor():Boolean{
+            skip();return p<s.length&&(s[p]=='('||s[p] in 'a'..'z')
         }
         private fun unary(depth:Int):Node{
             require(depth<=64)
@@ -88,7 +126,7 @@ object AdvancedMath {
             val start=p
             if(s[p].isDigit()||s[p]=='.'){
                 while(p<s.length&&(s[p].isDigit()||s[p]=='.'))p++
-                if(p<s.length&&s[p]=='e'){
+                if(p<s.length&&s[p]=='e'&&p+1<s.length&&(s[p+1].isDigit()||(s[p+1] in "+-"&&p+2<s.length&&s[p+2].isDigit()))){
                     p++;if(p<s.length&&s[p] in "+-")p++
                     while(p<s.length&&s[p].isDigit())p++
                 }
@@ -100,7 +138,7 @@ object AdvancedMath {
             val name=s.substring(start,p)
             return when(name){
                 "x"->add(Variable());"y"->add(Variable(true));"pi"->add(Literal(Z(PI),"pi"));"e"->add(Literal(Z(E),"e"));"i"->add(Literal(Z(0.0,1.0)))
-                else->{require(name in setOf("sin","cos","tan","exp","ln","log","sqrt","abs","arg","re","im","conj","asin","acos","atan","floor","ceil","fact"));require(take('('));val a=expr(depth+1);require(take(')'));add(Call(name,a))}
+                else->{require(name in setOf("sin","cos","tan","exp","ln","log","sqrt","abs","arg","re","im","conj","asin","acos","atan","floor","ceil","fact","sinh","cosh","tanh"));require(take('('));val a=expr(depth+1);require(take(')'));add(Call(name,a))}
             }
         }
     }
