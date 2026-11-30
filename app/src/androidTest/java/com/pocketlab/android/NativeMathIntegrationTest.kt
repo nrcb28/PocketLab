@@ -256,4 +256,32 @@ class NativeMathIntegrationTest {
         }
     }
 
+
+    @Test fun automaticDispatchReportsActualBackendAndMatchesReference(){
+        val cool=com.pocketlab.domain.MathExecutionPolicy.Device(BuildConfig.NATIVE_MATH_INCLUDED,BuildConfig.RUST_MATH_INCLUDED,0,false,8)
+        val restricted=cool.copy(thermal=3)
+        val n=4096
+        val re=DoubleArray(n){sin(it*0.17)}
+        val im=DoubleArray(n){cos(it*0.21)}
+        val expected=FastSignalMath.transform(re,im,false)
+        val auto=AutomaticMathBackend.fft(re,im,false,cool)
+        assertParity(expected,auto.values)
+        if(BuildConfig.RUST_MATH_INCLUDED)assertEquals(com.pocketlab.domain.MathExecutionPolicy.Backend.RUST,auto.backend)
+        else if(BuildConfig.NATIVE_MATH_INCLUDED)assertEquals(com.pocketlab.domain.MathExecutionPolicy.Backend.CPP,auto.backend)
+        val safe=AutomaticMathBackend.fft(re,im,false,restricted)
+        assertEquals(com.pocketlab.domain.MathExecutionPolicy.Backend.KOTLIN,safe.backend)
+        assertParity(expected,safe.values)
+    }
+    @Test fun automaticMatrixMatchesManagedAndNativePaths(){
+        val n=32
+        val a=DoubleArray(n*n){((it%17)-8)*0.125}
+        val b=DoubleArray(n*n){((it%19)-9)*0.25}
+        val device=com.pocketlab.domain.MathExecutionPolicy.Device(BuildConfig.NATIVE_MATH_INCLUDED,BuildConfig.RUST_MATH_INCLUDED,0,false,8)
+        val auto=AutomaticMathBackend.multiply(a,b,n,n,n,device)
+        val managed=AutomaticMathBackend.multiply(a,b,n,n,n,device.copy(batterySaver=true))
+        assertEquals(com.pocketlab.domain.MathExecutionPolicy.Backend.KOTLIN,managed.backend)
+        if(BuildConfig.RUST_MATH_INCLUDED)assertEquals(com.pocketlab.domain.MathExecutionPolicy.Backend.RUST,auto.backend)
+        assertArrayEquals(managed.values,auto.values,1e-10)
+    }
+
 }
