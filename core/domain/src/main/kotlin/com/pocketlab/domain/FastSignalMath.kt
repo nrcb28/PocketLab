@@ -4,6 +4,12 @@ import kotlin.math.*
 /** Iterative radix-2 FFT using contiguous primitive buffers, not boxed complex numbers. */
 object FastSignalMath{
     data class ComplexBuffer(val re:DoubleArray,val im:DoubleArray)
+    private data class Plan(val n:Int,val inverse:Boolean,val c:DoubleArray,val s:DoubleArray)
+    private val cache=ThreadLocal<Plan>()
+    private fun plan(n:Int,inverse:Boolean):Plan{
+        cache.get()?.takeIf{it.n==n&&it.inverse==inverse}?.let{return it}
+        return Plan(n,inverse,DoubleArray(n/2){cos(2*PI*it/n)},DoubleArray(n/2){sin((if(inverse)2 else -2)*PI*it/n)}).also{cache.set(it)}
+    }
     fun transform(real:DoubleArray,imaginary:DoubleArray=DoubleArray(real.size),inverse:Boolean=false):ComplexBuffer{
         val n=real.size
         require(n in 2..16384&&n and (n-1)==0&&imaginary.size==n)
@@ -11,8 +17,7 @@ object FastSignalMath{
         val re=DoubleArray(n);val im=DoubleArray(n)
         val bits=Integer.numberOfTrailingZeros(n)
         for(i in 0 until n){val j=Integer.reverse(i) ushr (32-bits);re[j]=real[i];im[j]=imaginary[i]}
-        val c=DoubleArray(n/2){cos(2*PI*it/n)}
-        val s=DoubleArray(n/2){sin((if(inverse)2 else -2)*PI*it/n)}
+        val plan=plan(n,inverse);val c=plan.c;val s=plan.s
         var len=2
         while(len<=n){
             val half=len/2;val stride=n/len

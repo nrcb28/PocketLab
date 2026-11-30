@@ -921,4 +921,10 @@
     <string name="ux_opt_parametric_hint">Two expressions in x (parameter t), one per line; third line: t min and max. 801 samples; jumps and singularities may be missed.</string>
     <string name="ux_opt_polar">Polar plot</string>
     <string name="ux_opt_polar_hint">First line r(x), x is angle in radians. Second line: start and end angle. 801 samples; automatic scaling.</string>
+    <string name="ux_bench_title">Kotlin / C++ / Rust benchmark</string>
+    <string name="ux_bench_hint">Enter N (power of two 64–16384), repetitions 3–20 and workers 1–4. Measures medians on this phone with identical input, warm-up and parity check. Includes JNI and allocations; depends on temperature and load. Independent batch of eight Kotlin FFTs in parallel.</string>
+    <string name="ux_bench_unavailable">Backend unavailable</string>
+    <string name="ux_bench_pass">Parity passed</string>
+    <string name="ux_bench_fail">Parity failed</string>
+    <string name="ux_bench_batch">Parallel batch: operations / workers · time</string>
 </resources>
