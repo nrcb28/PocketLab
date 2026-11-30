@@ -1054,4 +1054,27 @@
     <string name="ux_matrix_candidate">Possible detected matrices. Review rows and choose an operation.</string>
     <string name="ux_interpret_problem">Interpret problem with local AI</string>
     <string name="ux_interpret_review">Unverified proposal. Check the original data before using it.</string>
+    <string name="ux_practice_title">Математика и упражнения</string>
+    <string name="ux_practice_intro">Решайте локально созданные задачи без интернета. Введите целое число, точную десятичную дробь или обыкновенную дробь.</string>
+    <string name="ux_practice_topic">Тема</string>
+    <string name="ux_practice_arithmetic">Арифметика</string>
+    <string name="ux_practice_fractions">Дроби</string>
+    <string name="ux_practice_linear">Линейные уравнения</string>
+    <string name="ux_practice_quadratic">Квадратные уравнения (положительный корень)</string>
+    <string name="ux_practice_derivative">Производные</string>
+    <string name="ux_practice_integral">Определённые интегралы</string>
+    <string name="ux_practice_matrix">Определители</string>
+    <string name="ux_practice_probability">Вероятность</string>
+    <string name="ux_practice_answer">Ваш ответ</string>
+    <string name="ux_practice_check">Проверить</string>
+    <string name="ux_practice_hint">Подсказка</string>
+    <string name="ux_practice_solution">Пошаговое решение</string>
+    <string name="ux_practice_new">Новая задача</string>
+    <string name="ux_practice_correct">Верно</string>
+    <string name="ux_practice_incorrect">Неверно. Попробуйте ещё раз.</string>
+    <string name="ux_practice_invalid">Введите допустимое число или дробь.</string>
+    <string name="ux_practice_score">Верно с первой попытки: %1$d / %2$d</string>
+    <string name="ux_practice_reset">Сбросить практику</string>
+    <string name="ux_practice_open_calc">Открыть расширенный калькулятор</string>
+    <string name="ux_practice_open_lab">Открыть математическую лабораторию</string>
 </resources>
