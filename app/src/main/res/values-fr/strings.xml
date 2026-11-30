@@ -1054,4 +1054,27 @@
     <string name="ux_matrix_candidate">Possible detected matrices. Review rows and choose an operation.</string>
     <string name="ux_interpret_problem">Interpret problem with local AI</string>
     <string name="ux_interpret_review">Unverified proposal. Check the original data before using it.</string>
+    <string name="ux_practice_title">Mathématiques et exercices</string>
+    <string name="ux_practice_intro">Entraînez-vous hors ligne avec des exercices locaux et des solutions vérifiables. Saisissez un entier, un décimal exact ou une fraction.</string>
+    <string name="ux_practice_topic">Thème</string>
+    <string name="ux_practice_arithmetic">Arithmétique</string>
+    <string name="ux_practice_fractions">Fractions</string>
+    <string name="ux_practice_linear">Équations linéaires</string>
+    <string name="ux_practice_quadratic">Équations du second degré (racine positive)</string>
+    <string name="ux_practice_derivative">Dérivées</string>
+    <string name="ux_practice_integral">Intégrales définies</string>
+    <string name="ux_practice_matrix">Déterminants</string>
+    <string name="ux_practice_probability">Probabilités</string>
+    <string name="ux_practice_answer">Votre réponse</string>
+    <string name="ux_practice_check">Vérifier</string>
+    <string name="ux_practice_hint">Indice</string>
+    <string name="ux_practice_solution">Solution détaillée</string>
+    <string name="ux_practice_new">Nouvel exercice</string>
+    <string name="ux_practice_correct">Correct</string>
+    <string name="ux_practice_incorrect">Incorrect. Réessayez.</string>
+    <string name="ux_practice_invalid">Saisissez un nombre ou une fraction valide.</string>
+    <string name="ux_practice_score">Bonnes réponses au premier essai : %1$d / %2$d</string>
+    <string name="ux_practice_reset">Réinitialiser</string>
+    <string name="ux_practice_open_calc">Ouvrir la calculatrice avancée</string>
+    <string name="ux_practice_open_lab">Ouvrir le laboratoire mathématique</string>
 </resources>
