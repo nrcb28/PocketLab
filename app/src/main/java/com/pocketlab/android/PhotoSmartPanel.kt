@@ -101,7 +101,7 @@ private fun PhotoTaskRouter.Tool.label():Int=when(this){
             OutlinedButton(enabled=!busy,onClick={menu=true},modifier=Modifier.fillMaxWidth()){Text(selected?.let{stringResource(it.label())}?:stringResource(R.string.ux_science_select))}
             DropdownMenu(expanded=menu,onDismissRequest={menu=false}){
                 PhotoTaskRouter.Tool.entries.forEach{tool->DropdownMenuItem(text={Text(stringResource(tool.label()))},onClick={
-                    prepared=if(tool==route?.tool)route.input else text;manual=tool.name;menu=false
+                    prepared=route?.takeIf{it.tool==tool}?.input?:text;manual=tool.name;menu=false
                 })}
             }
         }

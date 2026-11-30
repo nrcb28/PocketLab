@@ -37,9 +37,17 @@ private fun display(value:Double)=String.format(Locale.ROOT,"%.10g",value)
     var tab by rememberSaveable(initialTab){mutableIntStateOf(initialTab.coerceIn(scienceToolLabels.indices))}
     var choosing by rememberSaveable(initialTab){mutableStateOf(initialTab==0)}
     var search by rememberSaveable{mutableStateOf("")}
+    var photoOpen by rememberSaveable(initialTab){mutableStateOf(initialTab==16)}
+    var routedMode by rememberSaveable{mutableIntStateOf(-1)}
+    var routedInput by rememberSaveable{mutableStateOf("")}
+    var routeRevision by rememberSaveable{mutableIntStateOf(0)}
     Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(10.dp)){
         val labels=scienceToolLabels.map{stringResource(it)}
         Text(stringResource(R.string.ux_science_intro),style=MaterialTheme.typography.bodyMedium)
+        Button(onClick={photoOpen=!photoOpen},modifier=Modifier.fillMaxWidth()){Text(stringResource(if(photoOpen)R.string.cancel else R.string.ux_photo_title))}
+        if(photoOpen){
+            PhotoSmartPanel(enabled){route->routedMode=route.tool.mode;routedInput=route.input;routeRevision++;tab=15;choosing=false;photoOpen=false}
+        }else{
         OutlinedButton(onClick={choosing=!choosing},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.ux_science_select))}
         if(choosing){
             OutlinedTextField(search,{search=it.take(100)},label={Text(stringResource(R.string.ux_science_search))},singleLine=true,modifier=Modifier.fillMaxWidth())
@@ -50,7 +58,7 @@ private fun display(value:Double)=String.format(Locale.ROOT,"%.10g",value)
                 if(matches.isNotEmpty()){
                     found=true
                     Text(stringResource(title),style=MaterialTheme.typography.titleMedium)
-                    HomeModules(matches.map{index->HomeModule(scienceToolLabels[index],scienceToolHelp[index],if(index in 6..12&&index!=7)R.drawable.ic_ux_tools else R.drawable.ic_ux_atom,index,if(index in 6..12)2 else 0)}){index->tab=index;choosing=false}
+                    HomeModules(matches.map{index->HomeModule(scienceToolLabels[index],scienceToolHelp[index],if(index in 6..12&&index!=7)R.drawable.ic_ux_tools else R.drawable.ic_ux_atom,index,if(index in 6..12)2 else 0)}){index->tab=index;choosing=false;routedMode=-1;routedInput=""}
                 }
             }
             if(!found)Text(stringResource(R.string.no_results))
@@ -75,7 +83,8 @@ private fun display(value:Double)=String.format(Locale.ROOT,"%.10g",value)
             12->CameraControlsPanel(enabled)
             13->ArchiveIntegrityPanel(enabled)
             14->AdvancedMathPanel()
-            15->MathLaboratoryPanel()
+            15->key(routeRevision){MathLaboratoryPanel(if(routedMode>=0)routedMode else 0,routedInput.takeIf{routedMode>=0},routedMode>=0)}
+        }
         }
         }
     }

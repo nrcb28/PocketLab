@@ -327,7 +327,7 @@ class MainActivity:ComponentActivity(){
                         val version=requirementsVersion
                         key(version){AvailabilityPanel(vm.inventory,::requirement,{requirementsVersion++},::openPermissions){i->focusedName=i.name;page=1}}
                     }}
-                    10->{item{AssistantPanel(ui.readings,availableInstruments,canStart,{i->focusedName=i.name;page=1},::preparePreset)}}
+                    10->{item{Button(onClick={scienceTab=16;page=5},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.ux_photo_title))}};item{AssistantPanel(ui.readings,availableInstruments,canStart,{i->focusedName=i.name;page=1},::preparePreset)}}
                     7->{item{ModePanel(advanced,::chooseMode)};item{ShortcutPanel(allModules,shortcuts,::setShortcuts,::openModule)};item{
                         Text(stringResource(R.string.ux_permissions_status),style=MaterialTheme.typography.titleLarge)
                         Text(stringResource(R.string.ux_permissions_status_desc))
