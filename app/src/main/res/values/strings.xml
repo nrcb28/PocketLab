@@ -1053,4 +1053,27 @@
     <string name="ux_matrix_candidate">Posibles matrices detectadas. Revisa las filas y elige una operación.</string>
     <string name="ux_interpret_problem">Interpretar problema con IA local</string>
     <string name="ux_interpret_review">Propuesta no verificada. Comprueba los datos originales antes de utilizarla.</string>
+    <string name="ux_practice_title">Matemáticas y ejercicios</string>
+    <string name="ux_practice_intro">Practica sin conexión con ejercicios generados localmente y soluciones verificables. Escribe un entero, decimal exacto o fracción.</string>
+    <string name="ux_practice_topic">Tema</string>
+    <string name="ux_practice_arithmetic">Aritmética</string>
+    <string name="ux_practice_fractions">Fracciones</string>
+    <string name="ux_practice_linear">Ecuaciones de primer grado</string>
+    <string name="ux_practice_quadratic">Ecuaciones de segundo grado (raíz positiva)</string>
+    <string name="ux_practice_derivative">Derivadas</string>
+    <string name="ux_practice_integral">Integrales definidas</string>
+    <string name="ux_practice_matrix">Determinantes</string>
+    <string name="ux_practice_probability">Probabilidad</string>
+    <string name="ux_practice_answer">Tu respuesta</string>
+    <string name="ux_practice_check">Comprobar</string>
+    <string name="ux_practice_hint">Pista</string>
+    <string name="ux_practice_solution">Solución paso a paso</string>
+    <string name="ux_practice_new">Nuevo ejercicio</string>
+    <string name="ux_practice_correct">Correcto</string>
+    <string name="ux_practice_incorrect">Incorrecto. Puedes volver a intentarlo.</string>
+    <string name="ux_practice_invalid">Introduce un número o una fracción válida.</string>
+    <string name="ux_practice_score">Aciertos en el primer intento: %1$d / %2$d</string>
+    <string name="ux_practice_reset">Reiniciar práctica</string>
+    <string name="ux_practice_open_calc">Abrir calculadora avanzada</string>
+    <string name="ux_practice_open_lab">Abrir laboratorio matemático</string>
 </resources>
