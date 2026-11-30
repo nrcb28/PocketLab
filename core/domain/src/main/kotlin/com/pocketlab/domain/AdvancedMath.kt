@@ -89,6 +89,20 @@ object AdvancedMath {
             val node=Parser(source).parse();return Expression{ x,y->node.eval(x,y) }
         }}
     }
+    fun freeVariables(source:String):Set<Char>{
+        val variables=mutableSetOf<Char>()
+        fun visit(n:Node){
+            when(n){
+                is Literal->Unit
+                is Variable->{variables.add(if(n.second)'y' else 'x')}
+                is Neg->visit(n.a)
+                is Binary->{visit(n.a);visit(n.b)}
+                is Call->visit(n.a)
+            }
+        }
+        visit(Parser(source).parse())
+        return variables
+    }
     private class Parser(source:String){
         private val s=source.replace('−','-').replace('×','*').replace('÷','/').replace("π","pi").lowercase(java.util.Locale.ROOT)
         private var p=0;private var nodes=0

@@ -11,6 +11,9 @@ class PhotoTaskRouterTest{
  }
  @Test fun refusesAmbiguityAndUnsupportedInputs(){
    assertNull(PhotoTaskRouter.detect("x^2+2x+1"))
+   assertNull(PhotoTaskRouter.detect("Grafica: x+y"))
+   assertEquals(PhotoTaskRouter.Tool.EXPRESSION,PhotoTaskRouter.detect("exp(1)")?.tool)
+   assertEquals(setOf('x','y'),AdvancedMath.freeVariables("exp(x)+sin(y)"))
    assertNull(PhotoTaskRouter.detect("1 2\n3 4"))
    assertNull(PhotoTaskRouter.detect("Resuelve el problema de la foto"))
    assertNull(PhotoTaskRouter.detect("Derivada: x^"))

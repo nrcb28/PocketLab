@@ -38,6 +38,7 @@ object PhotoTaskRouter {
         if(s.isBlank()||s.length>240||s.contains('\n'))return false
         return runCatching{AdvancedMath.Expression.parse(s)}.isSuccess
     }
+    private fun constant(s:String):Boolean=expression(s)&&runCatching{AdvancedMath.freeVariables(s).isEmpty()}.getOrDefault(false)
     private fun realRows(s:String):Boolean{
         val rows=s.lines().filter{it.isNotBlank()}
         if(rows.isEmpty()||rows.size>128)return false
@@ -62,18 +63,18 @@ object PhotoTaskRouter {
             if(body.isBlank())return null
             return when(tool){
                 Tool.SYMBOLIC->if(expression(body))Route(tool,(if(names.first()=="integra")"I" else "D")+"\n"+body)else null
-                Tool.EXPRESSION->if(expression(body)&&!Regex("[xy]",RegexOption.IGNORE_CASE).containsMatchIn(body.replace("exp","",true)))Route(tool,body)else null
+                Tool.EXPRESSION->if(constant(body))Route(tool,body)else null
                 Tool.SVD,Tool.PINV,Tool.PCA,Tool.INVERSE,Tool.CHOLESKY->if(realRows(body))Route(tool,body)else null
                 Tool.GRAPH->{
                     val lines=body.lines().filter{it.isNotBlank()}
                     val f=lines.first().removePrefix("y=").removePrefix("y =").trim()
-                    if(expression(f)&&lines.size<=2)Route(tool,f+"\n"+(lines.getOrNull(1)?:"-10 10"))else null
+                    if(expression(f)&&runCatching{'y' !in AdvancedMath.freeVariables(f)}.getOrDefault(false)&&lines.size<=2)Route(tool,f+"\n"+(lines.getOrNull(1)?:"-10 10"))else null
                 }
                 else->Route(tool,body)
             }
         }
         // Only standalone constant expressions; never silently assign x or y.
-        if(expression(text)&&!Regex("[xy]",RegexOption.IGNORE_CASE).containsMatchIn(text.replace("exp","",true)))return Route(Tool.EXPRESSION,text)
+        if(constant(text))return Route(Tool.EXPRESSION,text)
         return null
     }
 }

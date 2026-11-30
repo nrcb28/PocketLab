@@ -64,8 +64,8 @@ private fun PhotoTaskRouter.Tool.label():Int=when(this){
     val capture=rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()){success->
         val f=file(pending);pending=null
         if(success&&f!=null&&f.isFile&&f.length()>0){
-            recognize(FileProvider.getUriForFile(context,context.packageName+".photo",f),f)
-        }else f?.delete()
+            try{recognize(FileProvider.getUriForFile(context,context.packageName+".photo",f),f)}catch(e:Exception){f.delete();failed=true}
+        }else {f?.delete();if(success)failed=true}
     }
     fun launchCamera(){
         if(busy||pending!=null)return

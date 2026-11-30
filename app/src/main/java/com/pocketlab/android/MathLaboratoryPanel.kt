@@ -348,13 +348,13 @@ private data class LabOutput(val text:String,val mesh:List<List<Double?>>?=null,
                         79->{MathTypesetting.parse(raw);LabOutput(raw,latex=raw)}
 
                         80->{
-                            require(lines.size==1)
+                            require(lines.size==1&&AdvancedMath.freeVariables(raw).isEmpty())
                             val z=AdvancedMath.Expression.parse(raw).complex()
                             LabOutput(formatExtendedComplex(z),roots=listOf(z))
                         }
                         81->{
                             require(lines.size==2);val bounds=row(1)
-                            require(bounds.size==2&&bounds[0]<bounds[1])
+                            require(bounds.size==2&&bounds[0]<bounds[1]&&'y' !in AdvancedMath.freeVariables(lines[0]))
                             val task=currentCoroutineContext()
                             val samples=PlotSampling.sample(AdvancedMath.Expression.parse(lines[0]),bounds[0],bounds[1],801){task.ensureActive()}
                             val curve=buildList<Pair<Double,Double>?>{
