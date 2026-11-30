@@ -19,10 +19,11 @@ internal object NativeMemoryMonitor {
         val low=try{if(manager==null)true else{manager.getMemoryInfo(info);info.lowMemory}}catch(e:Exception){true}
         pressure(low);return low
     }
+    fun stats():LongArray?=if(loaded)try{nativeStats()?.takeIf{it.size==5}}catch(e:LinkageError){null}else null
     fun snapshot(context:Context):Snapshot{
         val low=refresh(context)
         val runtime=Runtime.getRuntime()
-        val stats=if(loaded)try{nativeStats()?.takeIf{it.size==5}?.toList()}catch(e:LinkageError){null}else null
+        val stats=stats()?.toList()
         return Snapshot(low,Debug.getNativeHeapAllocatedSize(),runtime.totalMemory()-runtime.freeMemory(),Debug.getPss(),stats)
     }
 }

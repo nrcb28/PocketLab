@@ -8,6 +8,22 @@ concurrency:
 permissions:
   contents: read
 jobs:
+  rust-fuzz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install nightly --profile minimal
+      - run: cargo +stable install cargo-fuzz --locked
+      - name: Coverage-guided Rust kernel fuzzing
+        working-directory: native/rust-math
+        run: cargo +nightly fuzz run kernels -- -runs=10000 -max_len=1024 -timeout=5
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: rust-fuzz-crashes
+          path: native/rust-math/fuzz/artifacts/
+          if-no-files-found: ignore
   rust-memory-model:
     runs-on: ubuntu-latest
     timeout-minutes: 15

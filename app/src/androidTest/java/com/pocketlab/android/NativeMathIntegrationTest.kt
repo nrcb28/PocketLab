@@ -326,4 +326,20 @@ class NativeMathIntegrationTest {
         }finally{pool.shutdownNow()}
     }
 
+
+    @Test fun nativeBudgetTracksAdmissionAndPressure(){
+        if(!BuildConfig.NATIVE_MATH_INCLUDED)return
+        try{
+            NativeMemoryMonitor.pressure(false)
+            val before=requireNotNull(NativeMemoryMonitor.stats())
+            assertEquals(0L,before[0]);assertEquals(2097152L,before[2])
+            NativeMemoryMonitor.pressure(true)
+            assertEquals(524288L,requireNotNull(NativeMemoryMonitor.stats())[2])
+            val re=DoubleArray(16384){sin(it*0.1)};val im=DoubleArray(16384)
+            repeat(8){assertNotNull(NativeFft.exactBackend(re,im,false,false))}
+            val after=requireNotNull(NativeMemoryMonitor.stats())
+            assertEquals(0L,after[0]);assertTrue(after[3]>=before[3]+8)
+            assertTrue(after[1]<=2097152L)
+        }finally{NativeMemoryMonitor.pressure(false)}
+    }
 }

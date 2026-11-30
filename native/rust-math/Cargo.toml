@@ -3,7 +3,7 @@ name = "pocketlab_rust"
 version = "0.1.0"
 edition = "2021"
 [lib]
-crate-type = ["staticlib"]
+crate-type = ["staticlib", "rlib"]
 [profile.release]
 panic = "abort"
 opt-level = 3
