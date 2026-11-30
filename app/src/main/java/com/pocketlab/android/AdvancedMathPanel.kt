@@ -20,7 +20,7 @@ import java.util.Locale
 import kotlin.math.*
 
 private fun fmtMath(n:Double)=String.format(Locale.ROOT,"%.10g",n)
-private fun complexText(z:AdvancedMath.Z):String=if(abs(z.im)<1e-12)fmtMath(z.re) else fmtMath(z.re)+(if(z.im<0)" − " else " + ")+fmtMath(abs(z.im))+"i"
+private fun complexText(z:AdvancedMath.Z):String=if(z.im==0.0)fmtMath(z.re) else fmtMath(z.re)+(if(z.im<0)" − " else " + ")+fmtMath(abs(z.im))+"i"
 private data class MathPlot(val a:Double,val b:Double,val lo:Double,val hi:Double,val first:List<AdvancedMath.Point>,val second:List<AdvancedMath.Point>)
 private data class GraphView(val edges:List<WeightedGraphs.Edge>,val path:WeightedGraphs.Path?,val directed:Boolean)
 private data class MathOutput(val text:String?=null,val plot:MathPlot?=null,val graph:GraphView?=null)
@@ -31,6 +31,10 @@ private data class MathOutput(val text:String?=null,val plot:MathPlot?=null,val 
     var tab by rememberSaveable{mutableIntStateOf(0)}
     var expression by rememberSaveable{mutableStateOf("(2+3*i)/(1-i)")}
     var x by rememberSaveable{mutableStateOf("2")}
+    var y by rememberSaveable{mutableStateOf("0")}
+    var rootDegree by rememberSaveable{mutableStateOf("3")}
+    var quadratic by rememberSaveable{mutableStateOf("1\n0\n1")}
+    var degrees by rememberSaveable{mutableStateOf(false)}
     var f by rememberSaveable{mutableStateOf("sin(x)")}
     var g by rememberSaveable{mutableStateOf("cos(x)")}
     var a by rememberSaveable{mutableStateOf("-6.28")}
@@ -82,9 +86,36 @@ private data class MathOutput(val text:String?=null,val plot:MathPlot?=null,val 
             0->{
                 Text(stringResource(R.string.ux_math_syntax),style=MaterialTheme.typography.bodySmall)
                 MathField(expression,{expression=it;clear()},stringResource(R.string.ux_math_expr))
-                MathField(x,{x=it;clear()},stringResource(R.string.ux_math_x),30)
-                Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){listOf("pi","i","^","sqrt(").forEach{token->OutlinedButton(enabled=!working,onClick={expression=(expression+token).take(240);clear()},contentPadding=PaddingValues(8.dp)){Text(token)}}}
-                Button(enabled=!working,onClick={val exp=expression;val at=x;run{val z=AdvancedMath.Expression.parse(exp).complex(at.toDouble());MathOutput(text=exp+" = "+complexText(z))}}){Text(stringResource(R.string.ux_math_run))}
+                MathField(x,{x=it;clear()},"x ∈ ℂ",80)
+                MathField(y,{y=it;clear()},"y ∈ ℂ",80)
+                listOf(listOf("7","8","9","/"),listOf("4","5","6","*"),listOf("1","2","3","-"),listOf("0",".","i","+"),listOf("(",")","^","pi"),listOf("sin(","cos(","sqrt(","⌫")).forEach{keys->
+                    Row(horizontalArrangement=Arrangement.spacedBy(4.dp),modifier=Modifier.fillMaxWidth()){
+                        keys.forEach{token->OutlinedButton(enabled=!working,onClick={
+                            expression=if(token=="⌫")expression.dropLast(1)else (expression+token).take(240);clear()
+                        },modifier=Modifier.weight(1f),contentPadding=PaddingValues(2.dp)){Text(token)}}
+                    }
+                }
+                Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                    FilterChip(selected=!degrees,onClick={degrees=false;clear()},enabled=!working,label={Text("arg · rad")})
+                    FilterChip(selected=degrees,onClick={degrees=true;clear()},enabled=!working,label={Text("arg · °")})
+                }
+                Button(enabled=!working,onClick={val exp=expression;val at=x;val yInput=y;val deg=degrees;run{
+                    val z=AdvancedMath.Expression.parse(exp).complexAt(AdvancedMath.Expression.parse(at).complex(),AdvancedMath.Expression.parse(yInput).complex())
+                    val polar=runCatching{ComplexTools.polar(z)}.getOrNull()
+                    val angle=polar?.radians?.let{if(deg)it*180/PI else it}
+                    MathOutput(text=exp+" = "+complexText(z)+"\n|z| = "+(polar?.modulus?.let(::fmtMath)?:"—")+"\narg(z) = "+(angle?.let(::fmtMath)?:"—")+(if(angle==null)"" else if(deg)"°" else " rad")+"\nconj(z) = "+complexText(z.conjugate()))
+                }}){Text(stringResource(R.string.ux_math_run))}
+                MathField(rootDegree,{rootDegree=it;clear()},"n ∈ [1,64]",2)
+                OutlinedButton(enabled=!working,onClick={val exp=expression;val at=x;val yInput=y;val n=rootDegree;run{
+                    val z=AdvancedMath.Expression.parse(exp).complexAt(AdvancedMath.Expression.parse(at).complex(),AdvancedMath.Expression.parse(yInput).complex())
+                    MathOutput(text=ComplexTools.roots(z,n.toInt()).mapIndexed{i,r->"z"+(i+1)+" = "+complexText(r)}.joinToString("\n"))
+                }}){Text("ⁿ√z")}
+                MathField(quadratic,{quadratic=it;clear()},"a, b, c · az²+bz+c=0",720,true)
+                OutlinedButton(enabled=!working,onClick={val input=quadratic;run{
+                    val c=input.lineSequence().filter{it.isNotBlank()}.map{AdvancedMath.Expression.parse(it).complex()}.toList()
+                    require(c.size==3);val r=ComplexTools.quadratic(c[0],c[1],c[2])
+                    MathOutput(text="z₁ = "+complexText(r.first)+"\nz₂ = "+complexText(r.second)+"\nε = "+fmtMath(r.maxResidual))
+                }}){Text("az²+bz+c=0")}
                 OutlinedButton(enabled=!working,onClick={val exp=expression;run{
                     val r=AdvancedMath.simplifyRational(exp)
                     val factored=if(r.denominator=="1")r.factoredNumerator else "("+r.factoredNumerator+")/("+r.factoredDenominator+")"
