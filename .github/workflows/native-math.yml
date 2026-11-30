@@ -100,13 +100,15 @@ jobs:
           target: google_apis
           arch: x86_64
           disable-animations: true
-          script: gradle -PpocketlabNativeMath=true -PpocketlabRustMath=true -PpocketlabLocalAi=true -Pandroid.testInstrumentationRunnerArguments.class=com.pocketlab.android.NativeMathIntegrationTest,com.pocketlab.android.CalculatorDatabaseTest,com.pocketlab.android.PhotoOcrTest :app:connectedDebugAndroidTest --stacktrace
+          script: gradle -PpocketlabNativeMath=true -PpocketlabRustMath=true -PpocketlabLocalAi=true -Pandroid.testInstrumentationRunnerArguments.class=com.pocketlab.android.NativeMathIntegrationTest,com.pocketlab.android.CalculatorDatabaseTest,com.pocketlab.android.PhotoOcrTest,com.pocketlab.android.GpuFractalTest,com.pocketlab.android.VulkanFractalTest :app:connectedDebugAndroidTest --stacktrace
       - name: Check APK and included ABIs
         run: |
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose app/build/outputs/apk/debug/app-debug.apk
           for abi in arm64-v8a armeabi-v7a x86_64; do
             unzip -l app/build/outputs/apk/debug/app-debug.apk | grep "lib/$abi/libpocketlab_math.so"
+            unzip -l app/build/outputs/apk/debug/app-debug.apk | grep "lib/$abi/libpocketlab_vulkan.so"
           done
+          unzip -l app/build/outputs/apk/debug/app-debug.apk | grep "assets/shaders/fractal.comp.spv"
           "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -P 16 -v 4 app/build/outputs/apk/debug/app-debug.apk
           python3 scripts/check_elf_16k.py app/build/outputs/apk/debug/app-debug.apk
           cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/pocketlab-full-native-debug.apk

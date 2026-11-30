@@ -36,8 +36,10 @@ struct Resources {
 };
 extern "C" JNIEXPORT jintArray JNICALL
 Java_com_pocketlab_android_VulkanFractal_nativeRender(JNIEnv* env,jobject,jintArray shaderCode,jint size,jint iterations,jboolean julia,jfloat cx,jfloat cy,jfloat span,jfloat re,jfloat im) noexcept{
-    static std::mutex gate;std::lock_guard<std::mutex> guard(gate);
+    static std::mutex gate;
     try{
+        std::unique_lock<std::mutex> guard(gate,std::try_to_lock);
+        if(!guard.owns_lock())return nullptr;
         if(!shaderCode||size<64||size>512||iterations<16||iterations>512||!std::isfinite(cx)||!std::isfinite(cy)||!std::isfinite(span)||!std::isfinite(re)||!std::isfinite(im)||span<0.01f||span>8.f||std::abs(cx)>4.f||std::abs(cy)>4.f||std::abs(re)>4.f||std::abs(im)>4.f)return nullptr;
         const auto length=env->GetArrayLength(shaderCode);
         if(length<5||length>262144)return nullptr;
@@ -53,7 +55,8 @@ Java_com_pocketlab_android_VulkanFractal_nativeRender(JNIEnv* env,jobject,jintAr
         VkPhysicalDevice physical{};uint32_t family=0;
         for(auto d:devices){
             VkPhysicalDeviceProperties props{};vkGetPhysicalDeviceProperties(d,&props);
-            if(props.deviceType==VK_PHYSICAL_DEVICE_TYPE_CPU)continue;
+            if(props.deviceType!=VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU&&props.deviceType!=VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU&&props.deviceType!=VK_PHYSICAL_DEVICE_TYPE_VIRTUAL_GPU)continue;
+            if(props.limits.maxComputeWorkGroupInvocations<64||props.limits.maxComputeWorkGroupSize[0]<64||props.limits.maxComputeWorkGroupCount[0]<4096||props.limits.maxStorageBufferRange<1048576||props.limits.maxPushConstantsSize<32)continue;
             uint32_t qn=0;vkGetPhysicalDeviceQueueFamilyProperties(d,&qn,nullptr);
             if(qn==0||qn>128)continue;
             std::vector<VkQueueFamilyProperties> qs(qn);vkGetPhysicalDeviceQueueFamilyProperties(d,&qn,qs.data());
