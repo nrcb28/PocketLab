@@ -25,6 +25,98 @@ import kotlin.math.*
 private fun fmt(v:Double)=String.format(Locale.ROOT,"%.8g",v)
 private fun words(s:String)=s.trim().split(Regex("\\s+"))
 private data class LabOutput(val text:String,val mesh:List<List<Double?>>?=null,val curve:List<Pair<Double,Double>?>?=null,val arrows:List<FieldPlots.Arrow>?=null,val fieldBounds:FieldPlots.Bounds?=null,val raster:FractalMath.Raster?=null,val roots:List<ComplexValue>?=null,val latex:String?=null)
+private fun labModeSymbol(id:Int):LabSymbol=when(id){
+    R.string.ux_lab_poly->LabSymbol.FORMULA
+    R.string.ux_lab_taylor->LabSymbol.FORMULA
+    R.string.ux_lab_surface->LabSymbol.SURFACE
+    R.string.ux_lab_ode->LabSymbol.MATH
+    R.string.ux_lab_inverse->LabSymbol.MATRIX
+    R.string.ux_lab_eigen->LabSymbol.MATRIX
+    R.string.ux_lab_graphs->LabSymbol.GRAPH
+    R.string.ux_lab_fourier->LabSymbol.WAVE
+    R.string.ux_lab_laplace->LabSymbol.WAVE
+    R.string.ux_lab_linear->LabSymbol.MATRIX
+    R.string.ux_lab_truth->LabSymbol.LOGIC
+    R.string.ux_lab_base->LabSymbol.BASE
+    R.string.ux_lab_mc->LabSymbol.PROBABILITY
+    R.string.ux_lab_symbolic->LabSymbol.FORMULA
+    R.string.ux_lab_bool_expr->LabSymbol.LOGIC
+    R.string.ux_lab_series->LabSymbol.FORMULA
+    R.string.ux_precision_integral->LabSymbol.INTEGRAL
+    R.string.ux_precision_roots->LabSymbol.ROOT
+    R.string.ux_precision_eigen->LabSymbol.MATRIX
+    R.string.ux_kernel_exact_int->LabSymbol.BASE
+    R.string.ux_kernel_exact_dec->LabSymbol.BASE
+    R.string.ux_kernel_exact_comb->LabSymbol.BASE
+    R.string.ux_kernel_poly_ops->LabSymbol.FORMULA
+    R.string.ux_kernel_lu->LabSymbol.MATRIX
+    R.string.ux_kernel_qr->LabSymbol.MATRIX
+    R.string.ux_kernel_svd->LabSymbol.MATRIX
+    R.string.ux_kernel_poly_fit->LabSymbol.STATS
+    R.string.ux_kernel_fft->LabSymbol.WAVE
+    R.string.ux_kernel_conv->LabSymbol.WAVE
+    R.string.ux_kernel_gradient->LabSymbol.DERIVATIVE
+    R.string.ux_kernel_limit->LabSymbol.LIMIT
+    R.string.ux_kernel_newton->LabSymbol.ROOT
+    R.string.ux_kernel_nonlinear->LabSymbol.EQUATION
+    R.string.ux_kernel_descent->LabSymbol.OPTIMIZE
+    R.string.ux_opt_factor->LabSymbol.FORMULA
+    R.string.ux_opt_simplify->LabSymbol.FORMULA
+    R.string.ux_opt_simplex->LabSymbol.OPTIMIZE
+    R.string.ux_opt_probability->LabSymbol.PROBABILITY
+    R.string.ux_opt_hypothesis->LabSymbol.STATS
+    R.string.ux_opt_parametric->LabSymbol.GRAPH
+    R.string.ux_opt_polar->LabSymbol.GRAPH
+    R.string.ux_bench_title->LabSymbol.BENCH
+    R.string.ux_inference_simplex2->LabSymbol.OPTIMIZE
+    R.string.ux_inference_tails->LabSymbol.PROBABILITY
+    R.string.ux_inference_ttest->LabSymbol.STATS
+    R.string.ux_extended_interval->LabSymbol.STATS
+    R.string.ux_extended_anova->LabSymbol.STATS
+    R.string.ux_extended_regression->LabSymbol.STATS
+    R.string.ux_extended_autodiff->LabSymbol.DERIVATIVE
+    R.string.ux_extended_adaptiveode->LabSymbol.MATH
+    R.string.ux_extended_device->LabSymbol.CHIP
+    R.string.ux_extended_matrix->LabSymbol.MATRIX
+    R.string.ux_extended_implicit->LabSymbol.GRAPH
+    R.string.ux_extended_vectors->LabSymbol.VECTOR
+    R.string.ux_extended_number->LabSymbol.MATH
+    R.string.ux_new_complex_roots->LabSymbol.ROOT
+    R.string.ux_new_complex_system->LabSymbol.MATRIX
+    R.string.ux_new_decimal_complex->LabSymbol.COMPLEX
+    R.string.ux_new_fractal->LabSymbol.FRACTAL
+    R.string.ux_new_laplace_finite->LabSymbol.INTEGRAL
+    R.string.ux_new_z_finite->LabSymbol.WAVE
+    R.string.ux_new_partial->LabSymbol.FORMULA
+    R.string.ux_system_tensor->LabSymbol.TENSOR
+    R.string.ux_system_odesystem->LabSymbol.NODES
+    R.string.ux_sparse_sparse->LabSymbol.MATH
+    R.string.ux_sparse_adaptive_system->LabSymbol.NODES
+    R.string.ux_spectral_svd->LabSymbol.MATRIX
+    R.string.ux_spectral_eigen->LabSymbol.MATRIX
+    R.string.ux_spectral_fractions->LabSymbol.FRACTION
+    R.string.ux_large_pinv->LabSymbol.MATRIX
+    R.string.ux_large_pca->LabSymbol.STATS
+    R.string.ux_large_cholesky->LabSymbol.MATRIX
+    R.string.ux_large_iterative->LabSymbol.MATRIX
+    R.string.ux_large_large_product->LabSymbol.MATRIX
+    R.string.ux_large_inverse_laplace->LabSymbol.INTEGRAL
+    R.string.ux_large_inverse_z->LabSymbol.WAVE
+    R.string.ux_large_decimal->LabSymbol.BASE
+    R.string.ux_large_box->LabSymbol.OPTIMIZE
+    R.string.ux_large_stiff->LabSymbol.NODES
+    R.string.ux_large_latex->LabSymbol.DOCUMENT
+    R.string.ux_photo_expression->LabSymbol.CAMERA
+    R.string.ux_photo_graph->LabSymbol.GRAPH
+    R.string.ux_visual_equation->LabSymbol.ROOT
+    R.string.ux_visual_definite->LabSymbol.INTEGRAL
+    R.string.ux_relation_title->LabSymbol.EQUATION
+    R.string.ux_next_trans->LabSymbol.ROOT
+    R.string.ux_next_limit->LabSymbol.LIMIT
+    R.string.ux_next_physics->LabSymbol.FORCE
+    else->LabSymbol.MATH
+}
+
 @Composable internal fun MathLaboratoryPanel(initialMode:Int=0,initialInput:String?=null,autoRun:Boolean=false){
     val modes=listOf(R.string.ux_lab_poly,R.string.ux_lab_taylor,R.string.ux_lab_surface,R.string.ux_lab_ode,R.string.ux_lab_inverse,R.string.ux_lab_eigen,R.string.ux_lab_graphs,R.string.ux_lab_fourier,R.string.ux_lab_laplace,R.string.ux_lab_linear,R.string.ux_lab_truth,R.string.ux_lab_base,R.string.ux_lab_mc,R.string.ux_lab_symbolic,R.string.ux_lab_bool_expr,R.string.ux_lab_series,R.string.ux_precision_integral,R.string.ux_precision_roots,R.string.ux_precision_eigen,R.string.ux_kernel_exact_int,R.string.ux_kernel_exact_dec,R.string.ux_kernel_exact_comb,R.string.ux_kernel_poly_ops,R.string.ux_kernel_lu,R.string.ux_kernel_qr,R.string.ux_kernel_svd,R.string.ux_kernel_poly_fit,R.string.ux_kernel_fft,R.string.ux_kernel_conv,R.string.ux_kernel_gradient,R.string.ux_kernel_limit,R.string.ux_kernel_newton,R.string.ux_kernel_nonlinear,R.string.ux_kernel_descent,R.string.ux_opt_factor,R.string.ux_opt_simplify,R.string.ux_opt_simplex,R.string.ux_opt_probability,R.string.ux_opt_hypothesis,R.string.ux_opt_parametric,R.string.ux_opt_polar,R.string.ux_bench_title,R.string.ux_inference_simplex2,R.string.ux_inference_tails,R.string.ux_inference_ttest,R.string.ux_extended_interval,R.string.ux_extended_anova,R.string.ux_extended_regression,R.string.ux_extended_autodiff,R.string.ux_extended_adaptiveode,R.string.ux_extended_device,R.string.ux_extended_matrix,R.string.ux_extended_implicit,R.string.ux_extended_vectors,R.string.ux_extended_number,R.string.ux_new_complex_roots,R.string.ux_new_complex_system,R.string.ux_new_decimal_complex,R.string.ux_new_fractal,R.string.ux_new_laplace_finite,R.string.ux_new_z_finite,R.string.ux_new_partial,R.string.ux_system_tensor,R.string.ux_system_odesystem,R.string.ux_sparse_sparse,R.string.ux_sparse_adaptive_system,R.string.ux_spectral_svd,R.string.ux_spectral_eigen,R.string.ux_spectral_fractions,R.string.ux_large_pinv,R.string.ux_large_pca,R.string.ux_large_cholesky,R.string.ux_large_iterative,R.string.ux_large_large_product,R.string.ux_large_inverse_laplace,R.string.ux_large_inverse_z,R.string.ux_large_decimal,R.string.ux_large_box,R.string.ux_large_stiff,R.string.ux_large_latex,R.string.ux_photo_expression,R.string.ux_photo_graph,R.string.ux_visual_equation,R.string.ux_visual_definite,R.string.ux_relation_title,R.string.ux_next_trans,R.string.ux_next_limit,R.string.ux_next_physics)
     val hints=listOf(R.string.ux_lab_poly_hint,R.string.ux_lab_taylor_hint,R.string.ux_lab_surface_hint,R.string.ux_lab_ode_hint,R.string.ux_lab_inverse_hint,R.string.ux_lab_eigen_hint,R.string.ux_lab_graph_hint,R.string.ux_lab_fourier_hint,R.string.ux_lab_laplace_hint,R.string.ux_lab_linear_hint,R.string.ux_lab_truth_hint,R.string.ux_lab_base_hint,R.string.ux_lab_mc_hint,R.string.ux_lab_symbolic_hint,R.string.ux_lab_bool_hint,R.string.ux_lab_series_hint,R.string.ux_precision_integral_hint,R.string.ux_precision_roots_hint,R.string.ux_precision_eigen_hint,R.string.ux_kernel_exact_int_hint,R.string.ux_kernel_exact_dec_hint,R.string.ux_kernel_exact_comb_hint,R.string.ux_kernel_poly_ops_hint,R.string.ux_kernel_lu_hint,R.string.ux_kernel_qr_hint,R.string.ux_kernel_svd_hint,R.string.ux_kernel_poly_fit_hint,R.string.ux_kernel_fft_hint,R.string.ux_kernel_conv_hint,R.string.ux_kernel_gradient_hint,R.string.ux_kernel_limit_hint,R.string.ux_kernel_newton_hint,R.string.ux_kernel_nonlinear_hint,R.string.ux_kernel_descent_hint,R.string.ux_opt_factor_hint,R.string.ux_opt_simplify_hint,R.string.ux_opt_simplex_hint,R.string.ux_opt_probability_hint,R.string.ux_opt_hypothesis_hint,R.string.ux_opt_parametric_hint,R.string.ux_opt_polar_hint,R.string.ux_bench_hint,R.string.ux_inference_simplex2_hint,R.string.ux_inference_tails_hint,R.string.ux_inference_ttest_hint,R.string.ux_extended_interval_hint,R.string.ux_extended_anova_hint,R.string.ux_extended_regression_hint,R.string.ux_extended_autodiff_hint,R.string.ux_extended_adaptiveode_hint,R.string.ux_extended_device_hint,R.string.ux_extended_matrix_hint,R.string.ux_extended_implicit_hint,R.string.ux_extended_vectors_hint,R.string.ux_extended_number_hint,R.string.ux_new_complex_roots_hint,R.string.ux_new_complex_system_hint,R.string.ux_new_decimal_complex_hint,R.string.ux_new_fractal_hint,R.string.ux_new_laplace_finite_hint,R.string.ux_new_z_finite_hint,R.string.ux_new_partial_hint,R.string.ux_system_tensor_hint,R.string.ux_system_odesystem_hint,R.string.ux_sparse_sparse_hint,R.string.ux_sparse_adaptive_system_hint,R.string.ux_spectral_svd_hint,R.string.ux_spectral_eigen_hint,R.string.ux_spectral_fractions_hint,R.string.ux_large_pinv_hint,R.string.ux_large_pca_hint,R.string.ux_large_cholesky_hint,R.string.ux_large_iterative_hint,R.string.ux_large_large_product_hint,R.string.ux_large_inverse_laplace_hint,R.string.ux_large_inverse_z_hint,R.string.ux_large_decimal_hint,R.string.ux_large_box_hint,R.string.ux_large_stiff_hint,R.string.ux_large_latex_hint,R.string.ux_photo_expression_hint,R.string.ux_photo_graph_hint,R.string.ux_visual_equation_hint,R.string.ux_visual_definite_hint,R.string.ux_relation_hint,R.string.ux_next_trans_hint,R.string.ux_next_limit_hint,R.string.ux_next_physics_hint)
@@ -197,15 +289,16 @@ private data class LabOutput(val text:String,val mesh:List<List<Double?>>?=null,
                         require(lines.size==2);val task=currentCoroutineContext()
                         val h=words(lines[0]);val v=row(1);require(v.size==5&&v[3]%1==0.0&&v[4]%1==0.0&&v[3] in 64.0..512.0&&v[4] in 16.0..512.0)
                         val useGpu=h[0].uppercase(Locale.ROOT).startsWith("GPU_")
-                        val julia=when(h[0].uppercase(Locale.ROOT).removePrefix("GPU_")){
+                        val useVulkan=h[0].uppercase(Locale.ROOT).startsWith("VK_")
+                        val julia=when(h[0].uppercase(Locale.ROOT).removePrefix("GPU_").removePrefix("VK_")){
                             "MANDELBROT"->{require(h.size==1);null}
                             "JULIA"->{require(h.size==2);AdvancedMath.Expression.parse(h[1]).complex()}
                             else->error("fractal")
                         }
-                        val preview=if(useGpu)GpuFractal.render(julia,v[0],v[1],v[2],v[3].toInt(),v[4].toInt())else null
+                        val preview=if(useVulkan)VulkanFractal.render(context,julia,v[0],v[1],v[2],v[3].toInt(),v[4].toInt())else if(useGpu)GpuFractal.render(julia,v[0],v[1],v[2],v[3].toInt(),v[4].toInt())else null
                         task.ensureActive()
                         val r=preview?:FractalMath.render(julia,v[0],v[1],v[2],v[3].toInt(),v[4].toInt()){task.ensureActive()}
-                        LabOutput((if(preview!=null)"GPU FP32 · " else "CPU FP64 · ")+h[0]+" · "+r.width+" × "+r.height+"\nN = "+v[4].toInt()+"\nX = "+fmt(v[0])+" · Y = "+fmt(v[1])+" · Δ = "+fmt(v[2]),raster=r)
+                        LabOutput((if(preview!=null&&useVulkan)"Vulkan FP32 · " else if(preview!=null)"GLES FP32 · " else "CPU FP64 · ")+h[0]+" · "+r.width+" × "+r.height+"\nN = "+v[4].toInt()+"\nX = "+fmt(v[0])+" · Y = "+fmt(v[1])+" · Δ = "+fmt(v[2]),raster=r)
                     }
                     59->{
                         require(lines.size==3);val task=currentCoroutineContext()
@@ -421,19 +514,19 @@ private data class LabOutput(val text:String,val mesh:List<List<Double?>>?=null,
     LaunchedEffect(autoRun){if(autoRun&&!autoConsumed){autoConsumed=true;execute()}}
     Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(8.dp)){
         val names=modes.map{stringResource(it)}
-        OutlinedButton(enabled=!working,onClick={query="";expanded=true},modifier=Modifier.fillMaxWidth()){Text(names[mode]+" ▾")}
+        OutlinedButton(enabled=!working,onClick={query="";expanded=true},modifier=Modifier.fillMaxWidth()){SymbolLabel(labModeSymbol(modes[mode]),names[mode]+" ▾",Modifier.fillMaxWidth())}
         if(expanded){
             val filtered=names.indices.filter{names[it].contains(query.trim(),ignoreCase=true)}
-            AlertDialog(onDismissRequest={expanded=false},title={Text(names[mode])},text={
+            AlertDialog(onDismissRequest={expanded=false},title={SymbolHeading(labModeSymbol(modes[mode]),names[mode],MaterialTheme.typography.titleLarge,accent=2)},text={
                 Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
-                    OutlinedTextField(query,{query=it.take(80)},singleLine=true,modifier=Modifier.fillMaxWidth(),label={Text("⌕")})
+                    OutlinedTextField(query,{query=it.take(80)},singleLine=true,modifier=Modifier.fillMaxWidth(),leadingIcon={SymbolIcon(LabSymbol.SEARCH)},label={Text(stringResource(R.string.ux_science_search))})
                     Text(filtered.size.toString()+" / "+names.size,style=MaterialTheme.typography.bodySmall)
                     LazyColumn(Modifier.heightIn(max=320.dp)){
                         items(filtered,key={it}){i->
                             TextButton(onClick={
                                 if(i!=mode){mode=i;input=examples[i];output=null;error=false}
                                 expanded=false
-                            },modifier=Modifier.fillMaxWidth()){Text((if(i==mode)"✓  " else "")+names[i])}
+                            },modifier=Modifier.fillMaxWidth()){Row(Modifier.fillMaxWidth(),verticalAlignment=androidx.compose.ui.Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)){SymbolTile(labModeSymbol(modes[i]),if(i==mode)0 else 2);Text(names[i],modifier=Modifier.weight(1f));if(i==mode)SymbolIcon(LabSymbol.CHECK)}}
                         }
                     }
                 }
@@ -442,13 +535,13 @@ private data class LabOutput(val text:String,val mesh:List<List<Double?>>?=null,
         Text(stringResource(hints[mode]),style=MaterialTheme.typography.bodyMedium)
         if(mode==73)LargeMatrixFileTool()
         OutlinedTextField(input,{input=it.take(6000);output=null;error=false},label={Text(stringResource(R.string.ux_lab_input))},enabled=!working,minLines=3,modifier=Modifier.fillMaxWidth())
-        OutlinedButton(enabled=!working,onClick={input=examples[mode];output=null;error=false}){Text(stringResource(R.string.ux_lab_example))}
-        Button(enabled=!working&&input.isNotBlank(),onClick={execute()}){Text(stringResource(R.string.ux_math_run))}
+        OutlinedButton(enabled=!working,onClick={input=examples[mode];output=null;error=false}){SymbolLabel(LabSymbol.DOCUMENT,stringResource(R.string.ux_lab_example))}
+        Button(enabled=!working&&input.isNotBlank(),onClick={execute()}){SymbolLabel(LabSymbol.PLAY,stringResource(R.string.ux_math_run))}
 
         if(working){LinearProgressIndicator(Modifier.fillMaxWidth());TextButton(onClick={job?.cancel()}){Text(stringResource(R.string.cancel))}}
         if(error)Text(stringResource(R.string.ux_math_invalid),color=MaterialTheme.colorScheme.error)
         output?.let{r->
-            OutlinedCard(Modifier.fillMaxWidth()){Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){SelectionContainer{Text(r.text)};TextButton(onClick={clipboard.setText(AnnotatedString(r.text))}){Text(stringResource(R.string.copy_result))}}}
+            OutlinedCard(Modifier.fillMaxWidth()){Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){SelectionContainer{Text(r.text)};TextButton(onClick={clipboard.setText(AnnotatedString(r.text))}){SymbolLabel(LabSymbol.COPY,stringResource(R.string.copy_result))}}}
             r.latex?.let{TypesetMath(it)}
             r.raster?.let{FractalPreview(it)}
             r.roots?.let{ComplexPlane(it)}

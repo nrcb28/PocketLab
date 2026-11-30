@@ -24,12 +24,13 @@ private fun display(value:Double)=String.format(Locale.ROOT,"%.10g",value)
 @Composable private fun NumberField(value:String,change:(String)->Unit,label:String){
     OutlinedTextField(value,{change(it.take(40))},singleLine=true,label={Text(label)},modifier=Modifier.fillMaxWidth())
 }
-@Composable private fun <T> Choice(value:T,choices:List<T>,label:(T)->String,change:(T)->Unit){
+@Composable private fun <T> Choice(value:T,choices:List<T>,label:(T)->String,change:(T)->Unit)=Choice(value,choices,label,null,change)
+@Composable private fun <T> Choice(value:T,choices:List<T>,label:(T)->String,icon:((T)->LabSymbol)?,change:(T)->Unit){
     var expanded by remember{mutableStateOf(false)}
     Box{
-        OutlinedButton(onClick={expanded=true},modifier=Modifier.fillMaxWidth()){Text(label(value)+" ▾")}
+        OutlinedButton(onClick={expanded=true},modifier=Modifier.fillMaxWidth()){if(icon==null)Text(label(value)+" ▾") else SymbolLabel(icon(value),label(value)+" ▾")}
         DropdownMenu(expanded=expanded,onDismissRequest={expanded=false}){
-            choices.forEach{item->DropdownMenuItem(text={Text(label(item))},onClick={expanded=false;change(item)})}
+            choices.forEach{item->DropdownMenuItem(text={if(icon==null)Text(label(item)) else SymbolLabel(icon(item),label(item))},onClick={expanded=false;change(item)})}
         }
     }
 }
@@ -44,7 +45,7 @@ private fun display(value:Double)=String.format(Locale.ROOT,"%.10g",value)
     Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(10.dp)){
         val labels=scienceToolLabels.map{stringResource(it)}
         Text(stringResource(R.string.ux_science_intro),style=MaterialTheme.typography.bodyMedium)
-        Button(onClick={photoOpen=!photoOpen},modifier=Modifier.fillMaxWidth()){Text(stringResource(if(photoOpen)R.string.cancel else R.string.ux_photo_title))}
+        Button(onClick={photoOpen=!photoOpen},modifier=Modifier.fillMaxWidth()){if(!photoOpen){SymbolIcon(LabSymbol.CAMERA,tint=MaterialTheme.colorScheme.onPrimary);Spacer(Modifier.width(8.dp))};Text(stringResource(if(photoOpen)R.string.cancel else R.string.ux_photo_title))}
         if(photoOpen){
             PhotoSmartPanel(enabled){route->routedMode=route.tool.mode;routedInput=route.input;routeRevision++;tab=15;choosing=false;photoOpen=false}
         }else{
@@ -63,7 +64,7 @@ private fun display(value:Double)=String.format(Locale.ROOT,"%.10g",value)
             }
             if(!found)Text(stringResource(R.string.no_results))
         }else{
-        Text(labels[tab.coerceIn(labels.indices)],style=MaterialTheme.typography.headlineSmall)
+        SymbolHeading(scienceSymbol(tab),labels[tab.coerceIn(labels.indices)],MaterialTheme.typography.headlineSmall,accent=2)
         val helpIds=scienceToolHelp
         HelpCard(helpIds[tab.coerceIn(helpIds.indices)],true)
         HorizontalDivider()
@@ -94,7 +95,7 @@ private fun display(value:Double)=String.format(Locale.ROOT,"%.10g",value)
     var a by rememberSaveable{mutableStateOf("")}
     var b by rememberSaveable{mutableStateOf("")}
     val result=runCatching{op.calculate(requireNotNull(number(a)),if(op.binary)requireNotNull(number(b))else 0.0)}.getOrNull()
-    Choice(op,ScienceOperation.entries,{it.symbol},{op=it})
+    Choice(op,ScienceOperation.entries,{it.symbol},icon={it.labSymbol()}){op=it}
     NumberField(a,{a=it},"x")
     if(op.binary)NumberField(b,{b=it},"y")
     Text(stringResource(R.string.tool_degrees),style=MaterialTheme.typography.bodySmall)
@@ -104,8 +105,8 @@ private fun display(value:Double)=String.format(Locale.ROOT,"%.10g",value)
     var from by remember{mutableStateOf(PhysicalUnit.M)}
     var to by remember{mutableStateOf(PhysicalUnit.CM)}
     var input by rememberSaveable{mutableStateOf("")}
-    Choice(from,PhysicalUnit.entries,{it.symbol},{unit->from=unit;if(to.group!=unit.group)to=unit})
-    Choice(to,PhysicalUnit.entries.filter{it.group==from.group},{it.symbol},{to=it})
+    Choice(from,PhysicalUnit.entries,{it.symbol},icon={it.labSymbol()}){unit->from=unit;if(to.group!=unit.group)to=unit}
+    Choice(to,PhysicalUnit.entries.filter{it.group==from.group},{it.symbol},icon={it.labSymbol()}){to=it}
     NumberField(input,{input=it},from.symbol)
     val result=runCatching{from.convert(requireNotNull(number(input)),to)}.getOrNull()
     ToolResult(result,input.isNotBlank(),to.symbol,from.symbol+" → "+to.symbol+"; "+input)
@@ -114,7 +115,7 @@ private fun display(value:Double)=String.format(Locale.ROOT,"%.10g",value)
     var formula by remember{mutableStateOf(ScienceFormula.SPEED)}
     var a by rememberSaveable{mutableStateOf("")}
     var b by rememberSaveable{mutableStateOf("")}
-    Choice(formula,ScienceFormula.entries,{it.equation},{formula=it;a="";b=""})
+    Choice(formula,ScienceFormula.entries,{it.equation},icon={it.labSymbol()}){formula=it;a="";b=""}
     Text(stringResource(R.string.tool_si),style=MaterialTheme.typography.bodySmall)
     NumberField(a,{a=it},formula.aUnit)
     NumberField(b,{b=it},formula.bUnit)
@@ -125,7 +126,7 @@ private fun display(value:Double)=String.format(Locale.ROOT,"%.10g",value)
         val clipboard=LocalClipboardManager.current
         val text=(display(result)+" "+unit).trim()
         Text(text,style=MaterialTheme.typography.headlineMedium,color=MaterialTheme.colorScheme.primary)
-        OutlinedButton(onClick={clipboard.setText(AnnotatedString(text))}){Text(stringResource(R.string.copy_result))}
+        OutlinedButton(onClick={clipboard.setText(AnnotatedString(text))}){SymbolLabel(LabSymbol.COPY,stringResource(R.string.copy_result))}
         TextExport("pocketlab-calculation.txt","text/plain",details+"\n"+text+"\n")
     }
     else if(entered)Text(stringResource(R.string.tool_invalid),color=MaterialTheme.colorScheme.error)

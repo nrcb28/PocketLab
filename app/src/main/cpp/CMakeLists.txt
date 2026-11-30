@@ -15,3 +15,10 @@ if(POCKETLAB_RUST)
     target_compile_definitions(pocketlab_math PRIVATE POCKETLAB_RUST=1)
     target_link_libraries(pocketlab_math PRIVATE pocketlab_rust dl m log)
 endif()
+
+# Separate optional library: a missing Vulkan loader must not disable CPU math.
+add_library(pocketlab_vulkan SHARED vulkan_fractal.cpp)
+target_compile_features(pocketlab_vulkan PRIVATE cxx_std_17)
+target_compile_options(pocketlab_vulkan PRIVATE -Wall -Wextra -fstack-protector-strong)
+target_link_options(pocketlab_vulkan PRIVATE "-Wl,-z,max-page-size=16384" "-Wl,-z,common-page-size=16384")
+target_link_libraries(pocketlab_vulkan PRIVATE vulkan)

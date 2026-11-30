@@ -55,11 +55,11 @@ import kotlinx.coroutines.launch
     TextButton(onClick={
         try{context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply{type="text/plain";putExtra(Intent.EXTRA_TEXT,text)},null))}
         catch(e:Exception){failed=true}
-    }){Text("⇧ "+stringResource(R.string.ux_calc_share))}
+    }){SymbolLabel(LabSymbol.SHARE,stringResource(R.string.ux_calc_share))}
     Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){
-        TextButton(enabled=pending==null&&!writing,onClick={save("txt","text/plain")}){Text("TXT")}
-        TextButton(enabled=pending==null&&!writing,onClick={save("csv","text/csv")}){Text("CSV")}
-        TextButton(enabled=pending==null&&!writing,onClick={save("pdf","application/pdf")}){Text("PDF")}
+        TextButton(enabled=pending==null&&!writing,onClick={save("txt","text/plain")}){SymbolLabel(LabSymbol.DOCUMENT,"TXT")}
+        TextButton(enabled=pending==null&&!writing,onClick={save("csv","text/csv")}){SymbolLabel(LabSymbol.DOCUMENT,"CSV")}
+        TextButton(enabled=pending==null&&!writing,onClick={save("pdf","application/pdf")}){SymbolLabel(LabSymbol.DOCUMENT,"PDF")}
     }
     if(failed)Text(stringResource(R.string.ux_math_invalid),color=MaterialTheme.colorScheme.error)
 }
@@ -87,22 +87,22 @@ import kotlinx.coroutines.launch
         busy=true;failed=false
         scope.launch{try{action();refresh()}catch(e:CancellationException){throw e}catch(e:Exception){failed=true}finally{busy=false}}
     }
-    OutlinedButton(onClick={expanded=!expanded},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.ux_calc_library)+(if(expanded)" ▴" else " ▾"))}
+    OutlinedButton(onClick={expanded=!expanded},modifier=Modifier.fillMaxWidth()){SymbolLabel(LabSymbol.ARCHIVE,stringResource(R.string.ux_calc_library)+(if(expanded)" ▴" else " ▾"))}
     if(!expanded)return
-    Text(stringResource(R.string.ux_calc_favorites),style=MaterialTheme.typography.titleMedium)
+    SymbolHeading(LabSymbol.STAR,stringResource(R.string.ux_calc_favorites))
     OutlinedTextField(title,{title=it.take(80)},label={Text(stringResource(R.string.ux_calc_name))},singleLine=true,modifier=Modifier.fillMaxWidth())
     Button(enabled=enabled&&!busy&&title.isNotBlank()&&expression.isNotBlank()&&formulas.size<50,onClick={
         val row=FormulaRecord(title=title.trim(),expression=expression)
         change{dao.saveFormula(row);title=""}
-    }){Text(stringResource(R.string.ux_calc_save))}
-    OutlinedTextField(query,{query=it.take(80);historyLimit=10},label={Text(stringResource(R.string.ux_calc_search))},singleLine=true,modifier=Modifier.fillMaxWidth())
+    }){SymbolLabel(LabSymbol.SAVE,stringResource(R.string.ux_calc_save))}
+    OutlinedTextField(query,{query=it.take(80);historyLimit=10},leadingIcon={SymbolIcon(LabSymbol.SEARCH)},label={Text(stringResource(R.string.ux_calc_search))},singleLine=true,modifier=Modifier.fillMaxWidth())
     val needle=query.trim()
     val filteredFormulas=remember(formulas,needle){formulas.filter{it.title.contains(needle,true)||it.expression.contains(needle,true)}}
     val filteredHistory=remember(history,needle){history.filter{it.expression.contains(needle,true)||it.result.contains(needle,true)}}
     filteredFormulas.forEach{row->
         Row(Modifier.fillMaxWidth()){
             TextButton(enabled=enabled&&!busy,onClick={onRestore(row.expression,null,null)},modifier=Modifier.weight(1f)){Text(row.title+" · "+row.expression,maxLines=2)}
-            TextButton(enabled=!busy,onClick={change{dao.removeFormula(row.id)}}){Text("×")}
+            TextButton(enabled=!busy,onClick={change{dao.removeFormula(row.id)}}){SymbolIcon(LabSymbol.DELETE,stringResource(R.string.delete),Modifier.size(18.dp),LocalContentColor.current)}
         }
     }
     Text(stringResource(R.string.ux_math_history)+" ("+filteredHistory.size+"/"+history.size+")",style=MaterialTheme.typography.titleMedium)
@@ -110,8 +110,8 @@ import kotlinx.coroutines.launch
         OutlinedCard(Modifier.fillMaxWidth()){
             Column(Modifier.padding(8.dp)){
                 Text(row.result,maxLines=4)
-                TextButton(enabled=enabled&&!busy,onClick={onRestore(row.expression,row.x,row.y)}){Text(stringResource(R.string.ux_calc_restore))}
-                TextButton(onClick={selectedHistory=row}){Text(stringResource(R.string.ux_calc_details))}
+                TextButton(enabled=enabled&&!busy,onClick={onRestore(row.expression,row.x,row.y)}){SymbolLabel(LabSymbol.RESET,stringResource(R.string.ux_calc_restore))}
+                TextButton(onClick={selectedHistory=row}){SymbolLabel(LabSymbol.DOCUMENT,stringResource(R.string.ux_calc_details))}
             }
         }
     }}
@@ -121,7 +121,7 @@ import kotlinx.coroutines.launch
         AlertDialog(onDismissRequest={selectedHistory=null},title={Text(row.expression)},text={Column{
             Text(row.result,maxLines=16)
             ShareCalculation(row.result)
-        }},confirmButton={TextButton(enabled=!busy,onClick={selectedHistory=null;change{dao.removeHistory(row.id)}}){Text(stringResource(R.string.ux_calc_delete_entry))}},dismissButton={TextButton(onClick={selectedHistory=null}){Text(stringResource(R.string.cancel))}})
+        }},confirmButton={TextButton(enabled=!busy,onClick={selectedHistory=null;change{dao.removeHistory(row.id)}}){SymbolLabel(LabSymbol.DELETE,stringResource(R.string.ux_calc_delete_entry))}},dismissButton={TextButton(onClick={selectedHistory=null}){Text(stringResource(R.string.cancel))}})
     }
     if(confirm)AlertDialog(onDismissRequest={confirm=false},title={Text(stringResource(R.string.ux_math_clear))},confirmButton={TextButton(onClick={confirm=false;change{dao.clearHistory()}}){Text(stringResource(R.string.ux_math_clear))}},dismissButton={TextButton(onClick={confirm=false}){Text(stringResource(R.string.cancel))}})
     if(failed)Text(stringResource(R.string.ux_calc_storage_error),color=MaterialTheme.colorScheme.error)

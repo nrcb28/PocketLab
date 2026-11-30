@@ -100,7 +100,7 @@ import kotlinx.coroutines.flow.collect
     LaunchedEffect(enabled){if(!enabled)job?.cancel()}
     Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(10.dp)){
         Text(stringResource(R.string.radio_privacy),style=MaterialTheme.typography.bodySmall)
-        RadioSection(R.string.ux_radio_status,R.drawable.ic_ux_network)
+        RadioSection(R.string.ux_radio_status,LabSymbol.PULSE)
         HelpCard(R.string.ux_network_link,true)
         Button(enabled=enabled&&!running,onClick={start("link")},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.network_status))}
         if(linkLoaded){
@@ -118,7 +118,7 @@ import kotlinx.coroutines.flow.collect
             }
         }
         HorizontalDivider()
-        RadioSection(R.string.ux_radio_wifi,R.drawable.ic_ux_measure)
+        RadioSection(R.string.ux_radio_wifi,LabSymbol.WIFI)
         HelpCard(R.string.ux_network_wifi,true)
         Button(enabled=enabled&&!running,onClick={request("wifi")},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.wifi_survey))}
         wifi?.let{s->
@@ -180,12 +180,12 @@ import kotlinx.coroutines.flow.collect
             }
         }
         HorizontalDivider()
-        RadioSection(R.string.ux_radio_lab,R.drawable.ic_ux_tools)
+        RadioSection(R.string.ux_radio_lab,LabSymbol.FLASK)
         HelpCard(R.string.ux_network_sim,true)
         ResiliencePanel(enabled&&!running)
         HealthProbePanel(enabled&&!running)
         HorizontalDivider()
-        RadioSection(R.string.ux_radio_ble,R.drawable.ic_ux_ble)
+        RadioSection(R.string.ux_radio_ble,LabSymbol.BLE)
         HelpCard(R.string.ux_network_ble,true)
         Button(enabled=enabled&&!running,onClick={request("paired")},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.paired_devices))}
         if(pairedLoaded){
@@ -212,10 +212,10 @@ import kotlinx.coroutines.flow.collect
     }
 }
 
-@Composable private fun RadioSection(title:Int,icon:Int){
+@Composable private fun RadioSection(title:Int,icon:LabSymbol){
     OutlinedCard(Modifier.fillMaxWidth(),colors=CardDefaults.outlinedCardColors(containerColor=MaterialTheme.colorScheme.surface)){
         Row(Modifier.padding(12.dp),horizontalArrangement=Arrangement.spacedBy(10.dp),verticalAlignment=androidx.compose.ui.Alignment.CenterVertically){
-            IconTile(icon)
+            SymbolTile(icon,1)
             Text(stringResource(title),style=MaterialTheme.typography.titleLarge,modifier=Modifier.weight(1f))
         }
     }

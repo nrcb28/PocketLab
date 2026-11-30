@@ -309,14 +309,14 @@ class MainActivity:ComponentActivity(){
                         if(modules.isEmpty()&&sensorResults.isEmpty()&&toolResults.isEmpty())item{Text(stringResource(R.string.no_results))}
                         if(modules.isNotEmpty())item{HomeModules(modules,::openModule)}
                         if(sensorResults.isNotEmpty())item{Text(stringResource(R.string.ux_global_instruments),style=MaterialTheme.typography.titleLarge)}
-                        items(sensorResults,key={"search-sensor-"+it.instrument.name}){d->OutlinedCard(onClick={focusedName=d.instrument.name;page=1},modifier=Modifier.fillMaxWidth()){Column(Modifier.padding(12.dp)){Text(stringResource(d.instrument.labelId()),style=MaterialTheme.typography.titleMedium);Text(if(d.available)d.instrument.unit else stringResource(R.string.ux_global_unavailable))}}}
+                        items(sensorResults,key={"search-sensor-"+it.instrument.name}){d->OutlinedCard(onClick={focusedName=d.instrument.name;page=1},modifier=Modifier.fillMaxWidth()){Column(Modifier.padding(12.dp)){SymbolHeading(d.instrument.labSymbol(),stringResource(d.instrument.labelId()));Text(if(d.available)d.instrument.unit else stringResource(R.string.ux_global_unavailable))}}}
                         if(toolResults.isNotEmpty())item{Text(stringResource(R.string.ux_global_tools),style=MaterialTheme.typography.titleLarge)}
-                        items(toolResults,key={"search-tool-"+it}){index->OutlinedCard(onClick={scienceTab=index;page=5},modifier=Modifier.fillMaxWidth()){Column(Modifier.padding(12.dp)){Text(stringResource(scienceToolLabels[index]),style=MaterialTheme.typography.titleMedium);Text(stringResource(scienceToolHelp[index]),style=MaterialTheme.typography.bodySmall,maxLines=2)}}}
+                        items(toolResults,key={"search-tool-"+it}){index->OutlinedCard(onClick={scienceTab=index;page=5},modifier=Modifier.fillMaxWidth()){Column(Modifier.padding(12.dp)){SymbolHeading(scienceSymbol(index),stringResource(scienceToolLabels[index]),accent=2);Text(stringResource(scienceToolHelp[index]),style=MaterialTheme.typography.bodySmall,maxLines=2)}}}
                         if(favorites.isNotEmpty()){
                             item{Text(stringResource(R.string.favorites),style=MaterialTheme.typography.titleLarge)}
                             items(vm.inventory.filter{it.instrument.name in favorites},key={"favorite-"+it.instrument.name}){d->
                                 Card(onClick={focusedName=d.instrument.name;page=1},modifier=Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surface)){
-                                    Column(Modifier.padding(16.dp)){Text(stringResource(d.instrument.labelId()),style=MaterialTheme.typography.titleMedium);Text(if(d.available)d.instrument.unit else stringResource(R.string.unavailable))}
+                                    Column(Modifier.padding(16.dp)){SymbolHeading(d.instrument.labSymbol(),stringResource(d.instrument.labelId()));Text(if(d.available)d.instrument.unit else stringResource(R.string.unavailable))}
                                 }
                             }
                         }
@@ -327,7 +327,7 @@ class MainActivity:ComponentActivity(){
                         val version=requirementsVersion
                         key(version){AvailabilityPanel(vm.inventory,::requirement,{requirementsVersion++},::openPermissions){i->focusedName=i.name;page=1}}
                     }}
-                    10->{item{Button(onClick={scienceTab=16;page=5},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.ux_photo_title))}};item{AssistantPanel(ui.readings,availableInstruments,canStart,{i->focusedName=i.name;page=1},::preparePreset)}}
+                    10->{item{Button(onClick={scienceTab=16;page=5},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.ux_photo_title))}};item{AssistantPanel(ui.readings,availableInstruments,canStart,{i->focusedName=i.name;page=1},::preparePreset,{scienceTab=14;page=5},{scienceTab=15;page=5},{scienceTab=16;page=5})}}
                     7->{item{ModePanel(advanced,::chooseMode)};item{ShortcutPanel(allModules,shortcuts,::setShortcuts,::openModule)};item{
                         Text(stringResource(R.string.ux_permissions_status),style=MaterialTheme.typography.titleLarge)
                         Text(stringResource(R.string.ux_permissions_status_desc))
@@ -382,7 +382,7 @@ class MainActivity:ComponentActivity(){
                             items(filtered,key={it.instrument.name}){d->
                             Card(onClick={focusedName=d.instrument.name},colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surface)){
                                 Column(Modifier.fillMaxWidth().padding(16.dp)){
-                                    Text(stringResource(d.instrument.labelId()),style=MaterialTheme.typography.titleMedium)
+                                    SymbolHeading(d.instrument.labSymbol(),stringResource(d.instrument.labelId()))
                                     Text(d.instrument.unit+" · "+stringResource(if(d.available)R.string.available else R.string.unavailable),color=if(d.available)MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary)
                                     Text(stringResource(d.instrument.guideId()),style=MaterialTheme.typography.bodySmall,maxLines=2)
                                     if(d.name.isNotBlank())Text(d.name+" "+d.vendor,style=MaterialTheme.typography.bodySmall)
@@ -493,7 +493,7 @@ class MainActivity:ComponentActivity(){
     var technical by rememberSaveable(i.name,advanced){mutableStateOf(advanced)}
     Card(colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surface)){
         Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
-            Text(stringResource(i.labelId()),style=MaterialTheme.typography.titleLarge)
+            SymbolHeading(i.labSymbol(),stringResource(i.labelId()),MaterialTheme.typography.titleLarge)
             if(r==null){Text(stringResource(when(i){Instrument.WIFI->R.string.no_wifi;Instrument.GPS->R.string.no_gps;else->R.string.no_samples}));return@Column}
             val shown=i.scalar(r.values)
             Text(String.format(Locale.ROOT,"%.2f",shown)+" "+i.unit,fontFamily=FontFamily.Monospace,fontSize=30.sp,color=MaterialTheme.colorScheme.primary)
