@@ -51,3 +51,6 @@ Cambios sobre validation/alpha11: navegación compacta, contraste de barras del 
 ## Beta08 — scale correction and reusable protocols
 - Optional per-axis accelerometer scale after six-face capture, (raw-offset)/scale; no cross-axis correction. Test legacy profiles (identity scale), finite bounds, retained gravity, quick/manual/reset clearing previous scale, profile backup/restore including scale and metadata export. Reserved calibration row key scale:ACCELEROMETER; no Room schema migration. Earlier versions ignore this row and may remove it on save, so downgrade is not recommended.
 - Custom protocols: 30 local templates, save title, instruments, duration, description, tags; confirm load/delete, reject missing hardware, never start acquisition automatically. Verify reopening and data persistence; existing recorded sessions are untouched.
+
+## Beta09 — advanced local mathematics
+- AdvancedMathTest covers precedence, complex arithmetic, derivatives, integrals, bisection, invalid expressions, graph gaps, singular linear systems and Dijkstra. Inputs and computational bounds are explicit, no code evaluation. Test graph ranges and discontinuities; numerical methods are approximate and do not guarantee all singularities or convergence. Test UI cancellation and transient history. No network or AI dependency.

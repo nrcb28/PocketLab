@@ -43,7 +43,7 @@ private fun display(value:Double)=String.format(Locale.ROOT,"%.10g",value)
         OutlinedButton(onClick={choosing=!choosing},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.ux_science_select))}
         if(choosing){
             OutlinedTextField(search,{search=it.take(100)},label={Text(stringResource(R.string.ux_science_search))},singleLine=true,modifier=Modifier.fillMaxWidth())
-            val groups=listOf(R.string.ux_science_group_calc to listOf(0,1,2,7),R.string.ux_science_group_time to listOf(3,4,5),R.string.ux_science_group_camera to listOf(6,8,9,10,11,12),R.string.ux_science_group_files to listOf(13))
+            val groups=listOf(R.string.ux_science_group_calc to listOf(14,0,1,2,7),R.string.ux_science_group_time to listOf(3,4,5),R.string.ux_science_group_camera to listOf(6,8,9,10,11,12),R.string.ux_science_group_files to listOf(13))
             var found=false
             groups.forEach{(title,indices)->
                 val matches=indices.filter{matchesSearch(search,labels[it],stringResource(scienceToolHelp[it]))}
@@ -74,6 +74,7 @@ private fun display(value:Double)=String.format(Locale.ROOT,"%.10g",value)
             11->OpticalExtraPanel(enabled)
             12->CameraControlsPanel(enabled)
             13->ArchiveIntegrityPanel(enabled)
+            14->AdvancedMathPanel()
         }
         }
     }
