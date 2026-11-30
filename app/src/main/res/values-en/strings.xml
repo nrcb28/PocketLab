@@ -1037,5 +1037,13 @@
     <string name="ux_visual_candidate">Possible reconstructed formulas: choose only if matching the image.</string>
     <string name="ux_visual_all_real">Identity: all real numbers are solutions.</string>
     <string name="ux_relation_title">Rational equations and inequalities</string>
-    <string name="ux_relation_hint">Relation in x with one comparator; rational critical roots. Preserves domain exclusions.</string>
+    <string name="ux_relation_hint">Up to 12 relations in x, one per line; rational and isolatable quadratic roots.</string>
+    <string name="ux_next_trans">Bracketed transcendental equations</string>
+    <string name="ux_next_trans_hint">Equation and two bounds on separate lines. Requires sign change and checks residual.</string>
+    <string name="ux_next_limit">Exact rational limits</string>
+    <string name="ux_next_limit_hint">First line rational function; second rational point or +inf / -inf.</string>
+    <string name="ux_next_physics">Basic physics word problems</string>
+    <string name="ux_next_physics_hint">Average speed, Newton force or Ohm voltage; explicit SI quantities.</string>
+    <string name="ux_next_contrast">Enhance contrast on next image</string>
+    <string name="ux_next_blocks">Detected blocks: select one exercise to review.</string>
 </resources>

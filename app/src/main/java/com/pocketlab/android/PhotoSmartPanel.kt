@@ -20,6 +20,9 @@ import java.io.File
 import java.util.UUID
 
 private fun PhotoTaskRouter.Tool.label():Int=when(this){
+    PhotoTaskRouter.Tool.TRANSCENDENTAL->R.string.ux_next_trans
+    PhotoTaskRouter.Tool.LIMIT->R.string.ux_next_limit
+    PhotoTaskRouter.Tool.PHYSICS->R.string.ux_next_physics
     PhotoTaskRouter.Tool.RELATION->R.string.ux_relation_title
     PhotoTaskRouter.Tool.EQUATION->R.string.ux_visual_equation
     PhotoTaskRouter.Tool.DEFINITE->R.string.ux_visual_definite
@@ -43,6 +46,8 @@ private fun PhotoTaskRouter.Tool.label():Int=when(this){
 @Composable internal fun PhotoSmartPanel(enabled:Boolean,onRun:(PhotoTaskRouter.Route)->Unit){
     val context=LocalContext.current;val scope=rememberCoroutineScope()
     var text by rememberSaveable{mutableStateOf("")}
+    var blocks by remember{mutableStateOf(emptyList<String>())}
+    var enhance by rememberSaveable{mutableStateOf(false)}
     var alternatives by remember{mutableStateOf(emptyList<String>())}
     var manual by rememberSaveable{mutableStateOf<String?>(null)}
     var prepared by rememberSaveable{mutableStateOf("")}
@@ -56,11 +61,12 @@ private fun PhotoTaskRouter.Tool.label():Int=when(this){
     fun file(name:String?):File?=name?.takeIf{it.matches(Regex("scan-[a-f0-9-]{36}\\.jpg"))}?.let{File(directory,it)}
     fun recognize(uri:Uri,owned:File?=null){
         if(busy){owned?.delete();return}
-        busy=true;failed=false;empty=false;text="";manual=null;prepared="";alternatives=emptyList()
+        busy=true;failed=false;empty=false;text="";manual=null;prepared="";alternatives=emptyList();blocks=emptyList()
+        val improve=enhance
         job=scope.launch{
             try{
-                val found=PhotoOcr.read(context.contentResolver,uri)
-                ensureActive();text=found.text;alternatives=found.candidates;empty=found.text.isBlank()
+                val found=PhotoOcr.read(context.contentResolver,uri,improve)
+                ensureActive();text=found.text;alternatives=found.candidates;blocks=found.exercises;empty=found.text.isBlank()
             }catch(e:CancellationException){throw e}catch(e:Exception){failed=true}
             finally{owned?.delete();busy=false}
         }
@@ -95,6 +101,14 @@ private fun PhotoTaskRouter.Tool.label():Int=when(this){
             else permission.launch(Manifest.permission.CAMERA)
         }){Text(stringResource(R.string.camera_capture))}
         OutlinedButton(enabled=!busy&&pending==null,onClick={try{gallery.launch("image/*")}catch(e:Exception){failed=true}}){Text(stringResource(R.string.ux_photo_gallery))}
+    }
+    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+        Checkbox(checked=enhance,onCheckedChange={enhance=it},enabled=!busy)
+        Text(stringResource(R.string.ux_next_contrast))
+    }
+    if(blocks.size>1){
+        Text(stringResource(R.string.ux_next_blocks))
+        blocks.forEachIndexed{i,block->OutlinedButton(enabled=!busy,onClick={text=block;manual=null;prepared="";alternatives=emptyList()},modifier=Modifier.fillMaxWidth()){Text((i+1).toString()+". "+block.take(100))}}
     }
     if(busy){LinearProgressIndicator(Modifier.fillMaxWidth());TextButton(onClick={job?.cancel()}){Text(stringResource(R.string.cancel))}}
     if(failed||empty)Text(stringResource(if(empty)R.string.ux_photo_empty else R.string.ux_photo_error),color=MaterialTheme.colorScheme.error)

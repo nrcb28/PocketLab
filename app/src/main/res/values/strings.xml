@@ -1037,5 +1037,13 @@
     <string name="ux_visual_candidate">Posibles fórmulas reconstruidas: selecciona solo si coincide con la imagen.</string>
     <string name="ux_visual_all_real">Identidad: todos los números reales son solución.</string>
     <string name="ux_relation_title">Ecuaciones racionales e inecuaciones</string>
-    <string name="ux_relation_hint">Relación en x con un solo comparador; raíces críticas racionales. Conserva las exclusiones del dominio.</string>
+    <string name="ux_relation_hint">Hasta 12 relaciones en x, una por línea; raíces racionales y cuadráticas aislables.</string>
+    <string name="ux_next_trans">Ecuaciones trascendentales acotadas</string>
+    <string name="ux_next_trans_hint">Ecuación y dos límites en líneas separadas. Requiere cambio de signo y comprueba residuo.</string>
+    <string name="ux_next_limit">Límites racionales exactos</string>
+    <string name="ux_next_limit_hint">Primera línea función racional; segunda punto racional o +inf / -inf.</string>
+    <string name="ux_next_physics">Problemas físicos básicos</string>
+    <string name="ux_next_physics_hint">Velocidad media, fuerza de Newton o voltaje de Ohm; cantidades explícitas en unidades SI.</string>
+    <string name="ux_next_contrast">Mejorar contraste en la próxima imagen</string>
+    <string name="ux_next_blocks">Bloques detectados: selecciona un ejercicio para revisarlo.</string>
 </resources>

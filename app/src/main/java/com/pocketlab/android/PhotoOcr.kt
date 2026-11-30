@@ -16,15 +16,19 @@ import kotlin.coroutines.resumeWithException
 /** Full-resolution source is decoded with a bounded target before running the local model. */
 internal object PhotoOcr {
     private const val MAX_EDGE=2400
-    data class Reading(val text:String,val candidates:List<String>)
+    data class Reading(val text:String,val candidates:List<String>,val exercises:List<String>)
     suspend fun recognize(resolver:ContentResolver,uri:Uri):String=read(resolver,uri).text
-    suspend fun read(resolver:ContentResolver,uri:Uri):Reading=withContext(Dispatchers.IO){
+    suspend fun read(resolver:ContentResolver,uri:Uri,enhance:Boolean=false):Reading=withContext(Dispatchers.IO){
         val bitmap=ImageDecoder.decodeBitmap(ImageDecoder.createSource(resolver,uri)){decoder,info,_->
             val w=info.size.width;val h=info.size.height
             require(w>0&&h>0&&w.toLong()*h<=150_000_000L)
             val factor=minOf(1.0,MAX_EDGE.toDouble()/maxOf(w,h))
             decoder.setTargetSize((w*factor).toInt().coerceAtLeast(1),(h*factor).toInt().coerceAtLeast(1))
             decoder.allocator=ImageDecoder.ALLOCATOR_SOFTWARE
+            decoder.isMutableRequired=enhance
+        }
+        if(enhance){
+            try{PhotoContrast.apply(bitmap)}catch(e:Exception){bitmap.recycle();throw e}
         }
         // ML Kit may continue after coroutine cancellation. Release bitmap only when its task ends.
         suspendCancellableCoroutine{continuation->
@@ -45,7 +49,8 @@ internal object PhotoOcr {
                                         }}
                                         if(tokens.size==elements.size)com.pocketlab.domain.FormulaLayout.candidates(tokens)else emptyList()
                                     }.getOrDefault(emptyList())else emptyList()
-                                    continuation.resume(Reading(text,candidates))
+                                    val blocks=task.result.textBlocks.take(128).map{it.text}
+                                    continuation.resume(Reading(text,candidates,com.pocketlab.domain.PhotoTaskRouter.exercises(blocks)))
                                 }
                                 else continuation.resumeWithException(IllegalArgumentException("Recognized text exceeds limit"))
                             }else continuation.resumeWithException(task.exception?:IllegalStateException("Recognition failed"))
