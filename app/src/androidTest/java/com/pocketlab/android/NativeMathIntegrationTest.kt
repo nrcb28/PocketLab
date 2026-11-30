@@ -237,4 +237,23 @@ class NativeMathIntegrationTest {
         assertArrayEquals(x,solved.values,1e-10)
     }
 
+
+    @Test fun rustMatrixSimdOddColumnsAndExtremeScales(){
+        if(!BuildConfig.RUST_MATH_INCLUDED)return
+        for((m,k,n) in listOf(Triple(1,1,1),Triple(3,7,5),Triple(11,3,127),Triple(128,128,127))){
+            for(scale in listOf(1e-100,1.0,1e100)){
+                val a=DoubleArray(m*k){((it%19)-9)*0.0625*scale}
+                val b=DoubleArray(k*n){((it%23)-11)*0.0625}
+                val result=NativeLinearAlgebra.multiply(a,b,m,k,n)
+                assertEquals(NativeLinearAlgebra.Status.SUCCESS,result.status)
+                assertEquals(m*n,result.values.size)
+                for(i in 0 until m)for(j in 0 until n){
+                    val expected=(0 until k).sumOf{p->a[i*k+p]*b[p*n+j]}
+                    val error=abs((result.values[i*n+j]-expected)/scale)
+                    assertTrue("SIMD matrix error at "+i+","+j+": "+error,error<=1e-10)
+                }
+            }
+        }
+    }
+
 }
