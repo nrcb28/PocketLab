@@ -14,7 +14,7 @@ inline bool valid_size(std::size_t n) noexcept {
 }
 inline bool fft(std::vector<double>& re, std::vector<double>& im, bool inverse) {
     const std::size_t n = re.size();
-    if (!valid_size(n) || im.size() != n) return false;
+    if (&re == &im || !valid_size(n) || im.size() != n) return false;
     for (std::size_t i=0;i<n;++i) {
         if (!std::isfinite(re[i]) || !std::isfinite(im[i]) ||
             std::abs(re[i])>1e100 || std::abs(im[i])>1e100) return false;
@@ -27,17 +27,12 @@ inline bool fft(std::vector<double>& re, std::vector<double>& im, bool inverse) 
     }
     constexpr double pi=3.141592653589793238462643383279502884;
     const double sign=inverse?1.0:-1.0;
-    // One bounded workspace per worker thread; reused for matching transform size/direction.
-    thread_local std::vector<double> c,s;
-    thread_local std::size_t cached_n=0;
-    thread_local bool cached_inverse=false;
-    if(cached_n!=n||cached_inverse!=inverse){
-    c.resize(n/2);s.resize(n/2);
+    // Scratch lives only for this call: no stale cache after allocation failure,
+    // no retained per-thread native capacity. At max size this is 128 KiB.
+    std::vector<double> c(n/2),s(n/2);
     for (std::size_t k=0;k<n/2;++k) {
         const double theta=sign*2*pi*static_cast<double>(k)/static_cast<double>(n);
         c[k]=std::cos(theta); s[k]=std::sin(theta);
-    }
-    cached_n=n;cached_inverse=inverse;
     }
     for (std::size_t len=2;len<=n;len*=2) {
         const auto half=len/2, stride=n/len;
