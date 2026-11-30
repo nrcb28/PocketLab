@@ -11,6 +11,7 @@ internal object NativeMemoryMonitor {
     }
     private external fun nativeSetPressure(low:Boolean)
     private external fun nativeStats():LongArray?
+    private external fun nativePoolStats():LongArray?
     data class Snapshot(val lowMemory:Boolean,val nativeHeapBytes:Long,val managedUsedBytes:Long,val pssKiB:Long,val budget:List<Long>?)
     fun pressure(low:Boolean){if(loaded)try{nativeSetPressure(low)}catch(e:LinkageError){}}
     fun refresh(context:Context):Boolean {
@@ -20,6 +21,7 @@ internal object NativeMemoryMonitor {
         pressure(low);return low
     }
     fun stats():LongArray?=if(loaded)try{nativeStats()?.takeIf{it.size==5}}catch(e:LinkageError){null}else null
+    fun poolStats():LongArray?=if(loaded)try{nativePoolStats()?.takeIf{it.size==3}}catch(e:LinkageError){null}else null
     fun snapshot(context:Context):Snapshot{
         val low=refresh(context)
         val runtime=Runtime.getRuntime()

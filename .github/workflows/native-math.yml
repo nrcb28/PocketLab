@@ -8,6 +8,17 @@ concurrency:
 permissions:
   contents: read
 jobs:
+  native-race-check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: ThreadSanitizer host checks
+        run: |
+          g++ -std=c++17 -O1 -g -pthread -fsanitize=thread -fno-omit-frame-pointer -Iapp/src/main/cpp app/src/main/cpp/tests/scratch_pool_test.cpp -o /tmp/pocketlab-pool-tsan
+          g++ -std=c++17 -O1 -g -pthread -fsanitize=thread -fno-omit-frame-pointer -Iapp/src/main/cpp app/src/main/cpp/tests/memory_budget_test.cpp -o /tmp/pocketlab-budget-tsan
+          TSAN_OPTIONS=halt_on_error=1 /tmp/pocketlab-pool-tsan
+          TSAN_OPTIONS=halt_on_error=1 /tmp/pocketlab-budget-tsan
   rust-fuzz:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -51,6 +62,8 @@ jobs:
         run: |
           g++ -std=c++17 -O1 -g -pthread -fsanitize=address,undefined -fno-sanitize-recover=all -Iapp/src/main/cpp app/src/main/cpp/tests/memory_budget_test.cpp -o /tmp/pocketlab-budget
           /tmp/pocketlab-budget
+          g++ -std=c++17 -O1 -g -pthread -fsanitize=address,undefined -fno-sanitize-recover=all -Iapp/src/main/cpp app/src/main/cpp/tests/scratch_pool_test.cpp -o /tmp/pocketlab-pool
+          /tmp/pocketlab-pool
           clang++ -std=c++17 -O1 -g -fsanitize=fuzzer,address,undefined -fno-sanitize-recover=all -Iapp/src/main/cpp app/src/main/cpp/tests/fft_fuzz.cpp -o /tmp/pocketlab-fuzz
           /tmp/pocketlab-fuzz -runs=10000 -max_len=1024 -timeout=5
       - uses: actions/setup-java@v4
@@ -69,6 +82,7 @@ jobs:
           g++ -std=c++17 -O1 -g -Wall -Wextra -Wconversion -pthread -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -Iapp/src/main/cpp app/src/main/cpp/tests/rust_abi_test.cpp native/rust-math/target/release/libpocketlab_rust.a -ldl -lm -o /tmp/pocketlab-rust-abi-test
           /tmp/pocketlab-rust-abi-test
           bash scripts/build_rust_math.sh
+          bash scripts/build_sve_prototype.sh
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.13'

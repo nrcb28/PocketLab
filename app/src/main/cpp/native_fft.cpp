@@ -2,6 +2,8 @@
 #include <jni.h>
 #include <new>
 #include "memory_budget.hpp"
+#include "scratch_pool.hpp"
+static pocketlab::ScratchPool scratchPool;
 static pocketlab::MemoryBudget mathBudget;
 #if defined(POCKETLAB_RUST)
 #include "rust_math_abi.hpp"
@@ -49,14 +51,14 @@ Java_com_pocketlab_android_NativeFft_nativeRustTransform(JNIEnv* env,jobject,jdo
 
 
 // Status in element zero; data follows only on success.
-static jdoubleArray linearResult(JNIEnv* env,int status,const std::vector<double>& values) {
-    if(values.size()>128u*128u || status<0 || status>3) return nullptr;
-    const jsize count=status==0?static_cast<jsize>(values.size()):0;
+static jdoubleArray linearResult(JNIEnv* env,int status,const double* values,std::size_t size) {
+    if(size>128u*128u || status<0 || status>3) return nullptr;
+    const jsize count=status==0?static_cast<jsize>(size):0;
     jdoubleArray result=env->NewDoubleArray(count+1);
     if(!result||env->ExceptionCheck())return nullptr;
     const jdouble code=static_cast<jdouble>(status);
     env->SetDoubleArrayRegion(result,0,1,&code);
-    if(!env->ExceptionCheck()&&count>0)env->SetDoubleArrayRegion(result,1,count,values.data());
+    if(!env->ExceptionCheck()&&count>0)env->SetDoubleArrayRegion(result,1,count,values);
     return env->ExceptionCheck()?nullptr:result;
 }
 extern "C" JNIEXPORT jdoubleArray JNICALL
@@ -67,21 +69,27 @@ Java_com_pocketlab_android_NativeLinearAlgebra_nativeOperation(JNIEnv* env,jobje
     if(env->GetArrayLength(left)!=m*k||env->GetArrayLength(right)!=k*n)return nullptr;
     try{
         const auto count=static_cast<std::size_t>(m*k+k*n+(solve==JNI_TRUE?0:m*n));
-        pocketlab::MemoryBudget::Lease lease(mathBudget,count*sizeof(double));
+        const bool pooled=count>=16384u;
+        pocketlab::MemoryBudget::Lease lease(mathBudget,pooled?sizeof(pocketlab::ScratchPool::Block):count*sizeof(double));
         if(!lease)return nullptr;
-        std::vector<double> a(static_cast<std::size_t>(m*k));
-        std::vector<double> b(static_cast<std::size_t>(k*n));
-        env->GetDoubleArrayRegion(left,0,m*k,a.data());
+        pocketlab::ScratchPool::Lease scratch(scratchPool,pooled);
+        auto* block=scratch.get();
+        const auto al=static_cast<std::size_t>(m*k),bl=static_cast<std::size_t>(k*n),ol=static_cast<std::size_t>(m*n);
+        std::vector<double> av(pooled?0:al),bv(pooled?0:bl);
+        double* a=pooled?block->a.data():av.data();
+        double* b=pooled?block->b.data():bv.data();
+        env->GetDoubleArrayRegion(left,0,m*k,a);
         if(env->ExceptionCheck())return nullptr;
-        env->GetDoubleArrayRegion(right,0,k*n,b.data());
+        env->GetDoubleArrayRegion(right,0,k*n,b);
         if(env->ExceptionCheck())return nullptr;
         if(solve==JNI_TRUE){
-            const int status=pocketlab_rust_solve(a.data(),a.size(),b.data(),b.size(),static_cast<std::size_t>(m));
-            return linearResult(env,status,b);
+            const int status=pocketlab_rust_solve(a,al,b,bl,static_cast<std::size_t>(m));
+            return linearResult(env,status,b,bl);
         }
-        std::vector<double> out(static_cast<std::size_t>(m*n));
-        const int status=pocketlab_rust_matmul(a.data(),a.size(),b.data(),b.size(),out.data(),out.size(),static_cast<std::size_t>(m),static_cast<std::size_t>(k),static_cast<std::size_t>(n));
-        return linearResult(env,status,out);
+        std::vector<double> ov(pooled?0:ol);
+        double* out=pooled?block->c.data():ov.data();
+        const int status=pocketlab_rust_matmul(a,al,b,bl,out,ol,static_cast<std::size_t>(m),static_cast<std::size_t>(k),static_cast<std::size_t>(n));
+        return linearResult(env,status,out,ol);
     }catch(...){return nullptr;}
 #else
     (void)env;(void)left;(void)right;(void)m;(void)k;(void)n;(void)solve;
@@ -92,6 +100,7 @@ Java_com_pocketlab_android_NativeLinearAlgebra_nativeOperation(JNIEnv* env,jobje
 extern "C" JNIEXPORT void JNICALL
 Java_com_pocketlab_android_NativeMemoryMonitor_nativeSetPressure(JNIEnv*,jobject,jboolean low) noexcept {
     mathBudget.pressure(low==JNI_TRUE);
+    scratchPool.pressure(low==JNI_TRUE);
 }
 extern "C" JNIEXPORT jlongArray JNICALL
 Java_com_pocketlab_android_NativeMemoryMonitor_nativeStats(JNIEnv* env,jobject) noexcept {
@@ -100,5 +109,15 @@ Java_com_pocketlab_android_NativeMemoryMonitor_nativeStats(JNIEnv* env,jobject) 
     auto result=env->NewLongArray(5);
     if(!result||env->ExceptionCheck())return nullptr;
     env->SetLongArrayRegion(result,0,5,values);
+    return env->ExceptionCheck()?nullptr:result;
+}
+
+extern "C" JNIEXPORT jlongArray JNICALL
+Java_com_pocketlab_android_NativeMemoryMonitor_nativePoolStats(JNIEnv* env,jobject) noexcept {
+    const auto s=scratchPool.stats();
+    const jlong values[3]={static_cast<jlong>(s.idleBytes),static_cast<jlong>(s.allocations),static_cast<jlong>(s.reuses)};
+    auto result=env->NewLongArray(3);
+    if(!result||env->ExceptionCheck())return nullptr;
+    env->SetLongArrayRegion(result,0,3,values);
     return env->ExceptionCheck()?nullptr:result;
 }

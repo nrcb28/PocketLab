@@ -33,10 +33,13 @@ jobs:
         run: |
           set -o pipefail
           for attempt in 1 2 3; do
-            if gradle -PpocketlabLocalAi=false :core:domain:test :app:lintDebug :app:assembleDebug --stacktrace 2>&1 | tee /tmp/pocketlab-gradle.log; then
+            if gradle -PpocketlabLocalAi=false :core:domain:test :app:lintDebug :app:assembleDebug --stacktrace 2>&1 | tee "$RUNNER_TEMP/pocketlab-gradle-$attempt.log"; then
               break
             fi
-            if [[ "$attempt" == 3 ]] || ! grep -qiE '429|Too Many Requests' /tmp/pocketlab-gradle.log; then exit 1; fi
+            log="$RUNNER_TEMP/pocketlab-gradle-$attempt.log"
+            if [[ "$attempt" == 3 ]]; then exit 1; fi
+            if ! grep -qiE '429|Too Many Requests|could not resolve plugin artifact .com\.google\.devtools\.ksp:com\.google\.devtools\.ksp\.gradle\.plugin:|Read timed out|Connection reset|503 Service Unavailable|502 Bad Gateway|504 Gateway Timeout' "$log"; then exit 1; fi
+            echo "::warning::Dependency resolution failed; retrying attempt $((attempt + 1)) of 3"
             sleep "$((attempt * 30))"
           done
           mkdir -p app/build/outputs/pocketlab-core
@@ -51,10 +54,13 @@ jobs:
         run: |
           set -o pipefail
           for attempt in 1 2 3; do
-            if gradle -PpocketlabLocalAi=true :core:domain:test :app:lintDebug :app:assembleDebug :app:bundleRelease --stacktrace 2>&1 | tee /tmp/pocketlab-full.log; then
+            if gradle -PpocketlabLocalAi=true :core:domain:test :app:lintDebug :app:assembleDebug :app:bundleRelease --stacktrace 2>&1 | tee "$RUNNER_TEMP/pocketlab-full-$attempt.log"; then
               break
             fi
-            if [[ "$attempt" == 3 ]] || ! grep -qiE '429|Too Many Requests' /tmp/pocketlab-full.log; then exit 1; fi
+            log="$RUNNER_TEMP/pocketlab-full-$attempt.log"
+            if [[ "$attempt" == 3 ]]; then exit 1; fi
+            if ! grep -qiE '429|Too Many Requests|could not resolve plugin artifact .com\.google\.devtools\.ksp:com\.google\.devtools\.ksp\.gradle\.plugin:|Read timed out|Connection reset|503 Service Unavailable|502 Bad Gateway|504 Gateway Timeout' "$log"; then exit 1; fi
+            echo "::warning::Dependency resolution failed; retrying attempt $((attempt + 1)) of 3"
             sleep "$((attempt * 30))"
           done
       - name: Record resolved runtime dependencies
@@ -83,3 +89,5 @@ jobs:
           path: |
             app/build/reports/
             core/domain/build/reports/
+            ${{ runner.temp }}/pocketlab-gradle-*.log
+            ${{ runner.temp }}/pocketlab-full-*.log
