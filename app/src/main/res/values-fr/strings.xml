@@ -955,4 +955,13 @@
     <string name="ux_extended_vectors_hint">Two expressions u(x,y) and v(x,y); third row xmin xmax ymin ymax. Scaled arrows.</string>
     <string name="ux_extended_number">Théorie des nombres</string>
     <string name="ux_extended_number_hint">PRIME n, FACTOR n, BEZOUT a b, INV a m, or CRT followed by residue modulus rows.</string>
+    <string name="ux_calc_share">Share calculation</string>
+    <string name="ux_calc_library">Calculation library</string>
+    <string name="ux_calc_favorites">Favorite formulas</string>
+    <string name="ux_calc_name">Formula name</string>
+    <string name="ux_calc_save">Save formula</string>
+    <string name="ux_calc_restore">Restore expression</string>
+    <string name="ux_calc_storage_error">Could not save or read local history.</string>
+    <string name="ux_calc_steps">Symbolic solution steps</string>
+    <string name="ux_calc_export">Export TXT</string>
 </resources>

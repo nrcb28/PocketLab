@@ -1,6 +1,10 @@
 package com.pocketlab.android
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -18,6 +22,9 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
+import com.pocketlab.android.data.CalculatorDatabase
+import com.pocketlab.android.data.CalculationRecord
 import androidx.compose.ui.text.AnnotatedString
 import com.pocketlab.domain.*
 import kotlinx.coroutines.*
@@ -28,7 +35,7 @@ private fun fmtMath(n:Double)=String.format(Locale.ROOT,"%.10g",n)
 private fun complexText(z:AdvancedMath.Z):String=if(z.im==0.0)fmtMath(z.re) else fmtMath(z.re)+(if(z.im<0)" − " else " + ")+fmtMath(abs(z.im))+"i"
 private data class MathPlot(val a:Double,val b:Double,val lo:Double,val hi:Double,val first:List<AdvancedMath.Point>,val second:List<AdvancedMath.Point>)
 private data class GraphView(val edges:List<WeightedGraphs.Edge>,val path:WeightedGraphs.Path?,val directed:Boolean)
-private data class MathOutput(val text:String?=null,val plot:MathPlot?=null,val graph:GraphView?=null,val answer:String?=null)
+private data class MathOutput(val text:String?=null,val plot:MathPlot?=null,val graph:GraphView?=null,val answer:String?=null,val complex:List<AdvancedMath.Z>?=null)
 @Composable private fun MathField(text:String,change:(String)->Unit,label:String,limit:Int=240,multi:Boolean=false){
     OutlinedTextField(text,{change(it.take(limit))},label={Text(label)},singleLine=!multi,minLines=if(multi)3 else 1,modifier=Modifier.fillMaxWidth())
 }
@@ -39,6 +46,8 @@ private data class MathOutput(val text:String?=null,val plot:MathPlot?=null,val 
     var showVariables by rememberSaveable{mutableStateOf(false)}
     var showTools by rememberSaveable{mutableStateOf(false)}
     var showKeypad by rememberSaveable{mutableStateOf(true)}
+    var keypadLevel by rememberSaveable{mutableIntStateOf(0)}
+    var complexPoints by remember{mutableStateOf<List<AdvancedMath.Z>?>(null)}
     var answer by rememberSaveable{mutableStateOf<String?>(null)}
     var x by rememberSaveable{mutableStateOf("2")}
     var y by rememberSaveable{mutableStateOf("0")}
@@ -69,23 +78,29 @@ private data class MathOutput(val text:String?=null,val plot:MathPlot?=null,val 
     val scope=rememberCoroutineScope()
     var job by remember{mutableStateOf<Job?>(null)}
     val clipboard=LocalClipboardManager.current
+    val context=LocalContext.current
+    val dao=remember(context){CalculatorDatabase.get(context).dao()}
+    var libraryRevision by remember{mutableIntStateOf(0)}
+    var storageError by remember{mutableStateOf(false)}
     val determinant=stringResource(R.string.ux_math_determinant)
     val noPath=stringResource(R.string.ux_math_no_path)
     val pathLabel=stringResource(R.string.ux_math_path)
     val costLabel=stringResource(R.string.ux_math_distance)
     val estimateLabel=stringResource(R.string.ux_math_error_est)
-    fun clear(){job?.cancel();result=null;plot=null;graph=null;error=false}
+    fun clear(){job?.cancel();result=null;plot=null;graph=null;complexPoints=null;error=false}
     fun key(token:String){val e=CalculatorEditor.key(editor.text,editor.selection.start,editor.selection.end,token);editor=TextFieldValue(e.text,TextRange(e.cursor));clear()}
     fun run(action:()->MathOutput){
         if(working)return
-        working=true;result=null;plot=null;graph=null;error=false
+        working=true;result=null;plot=null;graph=null;complexPoints=null;error=false;storageError=false
+        val savedExpression=expression;val savedX=x;val savedY=y;val savedTab=tab
         job=scope.launch{
             try{
                 val out=withContext(Dispatchers.Default){action()}
                 ensureActive()
-                result=out.text;plot=out.plot;graph=out.graph
+                result=out.text;plot=out.plot;graph=out.graph;complexPoints=out.complex
                 out.answer?.let{answer=it}
-                out.text?.let{history=ArrayList((listOf(it.take(2000))+history).take(8))}
+                if(savedTab!=0)out.text?.let{history=ArrayList((listOf(it.take(2000))+history).take(8))}
+                if(savedTab==0&&out.text!=null&&out.answer!=null){try{dao.record(CalculationRecord(expression=savedExpression,x=savedX,y=savedY,result=out.text,createdAt=System.currentTimeMillis()));libraryRevision++}catch(e:CancellationException){throw e}catch(e:Exception){storageError=true}}
             }catch(e:CancellationException){throw e}
             catch(e:Exception){error=true}
             finally{working=false}
@@ -106,10 +121,27 @@ private data class MathOutput(val text:String?=null,val plot:MathPlot?=null,val 
                     OutlinedButton(enabled=!working&&answer!=null,onClick={answer?.let{key(it)}},modifier=Modifier.weight(1f)){Text("Ans")}
                     OutlinedButton(enabled=!working,onClick={showKeypad=!showKeypad},modifier=Modifier.weight(1f)){Text(if(showKeypad)"123 ▴" else "123 ▾")}
                 }
-                if(showKeypad)listOf(listOf("7","8","9","/"),listOf("4","5","6","*"),listOf("1","2","3","-"),listOf("0",".","i","+"),listOf("(",")","^","pi"),listOf("sin(","cos(","sqrt(","⌫")).forEach{keys->
-                    Row(horizontalArrangement=Arrangement.spacedBy(4.dp),modifier=Modifier.fillMaxWidth()){
-                        keys.forEach{token->OutlinedButton(enabled=!working,onClick={key(token)},modifier=Modifier.weight(1f),contentPadding=PaddingValues(2.dp)){Text(token)}}
+                FractionPreview(expression)
+                if(showKeypad){
+                Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){
+                    listOf("123","f(x)","ℂ").forEachIndexed{i,label->FilterChip(selected=keypadLevel==i,onClick={keypadLevel=i},label={Text(label)})}
+                }
+                val keyRows=when(keypadLevel){
+                    1->listOf(listOf("sin(","cos(","tan(","sqrt("),listOf("asin(","acos(","atan(","exp("),listOf("ln(","log(","fact(","abs("),listOf("floor(","ceil(","^","⌫"))
+                    2->listOf(listOf("i","pi","e","^"),listOf("re(","im(","conj(","arg("),listOf("sinh(","cosh(","tanh(","abs("),listOf("(",")","*","⌫"))
+                    else->listOf(listOf("7","8","9","/"),listOf("4","5","6","*"),listOf("1","2","3","-"),listOf("0",".","i","+"),listOf("(",")","^","pi"),listOf("sin(","cos(","sqrt(","⌫"))
+                }
+                BoxWithConstraints(Modifier.fillMaxWidth()){
+                    val wide=maxWidth>=600.dp
+                    val rows=if(wide)keyRows.chunked(2).map{it.flatten()}else keyRows
+                    Column(verticalArrangement=Arrangement.spacedBy(4.dp)){
+                        rows.forEach{keys->
+                            Row(horizontalArrangement=Arrangement.spacedBy(4.dp),modifier=Modifier.fillMaxWidth()){
+                                keys.forEach{token->OutlinedButton(enabled=!working,onClick={key(token)},modifier=Modifier.weight(1f).heightIn(min=48.dp),contentPadding=PaddingValues(2.dp)){Text(token)}}
+                            }
+                        }
                     }
+                }
                 }
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)){
                     FilterChip(selected=showVariables,onClick={showVariables=!showVariables},label={Text("x, y ∈ ℂ")})
@@ -123,20 +155,20 @@ private data class MathOutput(val text:String?=null,val plot:MathPlot?=null,val 
                     val z=AdvancedMath.Expression.parse(exp).complexAt(AdvancedMath.Expression.parse(at).complex(),AdvancedMath.Expression.parse(yInput).complex())
                     val polar=runCatching{ComplexTools.polar(z)}.getOrNull()
                     val angle=polar?.radians?.let{if(deg)it*180/PI else it}
-                    MathOutput(text=exp+" = "+complexText(z)+"\n|z| = "+(polar?.modulus?.let(::fmtMath)?:"—")+"\narg(z) = "+(angle?.let(::fmtMath)?:"—")+(if(angle==null)"" else if(deg)"°" else " rad")+"\nconj(z) = "+complexText(z.conjugate()),answer="("+z.re.toString()+"+("+z.im.toString()+")*i)")
+                    MathOutput(text=exp+" = "+complexText(z)+"\n|z| = "+(polar?.modulus?.let(::fmtMath)?:"—")+"\narg(z) = "+(angle?.let(::fmtMath)?:"—")+(if(angle==null)"" else if(deg)"°" else " rad")+"\nconj(z) = "+complexText(z.conjugate()),answer="("+z.re.toString()+"+("+z.im.toString()+")*i)",complex=listOf(z))
                 }},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.ux_math_run))}
                 OutlinedButton(onClick={showTools=!showTools},modifier=Modifier.fillMaxWidth()){Text("CAS · √z · az²+bz+c "+(if(showTools)"▴" else "▾"))}
                 if(showTools){
                 MathField(rootDegree,{rootDegree=it;clear()},"n ∈ [1,64]",2)
                 OutlinedButton(enabled=!working,onClick={val exp=expression;val at=x;val yInput=y;val n=rootDegree;run{
                     val z=AdvancedMath.Expression.parse(exp).complexAt(AdvancedMath.Expression.parse(at).complex(),AdvancedMath.Expression.parse(yInput).complex())
-                    MathOutput(text=ComplexTools.roots(z,n.toInt()).mapIndexed{i,r->"z"+(i+1)+" = "+complexText(r)}.joinToString("\n"))
+                    val roots=ComplexTools.roots(z,n.toInt());MathOutput(text=roots.mapIndexed{i,r->"z"+(i+1)+" = "+complexText(r)}.joinToString("\n"),complex=roots)
                 }}){Text("ⁿ√z")}
                 MathField(quadratic,{quadratic=it;clear()},"a, b, c · az²+bz+c=0",720,true)
                 OutlinedButton(enabled=!working,onClick={val input=quadratic;run{
                     val c=input.lineSequence().filter{it.isNotBlank()}.map{AdvancedMath.Expression.parse(it).complex()}.toList()
                     require(c.size==3);val r=ComplexTools.quadratic(c[0],c[1],c[2])
-                    MathOutput(text="z₁ = "+complexText(r.first)+"\nz₂ = "+complexText(r.second)+"\nε = "+fmtMath(r.maxResidual))
+                    MathOutput(text="z₁ = "+complexText(r.first)+"\nz₂ = "+complexText(r.second)+"\nε = "+fmtMath(r.maxResidual),complex=listOf(r.first,r.second))
                 }}){Text("az²+bz+c=0")}
                 OutlinedButton(enabled=!working,onClick={val exp=expression;run{
                     val r=AdvancedMath.simplifyRational(exp)
@@ -165,6 +197,7 @@ private data class MathOutput(val text:String?=null,val plot:MathPlot?=null,val 
                 MathField(calc,{calc=it;clear()},stringResource(R.string.ux_math_f1))
                 MathField(ca,{ca=it;clear()},if(mode==0)"x" else "a",30)
                 if(mode!=0)MathField(cb,{cb=it;clear()},"b",30)
+                if(mode==1)IntegralPreview(calc,ca,cb)
                 Button(enabled=!working,onClick={val ex=calc;val start=ca;val end=cb;val operation=mode
                     run{val fn=AdvancedMath.Expression.parse(ex);val av=start.toDouble();val value=when(operation){
                         0->"f′("+fmtMath(av)+") = "+fmtMath(AdvancedMath.derivative(fn,av))
@@ -172,10 +205,15 @@ private data class MathOutput(val text:String?=null,val plot:MathPlot?=null,val 
                         else->"x ≈ "+fmtMath(AdvancedMath.root(fn,av,end.toDouble()))
                     };MathOutput(text=value)}
                 }){Text(stringResource(R.string.ux_math_run))}
+                if(mode in 0..1)OutlinedButton(enabled=!working,onClick={val ex=calc;val integralMode=mode==1;run{
+                    val r=if(integralMode)AdvancedMath.symbolicIntegral(ex)else AdvancedMath.symbolicDerivative(ex)
+                    MathOutput(text=r.expression+(if(integralMode)" + C" else "")+"\n\n"+r.steps.joinToString("\n"))
+                }},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.ux_calc_steps))}
             }
             3->{
                 Text(stringResource(R.string.ux_math_matrix_hint),style=MaterialTheme.typography.bodySmall)
                 MathField(matrix,{matrix=it;clear()},"[A | b]",2000,true)
+                MatrixPreview(matrix)
                 Button(enabled=!working,onClick={val m=matrix;run{
                     val rows=m.lineSequence().filter{it.isNotBlank()}.map{it.trim().split(Regex("\\s+")).map(String::toDouble)}.toList()
                     val r=NumericalAlgebra.solve(rows)
@@ -196,10 +234,13 @@ private data class MathOutput(val text:String?=null,val plot:MathPlot?=null,val 
         }
         if(working){LinearProgressIndicator(Modifier.fillMaxWidth());Text(stringResource(R.string.ux_math_processing));TextButton(onClick={job?.cancel()}){Text(stringResource(R.string.cancel))}}
         if(error)Text(stringResource(R.string.ux_math_invalid),color=MaterialTheme.colorScheme.error)
-        result?.let{value->OutlinedCard(Modifier.fillMaxWidth()){Column(Modifier.padding(12.dp)){Text(stringResource(R.string.ux_math_result),style=MaterialTheme.typography.titleMedium);SelectionContainer{Text(value,style=MaterialTheme.typography.bodyLarge)};TextButton(onClick={clipboard.setText(AnnotatedString(value))}){Text(stringResource(R.string.copy_result))}}}}
+        result?.let{value->OutlinedCard(Modifier.fillMaxWidth()){Column(Modifier.padding(12.dp)){Text(stringResource(R.string.ux_math_result),style=MaterialTheme.typography.titleMedium);SelectionContainer{Text(value,style=MaterialTheme.typography.bodyLarge)};ShareCalculation(value);TextButton(onClick={clipboard.setText(AnnotatedString(value))}){Text(stringResource(R.string.copy_result))}}}}
+        complexPoints?.let{ComplexPlane(it)}
         plot?.let{FunctionCanvas(it)}
         graph?.let{GraphCanvas(it)}
-        if(history.isNotEmpty()){
+        if(storageError)Text(stringResource(R.string.ux_calc_storage_error),color=MaterialTheme.colorScheme.error)
+        if(tab==0)CalculatorLibrary(expression,{exp,oldX,oldY->editor=TextFieldValue(exp,TextRange(exp.length));oldX?.let{x=it};oldY?.let{y=it};clear()},libraryRevision,!working)
+        if(tab!=0&&history.isNotEmpty()){
             Text(stringResource(R.string.ux_math_history),style=MaterialTheme.typography.titleMedium)
             history.take(5).forEach{entry->OutlinedCard(Modifier.fillMaxWidth()){Column(Modifier.padding(8.dp)){Text(entry,style=MaterialTheme.typography.bodySmall,maxLines=4);TextButton(onClick={clipboard.setText(AnnotatedString(entry))}){Text(stringResource(R.string.copy_result))}}}}
             TextButton(onClick={history=arrayListOf();clear()}){Text(stringResource(R.string.ux_math_clear))}
@@ -209,18 +250,24 @@ private data class MathOutput(val text:String?=null,val plot:MathPlot?=null,val 
 @Composable private fun FunctionCanvas(p:MathPlot){
     val primary=MaterialTheme.colorScheme.primary;val secondary=MaterialTheme.colorScheme.tertiary;val grid=MaterialTheme.colorScheme.outlineVariant
     var cursor by remember(p){mutableFloatStateOf(.5f)}
-    val index=(cursor*(p.first.size-1)).roundToInt().coerceIn(p.first.indices)
+    var view by remember(p){mutableStateOf(PlotViewport())}
+    val candidateLeft=p.a+(p.b-p.a)*view.left;val candidateRight=candidateLeft+(p.b-p.a)*view.width
+    val left=if(candidateRight>candidateLeft)candidateLeft else p.a;val right=if(candidateRight>candidateLeft)candidateRight else p.b
+    val index=((view.left+cursor*view.width)*(p.first.size-1)).roundToInt().coerceIn(p.first.indices)
     Text("f(x)",color=primary);if(p.second.isNotEmpty())Text("g(x)",color=secondary)
-    Canvas(Modifier.fillMaxWidth().height(250.dp)){
-        fun px(x:Double)=((x-p.a)/(p.b-p.a)*size.width).toFloat()
+    Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(4.dp)){
+        listOf("+","−","←","→","1:1").forEach{key->OutlinedButton(onClick={view=when(key){"+"->view.transform(1.5,0.0);"−"->view.transform(1/1.5,0.0);"←"->view.transform(1.0,0.25);"→"->view.transform(1.0,-0.25);else->PlotViewport()}},contentPadding=PaddingValues(8.dp)){Text(key)}}
+    }
+    Canvas(Modifier.fillMaxWidth().height(250.dp).semantics{contentDescription="f(x), g(x)"}.pointerInput(p){detectTransformGestures{centroid,pan,zoom,_->if(size.width>0&&zoom.isFinite()&&zoom>0f)view=view.transform(zoom.toDouble(),pan.x.toDouble()/size.width,(centroid.x.toDouble()/size.width).coerceIn(0.0,1.0))}}){
+        fun px(x:Double)=((x-left)/(right-left)*size.width).toFloat()
         fun py(y:Double)=((p.hi-y)/(p.hi-p.lo)*size.height).toFloat()
         for(i in 0..8){val x=size.width*i/8;val y=size.height*i/8;drawLine(grid,Offset(x,0f),Offset(x,size.height));drawLine(grid,Offset(0f,y),Offset(size.width,y))}
-        if(0.0 in p.a..p.b)drawLine(grid,Offset(px(0.0),0f),Offset(px(0.0),size.height),3f)
+        if(0.0 in left..right)drawLine(grid,Offset(px(0.0),0f),Offset(px(0.0),size.height),3f)
         if(0.0 in p.lo..p.hi)drawLine(grid,Offset(0f,py(0.0)),Offset(size.width,py(0.0)),3f)
         clipRect{
             listOf(p.first to primary,p.second to secondary).forEach{(rows,color)->
-                rows.zipWithNext().forEach{(a,b)->val ya=a.y;val yb=b.y
-                    if(ya!=null&&yb!=null&&abs(ya-yb)<(p.hi-p.lo)*.7&&abs(ya)<=1e13&&abs(yb)<=1e13){
+                for(i in 0 until rows.lastIndex){val a=rows[i];val b=rows[i+1];val ya=a.y;val yb=b.y
+                    if(b.x>=left&&a.x<=right&&ya!=null&&yb!=null&&abs(ya-yb)<(p.hi-p.lo)*.7&&abs(ya)<=1e13&&abs(yb)<=1e13){
                         drawLine(color,Offset(px(a.x),py(ya).coerceIn(-size.height*4,size.height*5)),Offset(px(b.x),py(yb).coerceIn(-size.height*4,size.height*5)),2.5f)
                     }
                 }
@@ -230,7 +277,7 @@ private data class MathOutput(val text:String?=null,val plot:MathPlot?=null,val 
             listOf(p.first to primary,p.second to secondary).forEach{(rows,color)->rows.getOrNull(index)?.y?.takeIf{it in p.lo..p.hi}?.let{drawCircle(color,4.dp.toPx(),Offset(cx,py(it)))}}
         }
     }
-    Text("X: "+fmtMath(p.a)+" … "+fmtMath(p.b)+"  ·  Y: "+fmtMath(p.lo)+" … "+fmtMath(p.hi),style=MaterialTheme.typography.bodySmall)
+    Text("X: "+fmtMath(left)+" … "+fmtMath(right)+"  ·  Y: "+fmtMath(p.lo)+" … "+fmtMath(p.hi),style=MaterialTheme.typography.bodySmall)
     Text(stringResource(R.string.ux_math_cursor),style=MaterialTheme.typography.titleSmall)
     Slider(value=cursor,onValueChange={cursor=it})
     Text("x = "+fmtMath(p.first[index].x)+" · f(x) = "+(p.first[index].y?.let(::fmtMath)?:"—"))

@@ -1,0 +1,6 @@
+# Calculator workspace
+Independent Room database, latest 100 successful expression evaluations with original x/y, up to 50 named formulas, transaction-bounded history, confirmed history deletion. No migration of sensor data. Share result text or use SAF to write the complete result as UTF-8 TXT (reject inputs over 120000 characters; no silent truncation). No broad storage permission. History is expression-only; other tools retain session history. Test in-memory database retention and favorites.
+
+Three keypad levels; wide layouts use eight keys per row at 600 dp or wider. Fraction preview only simple operands with explicit grouping; matrix preview limited to 8 rows; definite integral notation. Complex plane plots result/roots, using equal coordinate scale. Plot controls and gestures zoom/pan horizontal viewport inside sampled domain (up to 20x); no new samples or extrapolation. Symbolic derivative and integral steps use existing bounded engine, not a general CAS. These are limited previews, not full LaTeX rendering.
+
+UI smoke checks pending: portrait/landscape/tablet, TalkBack and font scaling, share/SAF cancellation, rotation and process restart, keyboard focus, graph gesture interaction with parent scroll. No performance gain asserted. New labels Spanish/English; other locale resources temporarily use English.
