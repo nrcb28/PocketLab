@@ -854,4 +854,6 @@
     <string name="ux_lab_symbolic_hint">Primera línea D (derivada) o I (integral); segunda expresión. Derivación de funciones elementales con reglas de producto, cociente y cadena; integración de potencias, sumas y funciones básicas de x. Solo dominios reales válidos; no es un CAS general.</string>
     <string name="ux_lab_bool_expr">Lógica booleana por expresiones</string>
     <string name="ux_lab_bool_hint">Variables A–D; ! negación, &amp; AND, ^ XOR, | OR, paréntesis. Prioridad en ese orden. Ejemplo !(A^B).</string>
+    <string name="ux_lab_series">Series de Taylor de funciones elementales</string>
+    <string name="ux_lab_series_hint">Primera línea: expresión. Segunda: centro racional y grado (0–16). Coeficientes exactos para operaciones racionales y composiciones admitidas: exp/sin/cos con argumento inicial 0, ln/sqrt con argumento inicial 1, potencias enteras. No cubre todos los centros ni demuestra convergencia. Usa exp(x)*sin(x) como ejemplo.</string>
 </resources>

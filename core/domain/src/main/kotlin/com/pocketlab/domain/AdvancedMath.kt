@@ -29,7 +29,7 @@ object AdvancedMath {
         fun cos()=Z(cos(re)*cosh(im),-sin(re)*sinh(im))
     }
     private sealed interface Node{fun eval(x:Double):Z}
-    private data class Literal(val n:Z):Node{override fun eval(x:Double)=n}
+    private data class Literal(val n:Z,val token:String?=null):Node{override fun eval(x:Double)=n}
     private data class Variable(val second:Boolean=false):Node{override fun eval(x:Double)=Z(if(second)secondVariable.get() else x)}
     private val secondVariable=ThreadLocal.withInitial{0.0}
     private data class Neg(val a:Node):Node{override fun eval(x:Double)=-a.eval(x)}
@@ -92,13 +92,14 @@ object AdvancedMath {
                     p++;if(p<s.length&&s[p] in "+-")p++
                     while(p<s.length&&s[p].isDigit())p++
                 }
-                return add(Literal(Z(s.substring(start,p).toDouble())))
+                val token=s.substring(start,p)
+                return add(Literal(Z(token.toDouble()),token))
             }
             require(s[p] in 'a'..'z')
             while(p<s.length&&s[p] in 'a'..'z')p++
             val name=s.substring(start,p)
             return when(name){
-                "x"->add(Variable());"y"->add(Variable(true));"pi"->add(Literal(Z(PI)));"e"->add(Literal(Z(E)));"i"->add(Literal(Z(0.0,1.0)))
+                "x"->add(Variable());"y"->add(Variable(true));"pi"->add(Literal(Z(PI),"pi"));"e"->add(Literal(Z(E),"e"));"i"->add(Literal(Z(0.0,1.0)))
                 else->{require(name in setOf("sin","cos","tan","exp","ln","log","sqrt","abs","arg","re","im","conj","asin","acos","atan","floor","ceil","fact"));require(take('('));val a=expr(depth+1);require(take(')'));add(Call(name,a))}
             }
         }
@@ -108,7 +109,7 @@ object AdvancedMath {
     private fun Node.literal():Double?=when(this){is Literal->n.takeIf{it.im==0.0}?.re;is Neg->a.literal()?.let{-it};else->null}
     private fun Node.constant():Boolean=when(this){is Literal->true;is Variable->false;is Neg->a.constant();is Binary->a.constant()&&b.constant();is Call->a.constant()}
     private fun Node.render():String=when(this){
-        is Literal->{require(n.im==0.0);n.re.toString()}
+        is Literal->{require(n.im==0.0);token?:n.re.toString()}
         is Variable->{require(!second); "x"}
         is Neg->"(-"+a.render()+")"
         is Binary->"("+a.render()+op+b.render()+")"
@@ -178,6 +179,67 @@ object AdvancedMath {
             require(out.length<=8000&&steps.size<160);steps.add("integral "+n.render()+" = "+out);return out
         }
         val result=integrate(root);return SymbolicResult(result,steps.takeLast(30))
+    }
+
+
+    /** Exact truncated power series at a rational center, for expressions with rational coefficients.
+     * Elementary function expansion points are restricted to values with rational known coefficients.
+     */
+    fun exactTaylor(source:String,center:SymbolicPolynomial.Q,degree:Int):List<SymbolicPolynomial.Q>{
+        require(degree in 0..16)
+        val q0=SymbolicPolynomial.Q.ZERO;val q1=SymbolicPolynomial.Q.ONE
+        fun q(v:Int)=SymbolicPolynomial.Q.of(v.toLong())
+        fun constant(v:SymbolicPolynomial.Q)=List(degree+1){if(it==0)v else q0}
+        fun add(a:List<SymbolicPolynomial.Q>,b:List<SymbolicPolynomial.Q>)=a.zip(b){x,y->x+y}
+        fun scale(a:List<SymbolicPolynomial.Q>,v:SymbolicPolynomial.Q)=a.map{it*v}
+        fun mul(a:List<SymbolicPolynomial.Q>,b:List<SymbolicPolynomial.Q>)=List(degree+1){k->(0..k).fold(q0){s,i->s+a[i]*b[k-i]}}
+        fun inverse(a:List<SymbolicPolynomial.Q>):List<SymbolicPolynomial.Q>{
+            require(a[0]!=q0){"series denominator vanishes"}
+            val result=mutableListOf(q1/a[0])
+            for(k in 1..degree)result.add(-((1..k).fold(q0){s,i->s+a[i]*result[k-i]})/a[0])
+            return result
+        }
+        fun power(a:List<SymbolicPolynomial.Q>,n:Int):List<SymbolicPolynomial.Q>{
+            require(n in -32..32)
+            val base=if(n<0)inverse(a)else a
+            var result=constant(q1)
+            repeat(abs(n)){result=mul(result,base)}
+            return result
+        }
+        fun exactLiteral(n:Literal):SymbolicPolynomial.Q{
+            require(n.n.im==0.0&&n.token!=null&&n.token !in setOf("pi","e"))
+            val v=java.math.BigDecimal(n.token).stripTrailingZeros()
+            require(abs(v.scale())<=128)
+            return if(v.scale()>=0)SymbolicPolynomial.Q.make(v.unscaledValue(),java.math.BigInteger.TEN.pow(v.scale())) else SymbolicPolynomial.Q.make(v.unscaledValue()*java.math.BigInteger.TEN.pow(-v.scale()),java.math.BigInteger.ONE)
+        }
+        fun evaluate(n:Node):List<SymbolicPolynomial.Q> = when(n){
+            is Literal->constant(exactLiteral(n))
+            is Variable->{require(!n.second);List(degree+1){i->when(i){0->center;1->q1;else->q0}}}
+            is Neg->scale(evaluate(n.a),-q1)
+            is Binary->{val a=evaluate(n.a);val b=evaluate(n.b);when(n.op){
+                '+'->add(a,b);'-'->add(a,scale(b,-q1));'*'->mul(a,b);'/'->mul(a,inverse(b))
+                '^'->{require(n.b.constant()&&b[0].d==java.math.BigInteger.ONE&&b[0].n.bitLength()<7);power(a,b[0].n.toInt())}
+                else->error("operator")
+            }}
+            is Call->{
+                val a=evaluate(n.a)
+                val u=when(n.name){"ln","sqrt"->{require(a[0]==q1);add(a,constant(-q1))};"sin","cos","exp"->{require(a[0]==q0);a};else->error("unsupported series function")}
+                var result=constant(q0);var p=constant(q1);var factorial=q1;var binomial=q1
+                for(k in 0..degree){
+                    if(k>0){factorial=factorial*q(k);binomial=binomial*(SymbolicPolynomial.Q.of(1,2)+q(1-k))/q(k)}
+                    val c=when(n.name){
+                        "exp"->q1/factorial
+                        "sin"->if(k%2==0)q0 else q(if(k%4==1)1 else -1)/factorial
+                        "cos"->if(k%2!=0)q0 else q(if(k%4==0)1 else -1)/factorial
+                        "ln"->if(k==0)q0 else q(if(k%2==1)1 else -1)/q(k)
+                        else->binomial
+                    }
+                    if(c!=q0)result=add(result,scale(p,c))
+                    if(k<degree)p=mul(p,u)
+                };result
+            }
+        }
+        return evaluate(Parser(source).parse())
     }
 
     data class Point(val x:Double,val y:Double?)
