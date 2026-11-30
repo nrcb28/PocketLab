@@ -1,6 +1,8 @@
 package com.pocketlab.android
 
 import android.content.Intent
+import android.app.Activity
+import com.pocketlab.domain.CalculationCsv
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import kotlinx.coroutines.Dispatchers
@@ -22,17 +24,43 @@ import kotlinx.coroutines.launch
     var failed by remember{mutableStateOf(false)}
     val scope=rememberCoroutineScope()
     var pending by rememberSaveable{mutableStateOf<String?>(null)}
-    val export=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")){uri->
-        val data=pending;pending=null
-        if(uri!=null&&data!=null)scope.launch{
-            try{withContext(Dispatchers.IO){requireNotNull(context.contentResolver.openOutputStream(uri,"w")).use{it.write(data.toByteArray(Charsets.UTF_8))}}}catch(e:CancellationException){throw e}catch(e:Exception){failed=true}
+    var format by rememberSaveable{mutableStateOf("txt")}
+    var writing by remember{mutableStateOf(false)}
+    val export=rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()){result->
+        val data=pending;val kind=format;pending=null
+        val uri=result.data?.data
+        if(result.resultCode==Activity.RESULT_OK&&uri!=null&&data!=null){
+            writing=true;scope.launch{
+                try{withContext(Dispatchers.IO){
+                    requireNotNull(context.contentResolver.openOutputStream(uri,"w")).use{out->
+                        when(kind){
+                            "pdf"->CalculationPdf.write(data,out)
+                            "csv"->out.write(CalculationCsv.encode(data).toByteArray(Charsets.UTF_8))
+                            else->out.write(data.toByteArray(Charsets.UTF_8))
+                        }
+                    }
+                }}catch(e:CancellationException){throw e}catch(e:Exception){failed=true}finally{writing=false}
+            }
         }
+    }
+    fun save(kind:String,mime:String){
+        if(pending!=null||writing)return
+        failed=false
+        if(text.length>120000){failed=true;return}
+        pending=text;format=kind
+        try{export.launch(Intent(Intent.ACTION_CREATE_DOCUMENT).apply{
+            addCategory(Intent.CATEGORY_OPENABLE);type=mime;putExtra(Intent.EXTRA_TITLE,"pocketlab-calculo."+kind)
+        })}catch(e:Exception){pending=null;failed=true}
     }
     TextButton(onClick={
         try{context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply{type="text/plain";putExtra(Intent.EXTRA_TEXT,text)},null))}
         catch(e:Exception){failed=true}
     }){Text("⇧ "+stringResource(R.string.ux_calc_share))}
-    TextButton(enabled=pending==null,onClick={if(text.length>120000){failed=true;return@TextButton};pending=text;try{export.launch("pocketlab-calculo.txt")}catch(e:Exception){pending=null;failed=true}}){Text(stringResource(R.string.ux_calc_export))}
+    Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){
+        TextButton(enabled=pending==null&&!writing,onClick={save("txt","text/plain")}){Text("TXT")}
+        TextButton(enabled=pending==null&&!writing,onClick={save("csv","text/csv")}){Text("CSV")}
+        TextButton(enabled=pending==null&&!writing,onClick={save("pdf","application/pdf")}){Text("PDF")}
+    }
     if(failed)Text(stringResource(R.string.ux_math_invalid),color=MaterialTheme.colorScheme.error)
 }
 
