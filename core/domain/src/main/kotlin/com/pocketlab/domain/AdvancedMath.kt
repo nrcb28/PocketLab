@@ -17,7 +17,7 @@ object AdvancedMath {
             return Z((re/s*c+im/s*d)/q,(im/s*c-re/s*d)/q)
         }
         fun real():Double{require(abs(im)<=1e-10*max(1.0,abs(re)));return re}
-        fun log():Z=Z(ln(hypot(re,im)),atan2(im,re))
+        fun log():Z=Z(ln(hypot(re,im)),atan2(if(im==0.0)0.0 else im,re))
         fun exp():Z{val r=exp(re);return Z(r*cos(im),r*sin(im))}
         fun pow(b:Z):Z{
             if(b.im==0.0&&b.re==0.0){require(re!=0.0||im!=0.0);return Z(1.0)}
@@ -30,7 +30,8 @@ object AdvancedMath {
     }
     private sealed interface Node{fun eval(x:Double):Z}
     private data class Literal(val n:Z):Node{override fun eval(x:Double)=n}
-    private data object Variable:Node{override fun eval(x:Double)=Z(x)}
+    private data class Variable(val second:Boolean=false):Node{override fun eval(x:Double)=Z(if(second)secondVariable.get() else x)}
+    private val secondVariable=ThreadLocal.withInitial{0.0}
     private data class Neg(val a:Node):Node{override fun eval(x:Double)=-a.eval(x)}
     private data class Binary(val op:Char,val a:Node,val b:Node):Node{
         override fun eval(x:Double):Z{val l=a.eval(x);val r=b.eval(x);return when(op){'+'->l+r;'-'->l-r;'*'->l*r;'/'->l/r;'^'->l.pow(r);else->error("operator")}}
@@ -53,6 +54,7 @@ object AdvancedMath {
     class Expression private constructor(private val evaluate:(Double)->Z){
         fun complex(x:Double=0.0):Z{require(x.isFinite());return evaluate(x)}
         fun real(x:Double):Double=complex(x).real()
+        fun real(x:Double,y:Double):Double{require(y.isFinite());val old=secondVariable.get();return try{secondVariable.set(y);real(x)}finally{secondVariable.set(old)}}
         companion object{fun parse(source:String):Expression{
             val node=Parser(source).parse();return Expression{node.eval(it)}
         }}
@@ -96,7 +98,7 @@ object AdvancedMath {
             while(p<s.length&&s[p] in 'a'..'z')p++
             val name=s.substring(start,p)
             return when(name){
-                "x"->add(Variable);"pi"->add(Literal(Z(PI)));"e"->add(Literal(Z(E)));"i"->add(Literal(Z(0.0,1.0)))
+                "x"->add(Variable());"y"->add(Variable(true));"pi"->add(Literal(Z(PI)));"e"->add(Literal(Z(E)));"i"->add(Literal(Z(0.0,1.0)))
                 else->{require(name in setOf("sin","cos","tan","exp","ln","log","sqrt","abs","arg","re","im","conj","asin","acos","atan","floor","ceil","fact"));require(take('('));val a=expr(depth+1);require(take(')'));add(Call(name,a))}
             }
         }
