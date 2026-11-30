@@ -1054,4 +1054,27 @@
     <string name="ux_matrix_candidate">Possible detected matrices. Review rows and choose an operation.</string>
     <string name="ux_interpret_problem">Interpret problem with local AI</string>
     <string name="ux_interpret_review">Unverified proposal. Check the original data before using it.</string>
+    <string name="ux_practice_title">数学练习</string>
+    <string name="ux_practice_intro">离线练习本地生成的题目并查看可验证的解答。输入整数、精确小数或分数。</string>
+    <string name="ux_practice_topic">主题</string>
+    <string name="ux_practice_arithmetic">算术</string>
+    <string name="ux_practice_fractions">分数</string>
+    <string name="ux_practice_linear">一次方程</string>
+    <string name="ux_practice_quadratic">二次方程（正根）</string>
+    <string name="ux_practice_derivative">导数</string>
+    <string name="ux_practice_integral">定积分</string>
+    <string name="ux_practice_matrix">行列式</string>
+    <string name="ux_practice_probability">概率</string>
+    <string name="ux_practice_answer">你的答案</string>
+    <string name="ux_practice_check">检查</string>
+    <string name="ux_practice_hint">提示</string>
+    <string name="ux_practice_solution">分步解答</string>
+    <string name="ux_practice_new">新题目</string>
+    <string name="ux_practice_correct">正确</string>
+    <string name="ux_practice_incorrect">错误，请重试。</string>
+    <string name="ux_practice_invalid">请输入有效数字或分数。</string>
+    <string name="ux_practice_score">首次答对：%1$d / %2$d</string>
+    <string name="ux_practice_reset">重置练习</string>
+    <string name="ux_practice_open_calc">打开高级计算器</string>
+    <string name="ux_practice_open_lab">打开数学实验室</string>
 </resources>
