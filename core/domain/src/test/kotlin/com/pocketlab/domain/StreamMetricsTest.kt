@@ -4,6 +4,15 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class StreamMetricsTest {
+    @Test fun rmsHandlesExtremeMagnitudes() {
+        for (value in listOf(1e200, 1e-200)) {
+            val metrics = StreamMetrics()
+            metrics.accept(0, 0, 0.0)
+            metrics.accept(1, 1, -value)
+            metrics.accept(2, 2, value)
+            assertEquals(kotlin.math.sqrt(2.0 / 3), metrics.statistics()!!.rms / value, 1e-12)
+        }
+    }
     @Test fun gapAndPause() {
         val m=StreamMetrics()
         m.accept(0,0,1.0);m.accept(3,30_000_000,3.0)

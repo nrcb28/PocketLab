@@ -10,7 +10,8 @@ class StreamMetrics {
     private var segmentCount = 0L
     private var mean = 0.0
     private var m2 = 0.0
-    private var squares = 0.0
+    private var scale = 0.0
+    private var scaledSquares = 0.0
     private var low = Double.POSITIVE_INFINITY
     private var high = Double.NEGATIVE_INFINITY
     private var numericCount = 0L
@@ -38,7 +39,16 @@ class StreamMetrics {
         val delta = value - mean
         mean += delta / numericCount
         m2 += delta * (value - mean)
-        squares += value * value
+        // Accumulate relative to the largest magnitude to avoid squaring extreme inputs.
+        val magnitude = abs(value)
+        if (magnitude > scale) {
+            val ratio = scale / magnitude
+            scaledSquares = 1.0 + scaledSquares * ratio * ratio
+            scale = magnitude
+        } else if (scale > 0.0) {
+            val ratio = magnitude / scale
+            scaledSquares += ratio * ratio
+        }
         low = min(low, value); high = max(high, value)
     }
     fun rate(): Double? {
@@ -46,5 +56,5 @@ class StreamMetrics {
         return if (segmentCount > 1 && duration > 0) (segmentCount - 1) * 1e9 / duration else null
     }
     fun statistics(): SignalStatistics? = if (numericCount == 0L) null else
-        SignalStatistics(low, high, mean, sqrt(squares / numericCount), sqrt(max(0.0, m2 / numericCount)), numericCount)
+        SignalStatistics(low, high, mean, scale * sqrt(scaledSquares / numericCount), sqrt(max(0.0, m2 / numericCount)), numericCount)
 }
